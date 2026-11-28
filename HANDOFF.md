@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-28 — ✅ **RILIS `45ef121` TAYANG, antrean KOSONG** (`main` = `origin` = `dramaku`). Owner: *"commit dan push"*. **5 commit**, dua di antaranya tertahan semalaman (`de906cc` logo pulang ke home + tombol "NONTON BARENG"). Empat permintaan owner hari ini: **(1)** ikon kompas → **garis-tiga di ujung KIRI** bar (membalik pilihan owner sehari sebelumnya); **(2)** susunan seksi beranda, lalu dicabut separuh di hari yang sama (*"TOP BULAN INI kamu hilangkan saja"*) → **EMPAT seksi**: Film Terbaru · Drama Asia · Terpopuler · Rekomendasi; **(3)** baris poster paling atas disaring **rating ≥ 6.0** (owner memilih "terbaru + rating bagus" sesudah diberi tahu kita TIDAK punya data box office; ambangnya DIUKUR: 41 dari 60 lolos, barisnya butuh 14); **(4)** **pagination di `/discover?sort=populer`** memakai komponen panel admin, bukan komponen baru. ⚠️ **Dua kerusakan ikut ketemu saat mengukur, bukan dilaporkan owner:** tombol garis-tiga memotong tulisan kotak cari **29px di layar 360px** (keluhan yang sudah TIGA kali diperbaiki — kini tombolnya menyingkir saat cari dibuka), dan komponen pagination admin dirancang untuk latar PUTIH sehingga kontrasnya **3,28:1 & 2,37:1** di `/discover` yang gelap (ditambah prop `varian`, admin nol berubah → **10,7:1 & 7,68:1**). 🪤 **Temuan terpenting:** aturan lama *"tab aktif naik ke urutan pertama"* membuat urutan seksi yang diminta owner **MUSTAHIL** terwujud — tab bawaan selalu menyerobot posisi satu. Dikecualikan untuk tab BAWAAN saja; tab yang diklik tetap naik. 🎯 **Bukti tayang di situs sungguhan:** 9 alamat **200** · seksi beranda persis 4 · rating baris atas **nol di bawah 6.0** · tombol garis-tiga x=16 ikon `lucide-menu` 3 garis, diketuk → panel **133 tautan** · `/discover` **683 judul** 50/halaman nomor 1-6…14, klik Berikutnya → halaman 2 · kontras 5 elemen **7,68–13,96**. Railway menayangkan dalam **43 detik**. Gerbang `npm run gerbang` **LOLOS 5/5** exit 0 · 211 berkas / **2978 tes** · nol berkas rahasia. 🛡️ **22 penjaga baru** (2 berkas baru), **dua diuji-balik**; `tests/urutan-seksi-beranda.test.ts` yang menangkap serobotan tab di atas — sebelum ia ada, urutan seksi beranda **NOL dijaga**. 🪤 Empat jebakan baru, dua terpenting: **port 3000 di mesin ini dipegang penyewa LAIN** (itu sebab "localhost tidak bisa dibuka" — preview sesi ini di **port 3177**), dan **pengukur kontras berbasis regex `rgb()` gagal total** di Tailwind v4 (warnanya `oklch`) lalu melaporkan "nol masalah" padahal nol yang terukur. 🔴 **Belum dijawab owner:** tombol besar beranda masih bertuliskan "NONTON BARENG" padahal tak ada lagi seksi bernama itu.
+**Terakhir diisi:** 2026-11-28 (malam) — ✅ **RILIS `8b6e3e6` TAYANG, antrean KOSONG** (`main` = `origin` = `dramaku`). Owner: *"kamu tarik brand yang yusup kerjakan"* lalu *"commit dan push sekarang"*. **5 commit · 7 berkas**: empat dari rekan (branch `fix/pemutar-hp`, fast-forward bersih — nol commit tertinggal, nol konflik, **nol SQL/env**) + satu dari owner. Isi rekan: **menu titik tiga ringkas di HP** (`de4cda6`) dan **layar penuh memenuhi layar HP, film lebar → HP miring sendiri** (`74f66c1`). 🔴 **Lubang yang ditutup:** catatan serah-terima rekan menulis sendiri bahwa 3 tes penjaga sentuhan *"belum ikut commit"* — diperiksa, `tests/pemutar-playly-kontrol.test.ts` memang **nol tes sentuhan**, jadi `de4cda6` tayang tanpa satu pun pelindung. Diganti `tests/pemutar-hp-sentuhan-menu.test.ts` (**9 tes, diuji-balik** → 2 merah saat dirusak), **nol baris kode rekan diubah**. 🎯 **Bukti di PRODUKSI, Chrome layar HP 390px, video yang BENAR-BENAR jalan** (`the-brink-of-war`, readyState 4): popup menu **224px, terpotong 0 px**, `max-height` 157px + bisa digulir, **5 baris menu nol hilang**; kontrol tersembunyi sesudah 800 ms, lalu **ketukan 1 → video TIDAK jeda & kontrol muncul**, **ketukan 2 → video jeda**. Gerbang **LOLOS 5/5** exit 0 · 213 berkas / **2996 tes**. 🔴 **BELUM terbukti — perlu HP Android owner:** putar layar OTOMATIS saat layar penuh (Chrome desktop menolak `screen.orientation.lock`; rekan sendiri sudah mencatatnya). Di iPhone memang tidak berubah — bukan bug. 🪤 **Empat jebakan baru**, dua terpenting: **`fetch` bawaan Node gagal TOTAL ke `layarindo.com`** (18 percobaan `fetch failed` berturut-turut selama 6 menit, sementara `curl` ke alamat SAMA membalas 200 — skrip penunggu saya karena itu salah menyimpulkan "belum tayang"); dan **uji sentuhan pertama saya TIDAK SAH** karena menunggu sekian detik lalu MENGASUMSIKAN kontrol sudah hilang — yang benar menunggu sampai `opacity ≤ 0,05`, dan kalau tak pernah hilang laporkan "uji tidak sah", bukan "perbaikan gagal".
+
+**Sebelumnya hari ini:** 2026-11-28 — ✅ **RILIS `45ef121` TAYANG, antrean KOSONG** (`main` = `origin` = `dramaku`). Owner: *"commit dan push"*. **5 commit**, dua di antaranya tertahan semalaman (`de906cc` logo pulang ke home + tombol "NONTON BARENG"). Empat permintaan owner hari ini: **(1)** ikon kompas → **garis-tiga di ujung KIRI** bar (membalik pilihan owner sehari sebelumnya); **(2)** susunan seksi beranda, lalu dicabut separuh di hari yang sama (*"TOP BULAN INI kamu hilangkan saja"*) → **EMPAT seksi**: Film Terbaru · Drama Asia · Terpopuler · Rekomendasi; **(3)** baris poster paling atas disaring **rating ≥ 6.0** (owner memilih "terbaru + rating bagus" sesudah diberi tahu kita TIDAK punya data box office; ambangnya DIUKUR: 41 dari 60 lolos, barisnya butuh 14); **(4)** **pagination di `/discover?sort=populer`** memakai komponen panel admin, bukan komponen baru. ⚠️ **Dua kerusakan ikut ketemu saat mengukur, bukan dilaporkan owner:** tombol garis-tiga memotong tulisan kotak cari **29px di layar 360px** (keluhan yang sudah TIGA kali diperbaiki — kini tombolnya menyingkir saat cari dibuka), dan komponen pagination admin dirancang untuk latar PUTIH sehingga kontrasnya **3,28:1 & 2,37:1** di `/discover` yang gelap (ditambah prop `varian`, admin nol berubah → **10,7:1 & 7,68:1**). 🪤 **Temuan terpenting:** aturan lama *"tab aktif naik ke urutan pertama"* membuat urutan seksi yang diminta owner **MUSTAHIL** terwujud — tab bawaan selalu menyerobot posisi satu. Dikecualikan untuk tab BAWAAN saja; tab yang diklik tetap naik. 🎯 **Bukti tayang di situs sungguhan:** 9 alamat **200** · seksi beranda persis 4 · rating baris atas **nol di bawah 6.0** · tombol garis-tiga x=16 ikon `lucide-menu` 3 garis, diketuk → panel **133 tautan** · `/discover` **683 judul** 50/halaman nomor 1-6…14, klik Berikutnya → halaman 2 · kontras 5 elemen **7,68–13,96**. Railway menayangkan dalam **43 detik**. Gerbang `npm run gerbang` **LOLOS 5/5** exit 0 · 211 berkas / **2978 tes** · nol berkas rahasia. 🛡️ **22 penjaga baru** (2 berkas baru), **dua diuji-balik**; `tests/urutan-seksi-beranda.test.ts` yang menangkap serobotan tab di atas — sebelum ia ada, urutan seksi beranda **NOL dijaga**. 🪤 Empat jebakan baru, dua terpenting: **port 3000 di mesin ini dipegang penyewa LAIN** (itu sebab "localhost tidak bisa dibuka" — preview sesi ini di **port 3177**), dan **pengukur kontras berbasis regex `rgb()` gagal total** di Tailwind v4 (warnanya `oklch`) lalu melaporkan "nol masalah" padahal nol yang terukur. 🔴 **Belum dijawab owner:** tombol besar beranda masih bertuliskan "NONTON BARENG" padahal tak ada lagi seksi bernama itu.
 
 **Sebelumnya:** 2026-11-27 (tutup sesi) — ⏸️ **`de906cc` SIAP RILIS tapi SENGAJA BELUM DI-PUSH.** Owner menutup sesi (*"besok aja kita lanjutkan sudah lelah bro"*) sebelum memberi izin; pekerjaannya sendiri SUDAH selesai & terbukti. 🔴 **JANGAN push apa pun sebelum owner bilang "rilis"** — commit catatan mana pun duduk DI ATAS `de906cc`, jadi mendorong "cuma catatan" akan ikut merilis perubahan tampilannya. Isinya DUA permintaan owner hari itu: **(1) logo kembali jadi tautan ke home** (*"ketika diklik logo layarindo bukan menu genre yang muncul, tapi menu awal/home"*) — ini **MEMBALIK keputusan owner sendiri 2026-11-21**, pembalikan yang DISENGAJA, jangan "dibetulkan" balik; panelnya tidak dihapus melainkan pindah ke **tombol ikon kompas** khusus HP (owner memilih *"beri tombol ikon sendiri"*), dikendalikan state supaya `SheetContent` yang sudah tiga kali dikoreksi tidak perlu dipindah. **(2) tombol besar jadi "NONTON BARENG"** dengan tujuan pindah `/discover` → `/film` — bukan selera: seksi bernama sama tepat di bawahnya juga menuju `/film` sebab isinya FILM, dan dua tombol senama yang mendarat di daftar berbeda menipu penonton. 🎯 **Bukti di Chrome sungguhan layar HP 390px:** tombol menu kategori terlihat (36px, x=294) · diklik → panel muncul dengan Genre 28 · Series 6 · Populer 4 · Negara 61 · Tahun 20 · Lainnya 10 (**nol menu hilang**) · logo `<a href="/">` tidak dibungkus `<button>` · tombol besar → `/film`. Gerbang: build exit 0 · tsc 0 · **208 berkas / 2950 tes hijau**. 🛡️ **4 penjaga baru (2 diuji-balik)** + **2 penjaga LAMA diperbarui bukan dihapus**; yang terpenting berbunyi kalau pemicu panel hilang TANPA pengganti — kerusakan senyap yang melenyapkan seluruh menu kategori di HP. 🪤 Dua jebakan baru: ukur layar HP WAJIB lewat CDP `Emulation.setDeviceMetricsOverride` (bukan `--window-size`), dan jangan beri nama `aria-label` yang sudah dipakai elemen lain — `querySelector` saya sempat menemukan `<nav>` deretan menu komputer lalu melaporkan tombol barunya "berukuran 0". 🔴 **Besok:** izin rilis · owner lihat sendiri di HP · dua tawaran lama belum dijawab (ikon ringkas dipersempit ke `/admin` saja? nama *"Masuk sebagai …"* di dalam menu dihapus?).
 
@@ -115,6 +117,92 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-11-28 (malam) — ✅ RILIS `8b6e3e6` TAYANG: dua perbaikan pemutar HP dari rekan
+
+> Owner: *"kamu tarik brand yang yusup kerjakan"* lalu *"commit dan push sekarang"*. Antrean
+> **KOSONG** (`main` = `origin` = `dramaku` = `8b6e3e6`). **5 commit · 7 berkas.**
+
+### Yang tayang
+
+| Commit | Isi |
+|---|---|
+| `de4cda6` | menu titik tiga ringkas di HP + sentuhan pertama tidak menjeda (rekan) |
+| `74f66c1` | layar penuh memenuhi layar HP, film lebar → HP miring sendiri (rekan) |
+| `7e557e5` · `79a8820` | dua catatan serah-terima (rekan) |
+| `8b6e3e6` | **9 penjaga yang rekan sengaja tidak commit** (owner) |
+
+Branch `fix/pemutar-hp` di remote `dramaku`. **Fast-forward bersih** — rekan sudah rebase, nol
+commit tertinggal, nol konflik. **Nol SQL, nol env.**
+
+### 🔴 Lubang yang ditutup: kerja rekan masuk TANPA penjaga
+
+Catatan serah-terima rekan menulis sendiri *"ada 3 tes penjaga sentuhan HP … Atas pilihan rekan,
+berkas tes itu **belum** ikut commit"*. Diperiksa sebelum ditarik: `tests/pemutar-playly-kontrol.test.ts`
+memang **nol tes sentuhan**. Jadi `de4cda6` tayang tanpa satu pun pelindung.
+
+`tests/pemutar-hp-sentuhan-menu.test.ts` (9 tes) menggantikannya, **diuji-balik**: penanda
+`data-pemutar` dibuang + saringan mouse dilepas → **2 merah**; dipulihkan → 9 hijau. **Nol baris
+kode rekan diubah.**
+
+⭐ Penjaga terpenting di situ: keberadaan atribut `data-pemutar`. `PlayerMenu` memakainya untuk
+mengukur seberapa tinggi popup boleh tumbuh; kalau penanda itu hilang, `useLayoutEffect`-nya
+ber-`return` lebih awal, `maxHeight` tetap undefined, dan menu **terpotong lagi** — tanpa error,
+tanpa tes lain yang merah.
+
+### Bukti tayang — di PRODUKSI, Chrome layar HP 390px, video yang benar-benar jalan
+
+| Yang diuji | Hasil |
+|---|---|
+| Penanda `data-pemutar` di HTML produksi | **ADA** (sebelum rilis: tidak ada sama sekali) |
+| Popup menu titik tiga | lebar **224px**, tinggi 157px di pemutar 219px |
+| **Pucuk popup terpotong** | **0 px** ✅ (inti keluhannya) |
+| `max-height` + gulir | **157,375px** · `overflow-y: auto` ✅ |
+| Isi menu terbaca | Subtitle · Kecepatan pemutar · Penguat suara · Pencahayaan sinematik · Kualitas video — **5 baris, nol hilang** |
+| Kontrol tersembunyi sesudah | 800 ms |
+| **Ketukan 1** (kontrol tersembunyi) | video **TIDAK jeda**, kontrol **muncul** (opacity 1) ✅ |
+| **Ketukan 2** | video **jeda** ✅ |
+| Gerbang | `npm run gerbang` **LOLOS 5/5** exit 0 · 213 berkas / **2996 tes** · nol berkas rahasia |
+
+### 🔴 BELUM terbukti — perlu mata owner di HP Android
+
+**Putar layar otomatis saat layar penuh.** Rekan sendiri sudah jujur mencatatnya: Chrome desktop
+menolak `screen.orientation.lock`, jadi di simulasinya layar diputar manual. Logikanya punya 9 tes
+sendiri (`tests/layar-penuh-pemutar.test.ts`), tapi perilaku browsernya tidak. ⚠️ Di **iPhone**
+memang tidak akan berubah — iPhone menolak perintah itu; bukan bug.
+
+Cara mencoba: HP Android tegak → buka film → ketuk ikon layar penuh → layar harus miring sendiri
+dan gambar memenuhi layar tanpa bingkai hitam besar atas-bawah.
+
+### 🪤 Empat jebakan baru
+
+1. **`fetch` bawaan Node GAGAL TOTAL ke `layarindo.com`** — 18 percobaan berturut-turut membalas
+   `fetch failed`, selama 6 menit, sementara `curl` ke alamat yang SAMA membalas **200**. Skrip
+   penunggu-tayang saya karena itu menyimpulkan "belum tayang" padahal sudah. **Untuk memeriksa
+   produksi, pakai `curl`** — jangan `fetch` Node, dan jangan baca kegagalannya sebagai situs mati.
+2. **Film pertama yang dicoba videonya MATI.** `/tonton/mercy-2026-…` membalas *"Gagal menghubungi
+   server. Cek koneksi lalu coba lagi."* di produksi — itu gabungan dua masalah lama yang sudah
+   tercatat (Cloudflare mengganti badan balasan 5xx + 70 film Playly tanpa berkas). **Untuk menguji
+   pemutar, coba beberapa film dulu sampai `<video>` benar-benar tergambar**; `the-brink-of-war-2026-1793841963228`
+   terbukti hidup (`readyState 4`, durasi 119:06).
+3. **Uji sentuhan pertama saya TIDAK SAH, dan hampir saya laporkan sebagai temuan.** Hasilnya
+   "ketukan pertama menjeda" — tapi pengukurannya sendiri menunjukkan kontrol masih terlihat
+   (`opacity 1`) saat diketuk, padahal perbaikannya cuma berlaku ketika kontrol TERSEMBUNYI.
+   Sebabnya saya menunggu sekian detik lalu MENGASUMSIKAN kontrol hilang. Cara benar: **tunggu
+   sampai opacity benar-benar ≤ 0,05**, dan kalau tak pernah hilang, laporkan "uji tidak sah" —
+   bukan "perbaikan gagal".
+4. **Nama kontrol pemutar beda antara tombol dan popupnya**: tombolnya `aria-label="Menu pemutar"`,
+   popupnya `aria-label="Pengaturan pemutar"`. Mencari "pengaturan" saja tidak menemukan tombolnya.
+
+### 🔴 Masih terbuka
+
+Tombol besar beranda masih bertuliskan **"NONTON BARENG"** padahal tak ada lagi seksi bernama itu
+(sudah ditanyakan dua kali, belum dijawab) · ikon ringkas dipersempit ke `/admin`? · nama *"Masuk
+sebagai …"* dihapus? · akar masalah video drama (quick tunnel gratis PC backup) · Tahap B
+menyembunyikan 70 film Playly tanpa berkas · Cloudflare mengganti badan balasan 5xx · 6 drama
+HIDUP belum ada di `data/dramas.json`.
 
 ---
 

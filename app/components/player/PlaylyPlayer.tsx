@@ -244,6 +244,7 @@ export default function PlaylyPlayer({
   }, [paused, menuTerbuka, kontrolTampil]);
 
   const bangunkanKontrol = useCallback(() => setKontrolTampil(true), []);
+  const kontrolTerlihat = kontrolTampil || paused || menuTerbuka;
 
   // Serahkan elemen video ke pengendali Nonton Bareng tiap kali elemennya
   // lahir ulang (alamat berganti / "Coba lagi"), dan tarik kembali saat lepas.
@@ -259,6 +260,23 @@ export default function PlaylyPlayer({
     if (v.paused) void v.play().catch(() => undefined);
     else v.pause();
   }, [terkunci]);
+
+  // Sentuhan jari saat kontrol tersembunyi = "tampilkan kontrol", BUKAN jeda
+  // (permintaan owner 2026-11-28, pola pemutar video di HP pada umumnya).
+  // Dicatat saat pointerdown karena pointermove sesudahnya sudah memunculkan
+  // kontrol duluan — kalau dibaca saat click, kontrol selalu tampak terlihat.
+  const sentuhMembangunkan = useRef(false);
+  const padaTekanVideo = (e: React.PointerEvent<HTMLVideoElement>) => {
+    sentuhMembangunkan.current = e.pointerType === "touch" && !kontrolTerlihat;
+  };
+  const padaKlikVideo = () => {
+    if (sentuhMembangunkan.current) {
+      sentuhMembangunkan.current = false;
+      setKontrolTampil(true);
+      return;
+    }
+    togglePlay();
+  };
 
   const togglePip = useCallback(async () => {
     const v = videoRef.current;
@@ -350,8 +368,15 @@ export default function PlaylyPlayer({
   return (
     <div
       ref={wadahRef}
+      // Penanda batas pemutar: PlayerMenu mengukur ruang di atas tombolnya
+      // sampai tepi ini supaya popup tidak terpotong overflow-hidden.
+      data-pemutar
       onPointerMove={bangunkanKontrol}
-      onPointerLeave={() => !paused && !menuTerbuka && setKontrolTampil(false)}
+      // Khusus mouse: di HP pointerleave ikut terpicu tiap jari diangkat, dan
+      // itu langsung menyembunyikan kontrol yang baru dimunculkan sentuhan.
+      onPointerLeave={(e) =>
+        e.pointerType === "mouse" && !paused && !menuTerbuka && setKontrolTampil(false)
+      }
       className="relative aspect-video w-full overflow-hidden rounded-xl bg-black"
     >
       {sedangMemuat && (
@@ -405,7 +430,8 @@ export default function PlaylyPlayer({
           preload="metadata"
           className="absolute inset-0 h-full w-full bg-black object-contain transition-[filter] duration-300"
           style={{ filter: sinematik ? FILTER_SINEMATIK : undefined }}
-          onClick={togglePlay}
+          onPointerDown={padaTekanVideo}
+          onClick={padaKlikVideo}
           onPlay={() => setPaused(false)}
           onPause={() => setPaused(true)}
           onTimeUpdate={(e) => setCurTime(e.currentTarget.currentTime)}
@@ -448,7 +474,7 @@ export default function PlaylyPlayer({
         <div
           className={cn(
             "absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pb-2.5 pt-10 transition-opacity duration-300",
-            kontrolTampil || paused || menuTerbuka
+            kontrolTerlihat
               ? "opacity-100"
               : "pointer-events-none opacity-0",
           )}

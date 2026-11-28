@@ -12,7 +12,7 @@
 // Semua nilai + aksi disuplai pemutar lewat prop (pola yang sama dipakai
 // PlayerControls). Alasannya supaya menu ini bisa dipakai ulang pemutar lain
 // tanpa menyeret ikut cara satu pemutar mengelola videonya.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Captions,
   Check,
@@ -136,6 +136,21 @@ export default function PlayerMenu({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [terbuka]);
 
+  // Tinggi maksimum popup = ruang dari tombol ke tepi atas pemutar. Pemutar
+  // memakai overflow-hidden, jadi popup yang lebih tinggi dari video (kasus di
+  // HP: video ~200px) terpotong bagian atasnya. Diukur sekali saat dibuka —
+  // berpindah layar penuh sambil menu terbuka tidak diukur ulang, tapi menu
+  // tertutup sendiri begitu layar disentuh di luar popup.
+  const [tinggiMaks, setTinggiMaks] = useState<number>();
+  useLayoutEffect(() => {
+    if (!terbuka) return;
+    const wadah = wadahRef.current;
+    const pemutar = wadah?.closest("[data-pemutar]");
+    if (!wadah || !pemutar) return;
+    const ruang = wadah.getBoundingClientRect().top - pemutar.getBoundingClientRect().top;
+    setTinggiMaks(Math.max(ruang - JARAK_POPUP_PX, TINGGI_MIN_POPUP_PX));
+  }, [terbuka]);
+
   const kembaliUtama = () => setLaman("utama");
 
   // Isi popup per halaman. Gaya subtitle kembali ke halaman Subtitle (asalnya),
@@ -238,7 +253,10 @@ export default function PlayerMenu({
         <div
           role="menu"
           aria-label="Pengaturan pemutar"
-          className="absolute bottom-full right-0 z-40 mb-2 w-72 max-w-[calc(100vw-2rem)] origin-bottom-right overflow-hidden rounded-2xl border border-white/10 bg-black/80 py-1 shadow-2xl ring-1 ring-black/40 backdrop-blur-md duration-150 animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2"
+          style={{ maxHeight: tinggiMaks }}
+          // HP (< sm): popup lebih sempit & baris lebih rapat supaya tidak
+          // menutupi video; sisa yang masih tak muat bisa digulir.
+          className="absolute bottom-full right-0 z-40 mb-2 w-56 max-w-[calc(100vw-2rem)] origin-bottom-right overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-black/80 py-0.5 shadow-2xl ring-1 ring-black/40 backdrop-blur-md duration-150 animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 sm:w-72 sm:rounded-2xl sm:py-1"
         >
           {isiLaman[laman]}
         </div>
@@ -252,14 +270,21 @@ function labelNilai(pilihan: PilihanMenu): string {
   return pilihan.opsi.find((o) => o.nilai === pilihan.nilai)?.label ?? "-";
 }
 
+/** Jarak popup ke tombol (mb-2) + ke tepi atas pemutar, dalam px. */
+const JARAK_POPUP_PX = 16;
+/** Batas bawah tinggi popup: tetap bisa digulir walau ruangnya sempit sekali. */
+const TINGGI_MIN_POPUP_PX = 96;
+
+// Ikon dikirim dengan size-4; di HP diperkecil lewat selektor anak supaya
+// pemanggil tidak perlu tahu ukuran layar.
 const KELAS_BARIS =
-  "flex w-full items-center gap-3 px-3 py-2.5 text-left text-[13px] text-white/90 transition-colors";
+  "flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs text-white/90 transition-colors [&_svg]:size-3.5 sm:gap-3 sm:px-3 sm:py-2.5 sm:text-[13px] sm:[&_svg]:size-4";
 
 /** Teks kecil di bawah label yang menjelaskan kenapa sebuah baris dikunci. */
 function Alasan({ teks }: { teks?: string }) {
   if (!teks) return null;
   return (
-    <span className="mt-0.5 block whitespace-normal text-[11px] leading-tight text-white/40">
+    <span className="mt-0.5 block whitespace-normal text-[10px] leading-tight text-white/40 sm:text-[11px]">
       {teks}
     </span>
   );

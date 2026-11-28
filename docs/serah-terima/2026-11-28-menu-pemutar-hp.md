@@ -1,6 +1,7 @@
 # 2026-11-28 — Menu titik tiga ringkas di HP + sentuhan pertama tidak menjeda video
 
-Commit: `7efa417` di branch `feat/live-chat-laporan-video` (remote `dramaku`).
+Commit: `de4cda6` di branch `fix/pemutar-hp` (remote `dramaku`). Aslinya `7efa417` di
+`feat/live-chat-laporan-video`; hash berubah karena di-rebase ke `main` terbaru.
 
 ## 1. Apa yang berubah + kenapa
 **Menu titik tiga terpotong di HP.** Popup-nya lebar 288px dengan baris ~44px, sedangkan area

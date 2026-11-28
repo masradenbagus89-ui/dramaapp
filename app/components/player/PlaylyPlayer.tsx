@@ -41,6 +41,7 @@ import {
 } from "@/lib/olah-suara";
 import PlayerMenu, { type OpsiMenu } from "./PlayerMenu";
 import { daftarKualitas } from "@/lib/kualitas-pemutar";
+import { isiPenuhLayak, orientasiKunci } from "@/lib/layar-penuh-pemutar";
 
 const KECEPATAN: OpsiMenu[] = [
   { nilai: "0.5", label: "0,5×" },
@@ -73,6 +74,27 @@ const ALASAN_SUBTITLE_MATI =
 // tidak menambah data yang diunduh. Angkanya sengaja cukup kuat supaya bedanya
 // TERLIHAT saat disalakan — efek yang terlalu halus akan dikira tidak jalan.
 const FILTER_SINEMATIK = "contrast(1.18) saturate(1.35) brightness(1.06)";
+
+// TypeScript 5.9 sudah membuang `lock()` dari tipe bawaan ScreenOrientation
+// (belum didukung semua browser), padahal Chrome Android masih menjalankannya.
+// Tipe sempit ini cukup untuk satu pemakaian di bawah, tanpa `any`.
+type OrientasiBisaDikunci = ScreenOrientation & {
+  lock?: (arah: "landscape" | "portrait") => Promise<void>;
+};
+
+/** Kunci arah layar; browser yang tak mendukung (iPhone, desktop) melempar/abaikan. */
+async function kunciLayar(arah: "landscape" | "portrait") {
+  const o = screen.orientation as OrientasiBisaDikunci | undefined;
+  await o?.lock?.(arah);
+}
+
+function bukaKunciLayar() {
+  try {
+    screen.orientation?.unlock();
+  } catch {
+    // Tidak pernah dikunci / tak didukung — tidak ada yang perlu dilepas.
+  }
+}
 
 /** Detik kontrol tetap terlihat setelah penonton berhenti menggerakkan kursor. */
 const KONTROL_HILANG_MS = 3000;
@@ -155,6 +177,8 @@ export default function PlaylyPlayer({
      Satu-satunya sumber jujur soal resolusi: balasan Playly tidak menyebutnya
      sama sekali (diperiksa 2026-11-13, 10 dari 10 film). 0×0 = belum dimuat. */
   const [ukuranAsli, setUkuranAsli] = useState({ lebar: 0, tinggi: 0 });
+  // Ukuran layar saat layar penuh — berubah tiap HP diputar.
+  const [ukuranLayar, setUkuranLayar] = useState({ lebar: 0, tinggi: 0 });
   const [kualitas, setKualitas] = useState<string | null>(null);
 
   // Alamat berkas diambil SAAT DIPUTAR, bukan saat halaman dirender: alamatnya
@@ -212,10 +236,26 @@ export default function PlaylyPlayer({
   }, []);
 
   useEffect(() => {
-    const padaUbah = () => setFullscreen(Boolean(document.fullscreenElement));
+    const padaUbah = () => {
+      const aktif = Boolean(document.fullscreenElement);
+      setFullscreen(aktif);
+      // Keluar lewat tombol Kembali HP juga harus melepas kunci arah layar,
+      // kalau tidak halaman biasa ikut terkunci miring.
+      if (!aktif) bukaKunciLayar();
+    };
     document.addEventListener("fullscreenchange", padaUbah);
     return () => document.removeEventListener("fullscreenchange", padaUbah);
   }, []);
+
+  // Ukuran layar hanya dibutuhkan saat layar penuh (memilih utuh vs memenuhi).
+  useEffect(() => {
+    if (!fullscreen) return;
+    const ukur = () =>
+      setUkuranLayar({ lebar: window.innerWidth, tinggi: window.innerHeight });
+    ukur();
+    window.addEventListener("resize", ukur);
+    return () => window.removeEventListener("resize", ukur);
+  }, [fullscreen]);
 
   // Masuk/keluar PiP dipantau lewat addEventListener, BUKAN prop onEnter...
   // di JSX: React tidak mengenali kedua event itu sebagai prop (ditolak
@@ -294,12 +334,21 @@ export default function PlaylyPlayer({
     const wadah = wadahRef.current;
     if (!wadah) return;
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await wadah.requestFullscreen();
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+      await wadah.requestFullscreen();
+      // Putar layar mengikuti bentuk video: film lebar langsung miring tanpa
+      // menunggu penonton memutar HP (dan tetap jalan walau rotasi otomatis
+      // HP dimatikan). Hanya sah SESUDAH masuk layar penuh.
+      const arah = orientasiKunci(ukuranAsli);
+      if (arah) await kunciLayar(arah);
     } catch {
-      // Sebagian browser HP menolak layar penuh pada elemen non-video.
+      // Sebagian browser HP menolak layar penuh pada elemen non-video, dan
+      // iPhone/desktop menolak kunci arah layar — gambar tetap tampil utuh.
     }
-  }, []);
+  }, [ukuranAsli]);
 
   const loncat = (delta: number) => {
     const v = videoRef.current;
@@ -377,7 +426,12 @@ export default function PlaylyPlayer({
       onPointerLeave={(e) =>
         e.pointerType === "mouse" && !paused && !menuTerbuka && setKontrolTampil(false)
       }
-      className="relative aspect-video w-full overflow-hidden rounded-xl bg-black"
+      className={cn(
+        "relative w-full overflow-hidden bg-black",
+        // Saat layar penuh wadah mengikuti ukuran layar (diatur browser);
+        // sudut membulat di situ hanya menyisakan celah hitam di pojok.
+        fullscreen ? "h-full" : "aspect-video rounded-xl",
+      )}
     >
       {sedangMemuat && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-zinc-900">
@@ -428,7 +482,14 @@ export default function PlaylyPlayer({
           // yang digantikan menu kita di kanan bawah.
           controls={false}
           preload="metadata"
-          className="absolute inset-0 h-full w-full bg-black object-contain transition-[filter] duration-300"
+          className={cn(
+            "absolute inset-0 h-full w-full bg-black transition-[filter] duration-300",
+            // Memenuhi layar hanya saat layar penuh & potongan tepinya kecil
+            // (lib/layar-penuh-pemutar.ts); selain itu gambar utuh.
+            fullscreen && isiPenuhLayak(ukuranAsli, ukuranLayar)
+              ? "object-cover"
+              : "object-contain",
+          )}
           style={{ filter: sinematik ? FILTER_SINEMATIK : undefined }}
           onPointerDown={padaTekanVideo}
           onClick={padaKlikVideo}

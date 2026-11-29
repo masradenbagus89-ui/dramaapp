@@ -93,26 +93,41 @@ describe("2. tiga tab terpanjang dilepas dari baris atas", () => {
   it("tombolnya tidak tergambar saat disembunyikan", () => {
     const html = render(DISEMBUNYIKAN);
     for (const key of DISEMBUNYIKAN) {
-      const label = daftarTab(KATALOG).find((t) => t.key === key)!.label;
-      expect(html, `tombol tab "${label}" masih tergambar`).not.toContain(
-        `>${label}<`,
-      );
+      // 🪤 DIPERIKSA LEWAT TAUTANNYA, bukan teks labelnya (diubah
+      // 2026-11-29). Sejak tab tahun ikut disembunyikan, pola `>2026<`
+      // mencocoki hal yang SAMA SEKALI LAIN: angka tahun di kartu poster.
+      // Tesnya jadi merah di atas kode yang benar — alat ukurnya yang salah,
+      // bukan halamannya. `?tab=…` cuma dipakai tombol tab, jadi tak bisa
+      // tertukar.
+      const tautan = key === TAB_BAWAAN ? 'href="/"' : `href="/?tab=${key}"`;
+      const label = daftarTab(KATALOG).find((t) => t.key === key)?.label ?? key;
+      expect(html, `tombol tab "${label}" masih tergambar`).not.toContain(tautan);
     }
   });
 
-  it("tab yang TIDAK disembunyikan tetap tergambar", () => {
-    // Penjaga arah sebaliknya: penyaringnya tidak boleh kebablasan membuang
-    // semua tombol — baris tab yang kosong melompong juga kerusakan senyap.
+  it("baris tab beranda kini NOL tombol — semuanya digantikan chip", () => {
+    // ⚠️ ARAH PENJAGA INI DIBALIK 2026-11-29, dan itu keputusan owner, bukan
+    // kelalaian. Sampai hari itu tes ini menuntut "harus ADA tab tersisa",
+    // dengan alasan baris tab kosong = kerusakan senyap. Alasan itu gugur:
+    // owner memindahkan SEMUA pintasan ke chip `LayarindoMenawarkan`
+    // (Kualitas Terbaik · Update Terbaru · Terpopuler · Rekomendasi · <tahun>)
+    // yang mendarat di daftar FILM saja. Barisnya tidak kosong — isinya chip,
+    // bukan tombol tab.
+    //
+    // Yang menjaga agar penyaringnya tidak kebablasan pindah ke tes berikutnya
+    // (/katalog tanpa daftar sembunyi WAJIB menggambar seluruh tombol) dan ke
+    // tests/layarindo-menawarkan.test.ts (kelima chip wajib tergambar).
     const html = render(DISEMBUNYIKAN);
     const tersisa = daftarTab(KATALOG).filter(
       (t) => !DISEMBUNYIKAN.includes(t.key),
     );
-    expect(tersisa.length, "tak ada tab tersisa untuk diperiksa").toBeGreaterThan(0);
-    for (const t of tersisa) {
-      expect(html, `tab ${t.label} ikut hilang padahal tidak diminta`).toContain(
-        t.label,
-      );
-    }
+    expect(
+      tersisa,
+      "ada tab yang belum dilepas dari beranda — akan kembar dengan chipnya",
+    ).toEqual([]);
+    expect(html, "masih ada tombol tab tersisa di beranda").not.toContain(
+      'href="/?tab=',
+    );
   });
 
   it("tanpa daftar sembunyi, SELURUH tombol kembali tergambar", () => {

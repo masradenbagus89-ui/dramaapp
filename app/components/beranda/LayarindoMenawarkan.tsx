@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Flame, Sparkles, ThumbsUp } from "lucide-react";
+import { Award, CalendarDays, Flame, Sparkles, ThumbsUp } from "lucide-react";
 
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,10 @@ type Tawaran = {
  * berisi. Lebih baik daftar yang lebih luas daripada chip yang memulangkan nol
  * judul.
  */
-function daftarTawaran(tahunBaru: string | null): Tawaran[] {
+function daftarTawaran(
+  tahunBaru: string | null,
+  tahunTeratas: string | null,
+): Tawaran[] {
   // Dirakit lewat URLSearchParams, bukan disambung sendiri dengan "?" dan "&":
   // satu tanda sambung yang salah menghasilkan alamat rusak yang gejalanya
   // cuma "chip diklik, hasilnya katalog apa adanya" — tanpa satu pun error.
@@ -146,6 +149,32 @@ function daftarTawaran(tahunBaru: string | null): Tawaran[] {
       href: alamat({ sort: "rating" }),
       Ikon: ThumbsUp,
     },
+    // Chip TAHUN TERBARU (mis. "2026") — owner 2026-11-29 menandai kotak
+    // kosong tepat di sebelah "Rekomendasi" dan meminta chip itu ada di sana.
+    //
+    // 🪤 CHIP INI DULU ADA TAPI HILANG-MUNCUL SENDIRI, dan itu bug yang baru
+    // ketahuan hari ini. Ia dulu lahir sebagai TOMBOL TAB dari `daftarTab`,
+    // yang hanya menambahkan tab tahun kalau `tahunTerbaru(dramas)` menemukan
+    // tahun 4-angka di katalog DRAMA. Saat halaman dibangun, katalog dibaca
+    // dari berkas cadangan `data/dramas.json` — dan di sana **0 dari 34**
+    // judul punya tahun. Jadi: HTML hasil build nol chip tahun, lalu chipnya
+    // MUNCUL sendiri sesudah halaman disegarkan dari database 60 detik
+    // kemudian. Nol error, cuma tombol yang kadang ada kadang tidak.
+    //
+    // Sekarang tahunnya dihitung dari sumber yang sama dengan chip lain —
+    // FILM + drama (lihat `BadanKatalog`) — dan film tahunnya lengkap, jadi
+    // chipnya stabil di kedua keadaan. Tombol tab tahunnya dilepas lewat
+    // `TAB_TANPA_TOMBOL`; kalau tidak, sesudah penyegaran akan ada DUA tombol
+    // bertulisan "2026" bersebelahan.
+    ...(tahunTeratas
+      ? [
+          {
+            label: tahunTeratas,
+            href: alamat({ year: tahunTeratas }),
+            Ikon: CalendarDays,
+          },
+        ]
+      : []),
   ];
 }
 
@@ -208,12 +237,19 @@ export default function LayarindoMenawarkan({
    * berlaku apa adanya — chipnya cuma kehilangan batas tahunnya, tidak rusak.
    */
   tahunBaru = null,
+  /**
+   * SATU tahun rilis terbaru (mis. "2026") — isi chip terakhir. `null` =
+   * katalognya tak punya tahun sama sekali → chipnya tidak digambar, bukan
+   * digambar kosong.
+   */
+  tahunTeratas = null,
 }: {
   tahunBaru?: string | null;
+  tahunTeratas?: string | null;
 }) {
   return (
     <>
-      {daftarTawaran(tahunBaru).map(({ label, href, Ikon }) => (
+      {daftarTawaran(tahunBaru, tahunTeratas).map(({ label, href, Ikon }) => (
         <Link key={href} href={href} className={cn(KELAS_CHIP_BARIS, CHIP_BARIS_DIAM)}>
           <Ikon className="size-3.5 shrink-0" aria-hidden="true" />
           {label}

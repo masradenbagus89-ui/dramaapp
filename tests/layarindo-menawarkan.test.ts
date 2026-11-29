@@ -110,7 +110,11 @@ describe("bentuk yang diminta owner", () => {
     // satu, chip "Kualitas Terbaik" berganti alamat tepat saat halaman selesai
     // dimuat — batas tahunnya hilang/muncul sendiri, tanpa satu pun error.
     expect(
-      (badan.match(/<LayarindoMenawarkan tahunBaru=\{tahunBaru\} \/>/g) ?? []).length,
+      // Pola dilonggarkan 2026-11-29: chipnya kini menerima prop KEDUA
+      // (`tahunTeratas`), dan pola yang memaku daftar prop lengkap akan merah
+      // tiap kali chipnya diberi pengaturan baru — merah karena alasan yang
+      // salah. Yang dijaga di sini cuma "batas tahunnya dioper dua kali".
+      (badan.match(/tahunBaru=\{tahunBaru\}/g) ?? []).length,
       "batas tahun chip Kualitas Terbaik tidak dioper di kedua pemasangan",
     ).toBe(2);
     expect(
@@ -367,5 +371,86 @@ describe("tiap chip memulangkan FILM SAJA (owner 2026-11-29 sore)", () => {
       TAB_TANPA_TOMBOL,
       "tombol tab REKOMENDASI masih digambar di sebelah chipnya",
     ).toContain("rekomendasi");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Chip TAHUN TERBARU ("2026") — owner 2026-11-29 menandai kotak kosong tepat
+// di sebelah "Rekomendasi" dan meminta chip itu ada di sana.
+//
+// 🪤 KENAPA WAJIB DIJAGA: chip ini DULU ADA tapi HILANG-MUNCUL SENDIRI. Ia
+// lahir sebagai tombol TAB dari `daftarTab`, yang menambahkan tab tahun hanya
+// kalau `tahunTerbaru(dramas)` menemukan tahun 4-angka di katalog DRAMA. Saat
+// halaman dibangun, katalog dibaca dari cadangan `data/dramas.json` — 0 dari
+// 34 judul di sana punya tahun. Jadi HTML hasil build nol chip tahun, lalu
+// chipnya muncul sendiri 60 detik kemudian saat halaman disegarkan dari
+// database. Nol error, cuma tombol yang kadang ada kadang tidak.
+// ---------------------------------------------------------------------------
+describe('chip tahun terbaru "2026" (owner 2026-11-29)', () => {
+  const chipDari = (markup: string) =>
+    [
+      ...markup.matchAll(
+        /<a[^>]*href="([^"]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</g,
+      ),
+    ].map((m) => ({ label: m[2].trim(), href: m[1].replaceAll("&amp;", "&") }));
+
+  const chip = chipDari(
+    renderToStaticMarkup(
+      createElement(LayarindoMenawarkan, {
+        tahunBaru: "2025-2026",
+        tahunTeratas: "2026",
+      }),
+    ),
+  );
+
+  it("tergambar sebagai chip TERAKHIR, sesudah Rekomendasi", () => {
+    expect(chip.map((c) => c.label)).toEqual([
+      "Kualitas Terbaik",
+      "Update Terbaru",
+      "Terpopuler",
+      "Rekomendasi",
+      "2026",
+    ]);
+  });
+
+  it("menyaring tahun itu, dan film saja", () => {
+    const q = new URL(chip.at(-1)!.href, "https://x").searchParams;
+    expect(q.get("year"), "chip tahun tidak membawa penyaring tahun").toBe("2026");
+    expect(q.get("kind"), "dracin akan ikut masuk").toBe("movie");
+  });
+
+  it("TIDAK digambar kalau katalog tak punya tahun sama sekali", () => {
+    // Lebih baik chipnya absen daripada chip bertuliskan "null".
+    const polos = chipDari(
+      renderToStaticMarkup(
+        createElement(LayarindoMenawarkan, {
+          tahunBaru: null,
+          tahunTeratas: null,
+        }),
+      ),
+    );
+    expect(polos).toHaveLength(4);
+    expect(polos.map((c) => c.label)).not.toContain("");
+  });
+
+  it("tombol TAB tahun dilepas — tak ada dua tombol bertulisan sama", () => {
+    // Tanpa ini, setiap kali halaman disegarkan dari database (katalog hidup
+    // PUNYA tahun) akan muncul tombol tab "2026" kedua di sebelah chipnya.
+    expect(
+      TAB_TANPA_TOMBOL,
+      "tombol tab tahun masih digambar — akan kembar dengan chipnya",
+    ).toContain("tahun");
+  });
+
+  it("dioper di KEDUA pemasangan chip", () => {
+    // Kalau cuma satu, chipnya muncul/hilang tepat saat halaman selesai
+    // dimuat — persis gejala yang baru saja diperbaiki.
+    const badan = tanpaKomentar(
+      readFileSync("app/components/beranda/BadanKatalog.tsx", "utf-8"),
+    );
+    expect(
+      (badan.match(/tahunTeratas=\{tahunTeratas\}/g) ?? []).length,
+      "batas tahun chip tidak dioper di kedua pemasangan",
+    ).toBe(2);
   });
 });

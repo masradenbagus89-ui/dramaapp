@@ -53,6 +53,14 @@ export const TAB_TANPA_TOMBOL: TabKey[] = [
   // membuka seksi di halaman ini. Seksinya SENDIRI tetap tergambar di bawah —
   // yang hilang cuma tombol pintasnya.
   "terpopuler",
+  // "tahun" menyusul 2026-11-29. Chip "2026" sekarang digambar
+  // `LayarindoMenawarkan` dari sumber yang ANDAL (film + drama); tombol tab
+  // tahun harus dilepas, kalau tidak akan ada DUA tombol bertulisan "2026"
+  // bersebelahan setiap kali halaman disegarkan dari database.
+  //
+  // ⚠️ Tombolnya saja. Tab "tahun" tetap hidup di `daftarTab` & `parseTab`,
+  // dan `/katalog?tab=tahun` tetap mendarat benar.
+  "tahun",
 ];
 
 /**
@@ -155,10 +163,25 @@ export default function BadanKatalog({
    * akan jadi bohong sendiri begitu katalog berisi judul 2027, tanpa satu pun
    * error yang memberi tahu. Alasan lengkap di `rentangTahunTerbaru`.
    */
-  const tahunBaru = rentangTahunTerbaru(
-    [...filmSeksi, ...filmDiDepan, ...seriesTerbaru, ...dramas],
-    TAHUN_KUALITAS_TERBAIK,
-  );
+  const sumberTahun = [
+    ...filmSeksi,
+    ...filmDiDepan,
+    ...seriesTerbaru,
+    ...dramas,
+  ];
+  const tahunBaru = rentangTahunTerbaru(sumberTahun, TAHUN_KUALITAS_TERBAIK);
+  /**
+   * SATU tahun rilis terbaru ("2026") — isi chip terakhir di baris pintasan.
+   *
+   * 🪤 DIHITUNG DARI SUMBER YANG SAMA (film + drama), bukan dari katalog drama
+   * saja — dan itu yang memperbaiki bug chip hilang-muncul. Chip tahun dulu
+   * lahir sebagai tombol TAB lewat `tahunTerbaru(dramas)`; saat halaman
+   * dibangun, katalog drama dibaca dari cadangan `data/dramas.json` yang
+   * **0 dari 34** judulnya punya tahun, jadi chipnya tidak digambar — lalu
+   * MUNCUL sendiri 60 detik kemudian saat halaman disegarkan dari database.
+   * Film tahunnya lengkap, jadi dengan sumber gabungan ini chipnya stabil.
+   */
+  const tahunTeratas = rentangTahunTerbaru(sumberTahun, 1);
 
   return (
     <>
@@ -212,7 +235,7 @@ export default function BadanKatalog({
               semua={false}
               seksiLengkap
               tabDisembunyikan={TAB_TANPA_TOMBOL}
-              slotBarisTab={<LayarindoMenawarkan tahunBaru={tahunBaru} />}
+              slotBarisTab={<LayarindoMenawarkan tahunBaru={tahunBaru} tahunTeratas={tahunTeratas} />}
               slotJudulBaris={<JudulMenawarkan />}
               videos={filmDiDepan}
               videoSeries={seriesTerbaru}
@@ -225,7 +248,7 @@ export default function BadanKatalog({
             dramas={dramas}
             seksiLengkap
             tabDisembunyikan={TAB_TANPA_TOMBOL}
-            slotBarisTab={<LayarindoMenawarkan tahunBaru={tahunBaru} />}
+            slotBarisTab={<LayarindoMenawarkan tahunBaru={tahunBaru} tahunTeratas={tahunTeratas} />}
               slotJudulBaris={<JudulMenawarkan />}
             videos={filmDiDepan}
             videoSeries={seriesTerbaru}

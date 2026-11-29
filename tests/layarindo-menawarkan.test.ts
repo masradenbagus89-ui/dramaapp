@@ -24,9 +24,35 @@ import {
   RATING_OPTIONS,
   SORT_OPTIONS,
   bacaFilter,
+  filterAndSortDramas,
+  parseKind,
   parseSort,
 } from "../lib/discover";
+import { saringFilm } from "../lib/film-jelajah";
+import { TAB_TANPA_TOMBOL } from "../app/components/beranda/BadanKatalog";
+import type { PlaylyVideoPublik } from "../lib/playly-publik";
 import { tanpaKomentar } from "./bantu/tanpa-komentar";
+
+/** Satu film contoh seadanya — cuma dipakai memastikan `kind=movie` tak ikut membuangnya. */
+const filmUji = (): PlaylyVideoPublik => ({
+  id: "v1",
+  title: "Film Layar Lebar",
+  durationSeconds: 7200,
+  durationLabel: "2:00:00",
+  creator: "",
+  embedUrl: "https://contoh.test/embed",
+  thumbnail: null,
+  dramaTitle: null,
+  dramaHref: null,
+  episode: null,
+  year: "2026",
+  genre: null,
+  kategori: null,
+  rating: "8.0",
+  contentRating: null,
+  country: null,
+  quality: null,
+});
 
 // ⚠️ DIRENDER DUA BAGIAN sejak 2026-11-24: owner meminta judulnya pindah ke
 // TENGAH di baris sendiri, jadi `JudulMenawarkan` dipisah dari chipnya.
@@ -112,7 +138,9 @@ describe("tiap chip benar-benar MENYARING", () => {
 
   it("semua nilai `sort` dikenali /discover", () => {
     const sah = SORT_OPTIONS.map((o) => o.value) as readonly string[];
-    expect(sortChip.length, "tak ada satu pun tautan sort").toBe(3);
+    // EMPAT sejak "Rekomendasi" pindah dari tombol tab jadi chip (owner
+    // 2026-11-29 sore).
+    expect(sortChip.length, "tak ada satu pun tautan sort").toBe(4);
     const nyasar = sortChip.filter((v) => !sah.includes(v));
     expect(
       nyasar,
@@ -121,13 +149,25 @@ describe("tiap chip benar-benar MENYARING", () => {
     ).toEqual([]);
   });
 
-  it("ketiganya menunjuk urutan yang BERBEDA", () => {
-    // Tiga chip bernama beda yang membuka halaman sama = tiga tombol yang
-    // dua di antaranya berbohong. Gampang terjadi lewat salin-tempel.
+  it("keempatnya mendarat di DAFTAR yang berbeda", () => {
+    // Chip bernama beda yang membuka daftar sama = tombol yang berbohong.
+    // Gampang terjadi lewat salin-tempel.
+    //
+    // ⚠️ Yang dibandingkan ALAMAT UTUH, bukan nilai `sort` saja (diubah
+    // 2026-11-29 sore). "Kualitas Terbaik" dan "Rekomendasi" sama-sama
+    // `sort=rating` dan itu memang benar — bedanya ada di ambang rating &
+    // batas tahun. Membandingkan `sort` saja akan merah pada susunan yang
+    // sebenarnya betul.
+    const alamat = [
+      ...renderToStaticMarkup(
+        createElement(LayarindoMenawarkan, { tahunBaru: "2025-2026" }),
+      ).matchAll(/href="([^"]+)"/g),
+    ].map((m) => m[1]);
+    expect(alamat.length).toBe(4);
     expect(
-      new Set(sortChip).size,
-      `ada nilai sort kembar: ${sortChip.join(", ")}`,
-    ).toBe(3);
+      new Set(alamat).size,
+      `ada chip yang mendarat di alamat yang sama: ${alamat.join(" | ")}`,
+    ).toBe(4);
   });
 
   it("parseSort memulangkan nilai itu APA ADANYA, bukan jatuh ke relevance", () => {
@@ -253,5 +293,79 @@ describe("chip membawa penyaring yang diminta owner (2026-11-29)", () => {
     const q = new URL(polos.get("Kualitas Terbaik")!, "https://x").searchParams;
     expect(q.get("year")).toBeNull();
     expect(q.get("rating"), "ambang rating ikut hilang padahal datanya ada").toBe("7");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FILM SAJA — owner 2026-11-29 sore, menunjuk tangkapan layar dengan tiga chip
+// dikotaki merah: *"ketika saya klik update terbaru dracin nya ga usah kamu
+// masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu masukan juga
+// cukup film2 saja"*.
+//
+// ⚠️ KENAPA DIJAGA: hilangnya satu parameter `kind=movie` TIDAK memunculkan
+// error apa pun — chipnya tetap bisa diklik dan tetap memulangkan halaman
+// penuh. Yang berubah cuma drama yang menyelinap kembali ke daftar, dan itu
+// hanya ketahuan kalau ada manusia yang memeriksanya satu per satu.
+// ---------------------------------------------------------------------------
+describe("tiap chip memulangkan FILM SAJA (owner 2026-11-29 sore)", () => {
+  const chip = [
+    ...renderToStaticMarkup(
+      createElement(LayarindoMenawarkan, { tahunBaru: "2025-2026" }),
+    ).matchAll(/<a[^>]*href="([^"]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</g),
+  ].map((m) => ({ label: m[2].trim(), href: m[1].replaceAll("&amp;", "&") }));
+
+  it("keempat chip yang owner sebut tergambar semua", () => {
+    expect(chip.map((c) => c.label)).toEqual([
+      "Kualitas Terbaik",
+      "Update Terbaru",
+      "Terpopuler",
+      "Rekomendasi",
+    ]);
+  });
+
+  it("semuanya membawa kind=movie", () => {
+    for (const { label, href } of chip) {
+      expect(
+        new URL(href, "https://x").searchParams.get("kind"),
+        `chip "${label}" tidak membatasi ke film — dracin akan ikut masuk`,
+      ).toBe("movie");
+    }
+  });
+
+  it("nilai kind-nya DIKENAL /discover, bukan teks asing", () => {
+    // Nilai asing dijatuhkan diam-diam ke "all" oleh `parseKind`, dan chipnya
+    // akan terlihat bekerja sambil tetap memasukkan dracin.
+    for (const { label, href } of chip) {
+      const v = new URL(href, "https://x").searchParams.get("kind")!;
+      expect(parseKind(v), `chip "${label}": kind=${v} jatuh diam-diam`).toBe(v);
+    }
+  });
+
+  it("kind=movie benar-benar MEMBUANG drama & MEMPERTAHANKAN film", () => {
+    // Diuji lewat kedua penyaring yang SUNGGUHAN dipakai halaman tujuan —
+    // bukan lewat daftar. Katalog drama produksi nol yang ber-`kind: "movie"`,
+    // jadi hasilnya memang "film saja".
+    const drama = [
+      { id: "serial", title: "Drama Serial", kind: undefined },
+      { id: "film-katalog", title: "Film Katalog", kind: "movie" as const },
+    ] as unknown as Parameters<typeof filterAndSortDramas>[0];
+    expect(
+      filterAndSortDramas(drama, { kind: "movie" }).map((d) => d.id),
+      "drama berseri ikut lolos — dracin akan muncul lagi",
+    ).toEqual(["film-katalog"]);
+
+    // Sisi film: `kind=movie` TIDAK boleh ikut membuang film.
+    expect(saringFilm([filmUji()], { kind: "movie" })).toHaveLength(1);
+    expect(saringFilm([filmUji()], { kind: "series" })).toHaveLength(0);
+  });
+
+  it('chip "Rekomendasi" tombol tabnya dilepas — tak ada dua tombol kembar', () => {
+    // Perannya diambil alih chip di atas. Kalau tombol tabnya ikut tergambar,
+    // ada DUA tombol bertulisan "REKOMENDASI" bersebelahan — terbaca seperti
+    // salah cetak, dan yang satu lagi tidak memfilter film.
+    expect(
+      TAB_TANPA_TOMBOL,
+      "tombol tab REKOMENDASI masih digambar di sebelah chipnya",
+    ).toContain("rekomendasi");
   });
 });

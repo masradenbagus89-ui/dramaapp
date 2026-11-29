@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Flame, Sparkles } from "lucide-react";
+import { Award, Flame, Sparkles, ThumbsUp } from "lucide-react";
 
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -74,8 +74,19 @@ function daftarTawaran(tahunBaru: string | null): Tawaran[] {
   // Dirakit lewat URLSearchParams, bukan disambung sendiri dengan "?" dan "&":
   // satu tanda sambung yang salah menghasilkan alamat rusak yang gejalanya
   // cuma "chip diklik, hasilnya katalog apa adanya" — tanpa satu pun error.
+  //
+  // ⚠️ `kind: "movie"` IKUT DI SEMUA CHIP (owner 2026-11-29 sore, menunjuk
+  // tangkapan layar: *"ketika saya klik update terbaru dracin nya ga usah
+  // kamu masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu
+  // masukan juga cukup film2 saja"*).
+  //
+  // Memakai penyaring `kind` yang SUDAH ADA, bukan membangun yang baru:
+  // `cocokKind` (lib/discover.ts) meloloskan drama hanya bila `kind ===
+  // "movie"`, dan terukur di katalog produksi 2026-11-29 **nol dari 40** drama
+  // punya penanda itu — jadi hasilnya persis "film saja". `saringFilm` pun
+  // sudah mengenalnya (hanya `kind: "series"` yang mengosongkan daftar film).
   const alamat = (isi: Record<string, string>) =>
-    `/discover?${new URLSearchParams(isi).toString()}`;
+    `/discover?${new URLSearchParams({ ...isi, kind: "movie" }).toString()}`;
 
   return [
     {
@@ -112,6 +123,28 @@ function daftarTawaran(tahunBaru: string | null): Tawaran[] {
       label: "Terpopuler",
       href: alamat({ sort: "populer" }),
       Ikon: Flame,
+    },
+    {
+      // Owner: *"film pilihan yang menarik untuk ditonton"*.
+      //
+      // ⚠️ PINDAH DARI TOMBOL TAB JADI CHIP (owner 2026-11-29 sore). Sebelumnya
+      // "REKOMENDASI" adalah tombol tab yang menunjuk `/?tab=rekomendasi` —
+      // ia TIDAK pindah halaman, cuma menaikkan seksi Rekomendasi ke atas
+      // sementara seksi "Drama Asia" di bawahnya TETAP memperlihatkan dracin.
+      // Dari layar owner itu terbaca sebagai "sudah diklik, dracin-nya masih
+      // ada". Sebagai chip ia mendarat di daftar yang benar-benar film saja.
+      //
+      // Tombol tabnya dilepas lewat `TAB_TANPA_TOMBOL` (BadanKatalog.tsx) —
+      // kalau tidak, ada DUA tombol bertulisan sama persis bersebelahan.
+      // Tab-nya SENDIRI tetap hidup di `daftarTab`, jadi
+      // `/katalog?tab=rekomendasi` tetap mendarat benar.
+      //
+      // Bedanya dengan "Kualitas Terbaik" yang juga urut rating: chip ini
+      // TANPA batas tahun & tanpa ambang — ia "yang terbaik sepanjang masa",
+      // sedangkan Kualitas Terbaik "yang bagus DAN baru".
+      label: "Rekomendasi",
+      href: alamat({ sort: "rating" }),
+      Ikon: ThumbsUp,
     },
   ];
 }

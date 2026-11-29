@@ -30,6 +30,18 @@ export const TAB_TANPA_TOMBOL: TabKey[] = [
   "terbaru",
   "unggulan",
   "update",
+  // "rekomendasi" menyusul 2026-11-29 sore. Owner meminta klik "Rekomendasi"
+  // memulangkan FILM SAJA; sebagai tombol TAB ia tak bisa melakukan itu —
+  // tab cuma menaikkan seksi Rekomendasi ke atas, sementara seksi "Drama
+  // Asia" di bawahnya TETAP memperlihatkan dracin. Jadi perannya diambil
+  // alih chip bernama sama di `LayarindoMenawarkan` yang mendarat di
+  // /discover?kind=movie. Tombol tabnya dilepas supaya tidak ada DUA tombol
+  // bertulisan sama persis bersebelahan — itu terbaca seperti salah cetak.
+  //
+  // ⚠️ Yang dilepas CUMA TOMBOLNYA. Tab "rekomendasi" tetap hidup di
+  // `daftarTab` & `parseTab`, seksinya tetap digambar di beranda, dan
+  // `/katalog?tab=rekomendasi` tetap mendarat benar.
+  "rekomendasi",
   // "terpopuler" menyusul 2026-11-23 putaran kedua: owner menyederetkan judul
   // + tiga chip dengan tombol tab, dan di kotak merah sketsanya ia SENGAJA
   // hanya melingkari REKOMENDASI & 2026 — TERPOPULER ditinggalkan karena chip

@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-29 (sore, putaran 4) — 🎬 **SEKSI "TERPOPULER" di beranda kini berisi FILM, bukan dracin (`8cdb180`). SIAP RILIS, belum di-push.** Owner menandai **judul seksinya** di tangkapan layar (bukan chip-nya): *"yang terpopuler yang saya kasih tanda merah di bawah kamu kasih film2 saja jangan dracin"*. 🔧 `"terpopuler"` ditambahkan ke `SEKSI_BERISI_FILM`, jadi isinya diambil dari kolam film lewat **`filmSeksiTopBulanIni`** (jendela KEDUA kolam) — fungsi yang memang sudah ada dan **sengaja dipertahankan** sejak seksinya dicabut 2026-11-28, persis untuk keperluan begini. Jendela kedua dipilih, bukan urut rating, karena dua seksi film lain sudah memakai jendela pertama (Film Terbaru) dan urutan rating (Rekomendasi) → **terbukti nol judul kembar** antar keempat seksi. 📋 **Susunan beranda sekarang:** Film Terbaru (film) · Drama Asia (drama) · Terpopuler (**film**) · Rekomendasi (film) — jadi dracin kini hanya ada di "Drama Asia". 🔴 **BATAS JUJUR YANG WAJIB DIBACA SEBELUM "MEMPERBAIKI" URUTAN SEKSI INI: kita TIDAK punya data popularitas untuk film sama sekali.** Diperiksa 2026-11-29 di **tiga** tempat — `PlaylyVideo` (lib/playly.ts) tidak punya field penonton & Playly memang tidak mengirimnya · `/api/likes` menyimpan like per `dramaId` saja dan **menolak** id yang bukan drama · tidak ada penghitung tontonan video di mana pun. Jadi sejak drama keluar dari seksi ini, urutannya **tidak bisa lagi berarti "paling banyak ditonton"**. Owner memilih tetap begini sesudah diberi tahu. Kalau kelak diminta benar-benar peringkat, yang harus ditambah lebih dulu adalah **SUMBER DATANYA**, bukan urutannya — alasan ini sudah ditulis di `SEKSI_BERISI_FILM` supaya tak hilang. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3016 tes / 213 berkas** · nol berkas rahasia); diperiksa juga di halaman yang benar-benar tergambar lewat `next start`. 🔴 **MENUNGGU IZIN OWNER: 7 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5` · `08132e1` · `8cdb180`).
+**Terakhir diisi:** 2026-11-29 (sore, putaran 5) — 📅 **Chip tahun "2026" kembali di baris pintasan, kini ANDAL (`02e9436`). Owner bilang susunan beranda "sudah oke". SIAP RILIS, belum di-push.** Owner menandai kotak KOSONG tepat di sebelah chip "Rekomendasi" dan meminta chip itu ada di sana. 🔴 **BUG YANG KETEMU SAAT MENGERJAKANNYA — chip itu DULU ADA tapi HILANG-MUNCUL SENDIRI.** Ia lahir sebagai tombol TAB dari `daftarTab`, yang menambahkan tab tahun **hanya** kalau `tahunTerbaru(dramas)` menemukan tahun 4-angka di katalog DRAMA. Saat halaman dibangun, katalog dibaca dari cadangan `data/dramas.json` — dan di sana **NOL dari 34** judul punya tahun. Jadi HTML hasil build nol chip tahun, lalu chipnya **muncul sendiri 60 detik kemudian** saat halaman disegarkan dari database (`revalidate = 60`). Nol error, cuma tombol yang kadang ada kadang tidak. 🔧 Perbaikannya: tahun dihitung dari sumber yang **SAMA** dengan chip lain — **film + drama** (`BadanKatalog`) — dan film tahunnya lengkap, jadi chipnya stabil di kedua keadaan. Tombol tab tahun dilepas lewat `TAB_TANPA_TOMBOL`; tanpa itu, sesudah penyegaran akan ada **DUA** tombol bertulisan "2026" bersebelahan. Tab "tahun" sendiri tetap hidup, `/katalog?tab=tahun` tetap mendarat benar. 📋 **Baris pintasan beranda sekarang = 5 chip, semuanya film saja:** `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`. **Nol tombol tab tersisa** di beranda — semuanya digantikan chip. ⚠️ **Dua penjaga lama ikut disesuaikan di `tests/baris-tab-sejajar.test.ts`:** (1) "tombolnya tidak tergambar" kini memeriksa **TAUTANNYA** (`?tab=…`), bukan teks label — sejak tab tahun ikut disembunyikan, pola `>2026<` mencocoki hal lain sama sekali: **angka tahun di kartu poster**, jadi tesnya merah di atas kode yang benar (alat ukur lagi, bukan halamannya); (2) "tab yang TIDAK disembunyikan tetap tergambar" **DIBALIK** jadi "baris tab beranda kini NOL tombol" — premisnya gugur atas keputusan owner. Arah sebaliknya tetap dijaga tes `/katalog` (tanpa daftar sembunyi, SELURUH tombol wajib kembali). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia); diperiksa di halaman yang benar-benar tergambar: 5 chip berurutan, nol tombol tab sisa, keempat seksi tetap (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi) dengan **nol judul kembar**. 🔴 **MENUNGGU IZIN OWNER: 10 commit belum di-push.**
+
+**Sebelumnya:** 2026-11-29 (sore, putaran 4) — 🎬 **SEKSI "TERPOPULER" di beranda kini berisi FILM, bukan dracin (`8cdb180`). SIAP RILIS, belum di-push.** Owner menandai **judul seksinya** di tangkapan layar (bukan chip-nya): *"yang terpopuler yang saya kasih tanda merah di bawah kamu kasih film2 saja jangan dracin"*. 🔧 `"terpopuler"` ditambahkan ke `SEKSI_BERISI_FILM`, jadi isinya diambil dari kolam film lewat **`filmSeksiTopBulanIni`** (jendela KEDUA kolam) — fungsi yang memang sudah ada dan **sengaja dipertahankan** sejak seksinya dicabut 2026-11-28, persis untuk keperluan begini. Jendela kedua dipilih, bukan urut rating, karena dua seksi film lain sudah memakai jendela pertama (Film Terbaru) dan urutan rating (Rekomendasi) → **terbukti nol judul kembar** antar keempat seksi. 📋 **Susunan beranda sekarang:** Film Terbaru (film) · Drama Asia (drama) · Terpopuler (**film**) · Rekomendasi (film) — jadi dracin kini hanya ada di "Drama Asia". 🔴 **BATAS JUJUR YANG WAJIB DIBACA SEBELUM "MEMPERBAIKI" URUTAN SEKSI INI: kita TIDAK punya data popularitas untuk film sama sekali.** Diperiksa 2026-11-29 di **tiga** tempat — `PlaylyVideo` (lib/playly.ts) tidak punya field penonton & Playly memang tidak mengirimnya · `/api/likes` menyimpan like per `dramaId` saja dan **menolak** id yang bukan drama · tidak ada penghitung tontonan video di mana pun. Jadi sejak drama keluar dari seksi ini, urutannya **tidak bisa lagi berarti "paling banyak ditonton"**. Owner memilih tetap begini sesudah diberi tahu. Kalau kelak diminta benar-benar peringkat, yang harus ditambah lebih dulu adalah **SUMBER DATANYA**, bukan urutannya — alasan ini sudah ditulis di `SEKSI_BERISI_FILM` supaya tak hilang. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3016 tes / 213 berkas** · nol berkas rahasia); diperiksa juga di halaman yang benar-benar tergambar lewat `next start`. 🔴 **MENUNGGU IZIN OWNER: 7 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5` · `08132e1` · `8cdb180`).
 
 **Sebelumnya:** 2026-11-29 (sore, putaran 3) — 🎬 **KEEMPAT CHIP BERANDA KINI FILM SAJA, dracin tidak ikut (`70e8be5`). SIAP RILIS, belum di-push.** Owner mengirim tangkapan layar dengan tiga chip dikotaki merah: *"ketika saya klik update terbaru dracin nya ga usah kamu masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu masukan juga cukup film2 saja"*. 🔧 Dipakai penyaring `kind` yang **SUDAH ADA**, bukan bangun baru: `cocokKind` meloloskan drama hanya bila `kind === "movie"`, dan terukur **NOL dari 40** drama produksi punya penanda itu → hasilnya persis "film saja". 📊 **Terukur, berapa dracin yang ikut sebelum → sesudah:** Kualitas Terbaik **4 → 0** · Update Terbaru **40 → 0** · Terpopuler **40 → 0** · Rekomendasi **40 → 0** (kolam 634 film + 40 drama). 🔀 **"Rekomendasi" PINDAH dari tombol tab jadi chip.** Sebagai tab ia menunjuk `/?tab=rekomendasi` — tidak pindah halaman, cuma menaikkan seksi Rekomendasi ke atas sementara seksi "Drama Asia" di bawahnya **tetap** memperlihatkan dracin; dari layar owner itu terbaca *"sudah diklik, dracin-nya masih ada"*. Tombol tabnya dilepas lewat `TAB_TANPA_TOMBOL` supaya tak ada DUA tombol bertulisan sama bersebelahan; tabnya sendiri tetap hidup & `/katalog?tab=rekomendasi` tetap mendarat benar. ⚠️ **"Kualitas Terbaik" ikut diberi `kind=movie` walau owner TIDAK mengotakinya** — bukan perluasan diam-diam: pesan owner yang pertama menulis *"KUALITAS TERBAIK Tampilkan isi **film** nya"*, jadi 4 drama yang masih nyangkut di sana bertentangan dengan kalimatnya sendiri. Sudah disampaikan terbuka; membatalkannya cukup satu kata. 🔴 **AKIBAT YANG TIDAK DITUTUPI — "Terpopuler" kehilangan dasar peringkatnya.** Jumlah penonton **HANYA** ada pada katalog drama; video penyedia luar tidak mengirimnya sama sekali. Jadi sesudah drama dibuang, chip itu memulangkan 634 film dalam **urutan bawaan**, bukan benar-benar "terbanyak ditonton". Tiga pilihan sudah disodorkan ke owner (biarkan · kembalikan drama khusus chip itu · cari sumber data penonton film) — **belum dijawab**. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3012 tes / 213 berkas** · nol berkas rahasia); alamat keempat chip diperiksa dari halaman yang benar-benar tergambar, dan seksi beranda dipastikan **TETAP seperti semula** (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi). 🪤 **Jebakan yang terulang & wajib diingat:** `npm run gerbang` MENGHAPUS `.next` yang sedang dipakai pratinjau — sesudah gerbang, server lama menyajikan sisa build yang sudah tidak ada. Hari ini itu sempat membuat alamat chip terbaca LAMA tiga kali berturut-turut padahal hasil build di disk sudah BENAR. **Matikan pratinjau lewat PID sebelum gerbang, lalu nyalakan di port yang BELUM pernah dipakai** — pemeriksaan "port kosong" saja pernah lolos lalu direbut proses lain. 🔴 **MENUNGGU IZIN OWNER: 5 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5`). Rencana + ketiga putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
 
@@ -125,6 +127,74 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-11-29 (sore, putaran 5) — 📅 Chip tahun "2026" kembali, kini ANDAL
+
+Owner menandai kotak **kosong** tepat di sebelah chip "Rekomendasi" dan meminta chip "2026" ada di
+sana. Sekaligus menyatakan susunan beranda **"sudah oke"**.
+
+### 🔴 Bug yang ketemu saat mengerjakannya: chip itu HILANG-MUNCUL SENDIRI
+
+Chip tahun dulu lahir sebagai **tombol TAB** dari `daftarTab`, yang menambahkan tab tahun hanya
+kalau `tahunTerbaru(dramas)` menemukan tahun 4-angka **di katalog DRAMA**.
+
+Saat halaman dibangun, katalog dibaca dari cadangan `data/dramas.json` — dan di sana **nol dari 34**
+judul punya tahun. Akibatnya:
+
+- HTML hasil `next build` → **nol** chip tahun;
+- 60 detik kemudian (`revalidate = 60`) halaman disegarkan dari database yang tahunnya lengkap →
+  chipnya **muncul sendiri**.
+
+Nol error, nol tes merah. Cuma tombol yang kadang ada kadang tidak — dan itu sebabnya owner
+melihatnya hilang hari ini padahal kemarin ada.
+
+### Perbaikannya
+
+Tahun dihitung dari sumber yang **sama dengan chip lain**: FILM + drama (`BadanKatalog` →
+`rentangTahunTerbaru(sumberTahun, 1)`). Film tahunnya lengkap, jadi chipnya stabil di kedua keadaan.
+
+Tombol tab tahun dilepas lewat `TAB_TANPA_TOMBOL` — tanpa itu, sesudah penyegaran akan ada **DUA**
+tombol bertulisan "2026" bersebelahan. ⚠️ Tab "tahun" sendiri tetap hidup di `daftarTab` &
+`parseTab`, jadi `/katalog?tab=tahun` tetap mendarat benar.
+
+### Baris pintasan beranda sekarang — 5 chip, semuanya FILM saja
+
+```
+Kualitas Terbaik → /discover?sort=rating&rating=7&year=2025-2026&kind=movie
+Update Terbaru   → /discover?sort=terbaru&kind=movie
+Terpopuler       → /discover?sort=populer&kind=movie
+Rekomendasi      → /discover?sort=rating&kind=movie
+2026             → /discover?year=2026&kind=movie
+```
+
+**Nol tombol tab tersisa** di beranda — semuanya digantikan chip.
+
+Seksi di badan halaman TIDAK berubah: Film Terbaru (film) · Drama Asia (drama) · Terpopuler (film) ·
+Rekomendasi (film), **nol judul kembar**.
+
+### ⚠️ Dua penjaga lama yang ikut disesuaikan
+
+Di `tests/baris-tab-sejajar.test.ts`:
+
+1. **"tombolnya tidak tergambar saat disembunyikan"** kini memeriksa **TAUTANNYA** (`?tab=…`), bukan
+   teks labelnya. 🪤 Sejak tab tahun ikut disembunyikan, pola `>2026<` mencocoki hal yang sama
+   sekali lain: **angka tahun di kartu poster**. Tesnya merah di atas kode yang BENAR — keluarga
+   jebakan yang sama dengan yang sudah tiga kali terjadi hari ini: **alat ukurnya yang salah, bukan
+   halamannya.**
+2. **"tab yang TIDAK disembunyikan tetap tergambar"** DIBALIK jadi **"baris tab beranda kini NOL
+   tombol"**. Premisnya ("baris tab kosong = kerusakan senyap") gugur atas keputusan owner: semua
+   pintasan pindah ke chip. Barisnya tidak kosong — isinya chip. Arah sebaliknya tetap dijaga tes
+   `/katalog` (tanpa daftar sembunyi, SELURUH tombol wajib kembali) dan oleh enam penjaga chip di
+   `tests/layarindo-menawarkan.test.ts`.
+
+### Bukti
+
+`npm run gerbang` **LOLOS 5/5**: build · `tsc` **0 error** · **3021 tes / 213 berkas** · nol berkas
+rahasia. Diperiksa juga di halaman yang benar-benar tergambar (`next start` port 3100, port lama
+yang diminta owner): 5 chip berurutan dengan alamat di atas, **nol** `href="/?tab=`, dan keempat
+seksi utuh.
 
 ---
 

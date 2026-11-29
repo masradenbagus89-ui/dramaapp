@@ -118,6 +118,99 @@ export function parseImdb(value?: string | null): number {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+// --- Penyaring TAHUN: satu angka, atau RENTANG -----------------------------
+// Owner 2026-11-29 meminta chip "Kualitas Terbaik" membatasi hasilnya ke
+// *"tahun 2026 sampai 2025"*. Sampai hari itu penyaring tahun cuma
+// cocok-PERSIS (`d.year === year`), jadi rentang mustahil ditulis di alamat.
+//
+// Yang dipilih: perluas kunci alamat `year` yang SUDAH ADA supaya menerima
+// "2025-2026" — bukan menambah kunci baru. Alasannya satu kunci = satu arti:
+// kunci kedua ("tahunDari"/"tahunSampai") berarti dua tempat yang bisa saling
+// bertentangan, dan menu, bar filter, serta chip harus tahu kapan memakai yang
+// mana. Satu angka tetap berlaku apa adanya, jadi seluruh tautan lama utuh.
+
+/**
+ * Tahun sebagai angka dari teks bebas. Mengambil kelompok 4 angka PERTAMA,
+ * bukan menuntut teksnya persis 4 angka.
+ *
+ * Terukur di kolam film produksi 2026-11-29: sembilan judul menyimpan RENTANG
+ * ("2025–", "2024–2027", "2014–2026"). Pembacaan yang menuntut 4 angka persis
+ * membuang kesembilannya diam-diam — dan yang tahun awalnya 2025 justru yang
+ * paling berhak lolos penyaring "dua tahun terbaru".
+ */
+export function tahunAngka(nilai: string | null | undefined): number | null {
+  const cocok = /\d{4}/.exec(nilai ?? "");
+  return cocok ? Number(cocok[0]) : null;
+}
+
+/**
+ * Apakah sebuah tahun data lolos nilai penyaring `year`.
+ *
+ * Nilai penyaring yang dikenal:
+ *   - "all" / kosong → semua lolos;
+ *   - "2026"         → cocok-persis, perilaku lama, tak berubah sedikit pun;
+ *   - "2025-2026"    → RENTANG, kedua ujungnya IKUT (urutan ujung bebas).
+ *
+ * SATU fungsi dipakai katalog drama DAN daftar film (lib/film-jelajah.ts).
+ * Kalau masing-masing menulis aturannya sendiri, keduanya bisa menyimpang dan
+ * gejalanya cuma "satu daftar ikut tersaring, satunya tidak" — tanpa error.
+ */
+export function cocokTahun(
+  nilaiFilter: string | null | undefined,
+  tahunData: string | null | undefined,
+): boolean {
+  const f = (nilaiFilter ?? "").trim();
+  if (!f || f === "all") return true;
+
+  const ujung = f.match(/\d{4}/g);
+  const th = tahunAngka(tahunData);
+  // Data tanpa tahun TIDAK lolos saat penyaringnya aktif: menganggapnya lolos
+  // berarti seksi "tahun 2026-2025" ikut memuat judul yang tahunnya tak pernah
+  // diketahui siapa pun (§2.2).
+  if (th === null) return false;
+  if (!ujung || ujung.length === 0) return false;
+  if (ujung.length === 1) return th === Number(ujung[0]);
+
+  const a = Number(ujung[0]);
+  const b = Number(ujung[1]);
+  return th >= Math.min(a, b) && th <= Math.max(a, b);
+}
+
+/**
+ * Nilai penyaring `year` untuk "`berapa` tahun rilis TERBARU yang ada di
+ * daftar" — mis. "2025-2026". `null` = daftarnya tak punya tahun sama sekali.
+ *
+ * ⚠️ DIHITUNG, bukan diketik tetap. Chip "Kualitas Terbaik" yang membawa
+ * `year=2025-2026` mati-matian akan jadi bohong sendiri begitu katalog berisi
+ * judul 2027, dan tak ada satu pun error yang memberi tahu — peringatan yang
+ * sama sudah tertulis di `tahunTerbaru` (lib/tab-katalog.ts).
+ *
+ * ⚠️ Mengambil tahun-tahun TERATAS yang BENAR-BENAR ADA ISINYA, bukan "tahun
+ * tertinggi dikurangi satu". Bedanya terasa saat ada satu judul yang tahunnya
+ * salah ketik: dengan pengurangan, satu film bertahun 2030 menggeser jendela ke
+ * 2029-2030 dan chipnya memulangkan 1 judul; dengan cara ini jendelanya jadi
+ * 2026 & 2030 dan isinya tetap ratusan judul.
+ */
+export function rentangTahunTerbaru(
+  daftar: readonly { year?: string | null }[],
+  berapa: number,
+): string | null {
+  const batas = Number.isFinite(berapa) ? Math.max(0, Math.floor(berapa)) : 0;
+  if (batas === 0) return null;
+  const ada = new Set<number>();
+  for (const d of daftar) {
+    const th = tahunAngka(d.year);
+    if (th !== null) ada.add(th);
+  }
+  const dipakai = [...ada].sort((a, b) => b - a).slice(0, batas);
+  if (dipakai.length === 0) return null;
+  // Satu tahun saja → tulis satu angka, bukan "2026-2026": alamatnya lebih
+  // mudah dibaca dan artinya persis sama.
+  const min = Math.min(...dipakai);
+  const max = Math.max(...dipakai);
+  return min === max ? String(max) : `${min}-${max}`;
+}
+
 export function getYearOptions(dramas: Drama[]): string[] {
   const set = new Set<string>();
   for (const d of dramas) {
@@ -247,7 +340,9 @@ export function filterAndSortDramas(
 
   let result = dramas.filter((d) => {
     const matchCat = category === "Semua" ? true : d.category === category;
-    const matchYear = year === "all" ? true : d.year === year;
+    // `cocokTahun` menerima satu angka MAUPUN rentang ("2025-2026"); satu
+    // angka berperilaku persis seperti sebelumnya.
+    const matchYear = cocokTahun(year, d.year);
     const matchRating =
       ratingThreshold === 0
         ? true

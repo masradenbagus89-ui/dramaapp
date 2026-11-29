@@ -161,65 +161,30 @@ export const TAB_BAWAAN: TabKey = "terbaru";
 export const SEKSI_FILM = "__film__" as const;
 
 /**
- * Penanda baris "KUALITAS TERBAIK" di urutan seksi halaman depan (owner
- * 2026-11-29, seksi nomor 1 dari empat yang ia daftar).
+ * URUTAN SEKSI HALAMAN DEPAN — owner 2026-11-28, dalam DUA langkah di hari
+ * yang sama:
+ *   1. susunan lima seksi: Film Terbaru · Top Bulan Ini · Drama Asia ·
+ *      Terpopuler · Rekomendasi;
+ *   2. beberapa jam kemudian, sesudah melihatnya di layar:
+ *      *"TOP BULAN INI kamu hilangkan saja"*.
  *
- * KENAPA PENANDA SENDIRI, BUKAN `TabKey` BARU — dan ini keputusan yang mencegah
- * halaman rusak, bukan selera: tiap `TabKey` otomatis ikut `daftarTab()`, jadi
- * ia akan melahirkan tombol tab baru DAN alamat `/katalog?tab=kualitas` yang
- * isinya DRAMA. Terukur di katalog produksi 2026-11-29: dari 40 drama hanya
- * **4** yang bertahun 2025/2026 — halaman katalog itu akan menampilkan 4 kartu
- * dan terbaca seperti daftar yang rusak. Sebagai penanda seksi (pola yang sama
- * dengan `SEKSI_FILM` di atas), isinya datang dari kolam FILM dan `/katalog`
- * nol tersentuh.
- */
-export const SEKSI_KUALITAS = "__kualitas__" as const;
-
-/**
- * Judul seksi "Kualitas Terbaik" di layar.
+ * Hasil akhir = EMPAT seksi. (Susunan 2026-11-24 yang digantikan: Nonton
+ * Bareng · Rekomendasi · Film Terbaru · Drama Asia · Terpopuler.)
  *
- * Ditulis sekali di sini — sebelah urutan seksinya — supaya judul yang dilihat
- * penonton dan daftar yang menentukan posisinya tinggal di satu berkas, sama
- * seperti judul tab yang diturunkan dari labelnya (`judulDariLabel`).
- */
-export const JUDUL_SEKSI_KUALITAS = "Kualitas Terbaik";
-
-/**
- * URUTAN SEKSI HALAMAN DEPAN — owner 2026-11-29, empat seksi yang ia daftar
- * bernomor: **1. Kualitas Terbaik · 2. Update Terbaru · 3. Terpopuler ·
- * 4. Rekomendasi**.
+ * ⚠️ Sejak "Top Bulan Ini" keluar, `filmSeksiTopBulanIni` TIDAK lagi punya
+ * seksi yang memanggilnya di beranda. Fungsinya sengaja TIDAK dihapus: nama
+ * seksi ini sudah tiga kali berganti dalam lima hari, dan aturan "jendela
+ * KEDUA kolam" di dalamnya adalah yang mencegah dua baris film menampilkan
+ * judul yang sama. Menghapusnya berarti menulis ulang aturan itu dari nol
+ * kalau seksinya diminta kembali.
  *
- * Susunan yang digantikan (owner 2026-11-28): Film Terbaru · Drama Asia ·
- * Terpopuler · Rekomendasi. Jadi yang berubah: satu seksi BARU di puncak,
- * "Film Terbaru" berganti nama jadi "Update Terbaru" (lib/beranda-video.ts),
- * dan "Drama Asia" keluar.
- *
- * ⚠️ "DRAMA ASIA" KELUAR, DAN AKIBATNYA PERLU DIKETAHUI SESI BERIKUTNYA.
- * Daftar owner tepat empat seksi dan nama itu tak ada di sana. Akibatnya dari
- * 40 drama katalog, yang tampil di beranda hanya lewat "Terpopuler" (20 kartu).
- * Dramanya TIDAK hilang dari situs — `/katalog` tetap memuat semuanya, dan tab
- * "update" tetap hidup di `daftarTab`. Yang dicabut cuma seksinya dari beranda.
- *
- * ⚠️ Serial Playly PINDAH RUMAH ikut keputusan ini. Dulu ia numpang di seksi
- * "Drama Asia" (`KUNCI_SEKSI_DRAMA`); sekarang di "Update Terbaru". Tanpa
- * pemindahan itu ia tak punya tempat sama sekali — nol efek hari ini (terukur
- * 2026-11-29: nol dari 623 video ditandai serial), tapi begitu owner menandai
- * video pertamanya, judulnya akan hilang tanpa satu pun error.
- *
- * ⚠️ `filmSeksiTopBulanIni` tetap tak punya seksi yang memanggilnya, dan tetap
- * sengaja TIDAK dihapus — alasannya sama seperti dicatat 2026-11-28: aturan
- * "jendela KEDUA kolam" di dalamnya yang mencegah dua baris film menampilkan
- * judul yang sama, dan nama seksi beranda sudah berganti empat kali dalam enam
- * hari. Menghapusnya berarti menulis ulang aturan itu dari nol kalau diminta
- * kembali.
- *
- * ⚠️ DAFTAR INI JUGA MENENTUKAN APA YANG TIDAK DIGAMBAR. "Series Unggulan",
- * tab tahun ("2026"), tab bawaan "terbaru", dan sekarang "update" sengaja TIDAK
- * ada di sini.
+ * ⚠️ DAFTAR INI JUGA MENENTUKAN APA YANG TIDAK DIGAMBAR. "Series Unggulan"
+ * dan tab tahun ("2026") sengaja TIDAK ada di sini — owner meminta beranda
+ * tepat lima seksi.
  *
  * ⚠️ YANG DISEMBUNYIKAN HANYA SEKSINYA, bukan tabnya. `daftarTab` tetap utuh
- * dan `parseTab` tetap mengenali "unggulan", "update" & "tahun", sebab tautan
- * menu "Series" di bar atas menunjuk `/katalog?tab=unggulan`. Kalau tabnya ikut
+ * dan `parseTab` tetap mengenali "unggulan" & "tahun", sebab tautan menu
+ * "Series" di bar atas menunjuk `/katalog?tab=unggulan`. Kalau tabnya ikut
  * dibuang, tautan itu mendarat di daftar yang SALAH tanpa satu pun error —
  * `tabAktif` jatuh diam-diam ke tab pertama.
  *
@@ -228,14 +193,15 @@ export const JUDUL_SEKSI_KUALITAS = "Kualitas Terbaik";
  * daftar tab cepat atau lambat, dan menyimpangnya nol error — cuma beranda
  * yang isinya tak sesuai permintaan owner.
  */
-export const URUTAN_SEKSI_BERANDA: readonly (
-  | TabKey
-  | typeof SEKSI_FILM
-  | typeof SEKSI_KUALITAS
-)[] = [
-  SEKSI_KUALITAS,
-  // "Update Terbaru" — judulnya di `JUDUL_BARIS_VIDEO` (lib/beranda-video.ts).
+export const URUTAN_SEKSI_BERANDA: readonly (TabKey | typeof SEKSI_FILM)[] = [
   SEKSI_FILM,
+  // 🪦 "terbaru" (judul "Top Bulan Ini") DIKELUARKAN owner 2026-11-28, beberapa
+  // jam sesudah ia sendiri menamainya. Yang dibuang cuma SEKSINYA dari
+  // beranda — tabnya tetap hidup di `daftarTab`, `/katalog?tab=terbaru` tetap
+  // mendarat benar, dan `TAB_BAWAAN` tetap menunjuk ke sana. Pola yang sama
+  // dipakai "unggulan" & tab tahun; lihat peringatan di atas kenapa tabnya
+  // TIDAK boleh ikut dibuang.
+  "update",
   "terpopuler",
   "rekomendasi",
 ];
@@ -257,12 +223,12 @@ export const SEKSI_BERISI_FILM: ReadonlySet<TabKey> = new Set<TabKey>([
   "rekomendasi",
 ]);
 
-// 🪦 `KUNCI_SEKSI_DRAMA` ("update" — seksi "Drama Asia") DIHAPUS 2026-11-29.
-// Owner mendaftar empat seksi beranda dan nama itu tak ada di sana, jadi tak ada
-// lagi "seksi tempat drama bermuara" di halaman depan: drama katalog tampil
-// lewat "Terpopuler", dan serial Playly pindah numpang ke "Update Terbaru"
-// (lihat peringatan di `URUTAN_SEKSI_BERANDA`). Tab "update" sendiri TETAP hidup
-// di `daftarTab` & `parseTab` — `/katalog?tab=update` masih mendarat benar.
+/**
+ * Seksi tempat SELURUH drama bermuara (owner 2026-11-24: *"sedangkan drama
+ * kamu masukan ke drama asia"*) — termasuk serial dari penyedia luar, yang
+ * sampai hari itu dititipkan ke tab bawaan.
+ */
+export const KUNCI_SEKSI_DRAMA: TabKey = "update";
 
 export function parseTab(value: string | null | undefined): TabKey {
   const sah: TabKey[] = [

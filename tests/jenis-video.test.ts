@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import TabKatalogTampilan from "../app/components/beranda/TabKatalogTampilan";
 import { KUNCI_BARIS_VIDEO, JUDUL_BARIS_VIDEO } from "../lib/beranda-video";
-import { SEKSI_KUALITAS, TAB_BAWAAN, TAB_GRID_ITEMS } from "../lib/tab-katalog";
+import { KUNCI_SEKSI_DRAMA, TAB_BAWAAN, TAB_GRID_ITEMS } from "../lib/tab-katalog";
 import {
   JENIS_BAWAAN,
   MAKS_SERIES_PLAYLY_DI_SEKSI,
@@ -130,106 +130,64 @@ describe("aturan jenis video (fungsi murni)", () => {
   });
 });
 
-describe("seksi beranda menempatkan film & serial", () => {
-  // ⚠️ RUMAH SERIAL BERPINDAH 2026-11-29 — DAN INI MEMBALIK ATURAN 2026-11-05
-  // DI ATAS, atas permintaan owner sendiri. Perlu dibaca sebelum menilai tes di
-  // bawah "salah":
-  //
-  //   • 2026-11-05 owner mengeluh serial muncul di seksi bernama "Film
-  //     Terbaru", jadi serial diberi seksi sendiri (terakhir: "Drama Asia").
-  //   • 2026-11-29 owner mendaftar ULANG beranda jadi empat seksi — Kualitas
-  //     Terbaik · Update Terbaru · Terpopuler · Rekomendasi — dan "Drama Asia"
-  //     tidak ada di daftar itu. Untuk seksi kedua ia menulis *"UPADE TERBARU
-  //     Tampilkan film seris yang paling terbaru"*: kata "seris" inilah yang
-  //     membuat serial BOLEH ada di sana, dan nama seksinya pun tak lagi
-  //     mengunci diri ke kata "Film".
-  //
-  // Jadi keluhan 2026-11-05 TIDAK kambuh: yang dulu salah adalah serial di
-  // baris yang MENJANJIKAN film; sekarang barisnya menjanjikan "update
-  // terbaru". Yang tetap dijaga di bawah: serial tidak boleh menyelinap ke dua
-  // seksi yang MEMANG masih murni film ("Kualitas Terbaik" & "Rekomendasi"),
-  // dan tidak boleh menggusur habis isi seksinya.
-  it("serial tergambar di seksi Update Terbaru, DI DEPAN film", () => {
+describe("seksi beranda memisahkan film dari serial", () => {
+  it("serial TIDAK ikut tergambar di seksi Film Terbaru", () => {
+    // Inilah bug yang dilaporkan owner. Arah ini yang paling penting dijaga:
+    // serial boleh muncul di mana pun, asal TIDAK di baris film.
     const html = render([video("Film Layar Lebar")], [video("Drama Berseri")]);
 
-    const mulai = html.indexOf(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
-    expect(mulai, "seksi Update Terbaru tidak tergambar").toBeGreaterThanOrEqual(0);
-    // Batas akhir = seksi BERIKUTNYA apa pun, bukan nama yang dipaku: susunan
-    // seksi beranda sudah berubah empat kali dalam enam hari, dan patokan
-    // bernama akan patah tiap kali — merah karena alasan yang salah.
-    const berikut = html.indexOf('id="seksi-', mulai + 1);
-    const blok = html.slice(mulai, berikut < 0 ? undefined : berikut);
+    const mulaiFilm = html.indexOf(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
+    // ⚠️ SEKSI SERIALNYA `KUNCI_SEKSI_DRAMA` ("Drama Asia"), bukan lagi
+    // `TAB_BAWAAN` (2026-11-24): owner meminta seksi bawaan ("Nonton Bareng")
+    // dan "Rekomendasi" diisi FILM, *"sedangkan drama kamu masukan ke drama
+    // asia"*. Serial Playly ikut pindah ke sana — kalau tidak, ia jadi
+    // satu-satunya drama yang nyangkut di tengah seksi film.
+    const mulaiSeries = html.indexOf(`id="seksi-${KUNCI_SEKSI_DRAMA}"`);
+    // Batas akhir = seksi BERIKUTNYA apa pun, bukan nama yang dipaku:
+    // "seksi-unggulan" sudah tidak digambar di beranda sejak owner menentukan
+    // lima seksi saja, dan patokan bernama akan patah tiap kali urutan disusun
+    // ulang — merah karena alasan yang salah.
+    const mulaiBerikut = html.indexOf('id="seksi-', mulaiFilm + 1);
+    expect(mulaiSeries).toBeGreaterThanOrEqual(0);
+    // Film Terbaru kini di ATAS Drama Asia (urutan owner 2026-11-24).
+    expect(mulaiFilm).toBeLessThan(mulaiSeries);
 
-    expect(blok).toContain("Film Layar Lebar");
-    expect(blok).toContain("Drama Berseri");
+    const blokFilm = html.slice(mulaiFilm, mulaiBerikut);
+    expect(blokFilm).toContain("Film Layar Lebar");
+    expect(blokFilm).not.toContain("Drama Berseri");
+  });
+
+  it("serial tergambar di seksi Drama Asia, DI DEPAN drama katalog", () => {
+    const html = render([], [video("Drama Berseri")]);
+
+    const blokSeries = html.slice(html.indexOf(`id="seksi-${KUNCI_SEKSI_DRAMA}"`));
+    expect(blokSeries).toContain("Drama Berseri");
     // Di DEPAN, bukan di ekor: seksi memuat 20 kartu dan yang di ekor praktis
     // tak pernah terlihat tanpa menggeser jauh — owner yang baru menandai video
     // akan menyimpulkan fiturnya tidak jalan.
-    expect(
-      blok.indexOf("Drama Berseri"),
-      "serial terdorong ke belakang film — owner tak akan melihatnya",
-    ).toBeLessThan(blok.indexOf("Film Layar Lebar"));
-  });
-
-  it("serial TIDAK menyelinap ke seksi yang masih murni film", () => {
-    // Arah ini yang paling penting dijaga sejak "Drama Asia" dicabut: dua
-    // seksi film (Kualitas Terbaik & Rekomendasi) mengambil dari `filmSeksi`,
-    // dan `filmSeksi` tidak boleh pernah berisi serial. Kalau suatu hari
-    // halaman pemanggil lupa memisahkannya (lib/jenis-video.ts
-    // `pisahFilmSeries`), serial akan mendarat di seksi yang menjanjikan film.
-    const html = renderToStaticMarkup(
-      createElement(TabKatalogTampilan, {
-        dramas: KATALOG,
-        tab: TAB_BAWAAN,
-        semua: false,
-        seksiLengkap: true,
-        videos: [video("Film Layar Lebar", { rating: "8.0" })],
-        videoSeries: [video("Drama Berseri")],
-        filmSeksi: Array.from({ length: 30 }, (_, i) =>
-          video(`Film Kolam ${i}`, { rating: "8.0" }),
-        ),
-      }),
+    expect(blokSeries.indexOf("Drama Berseri")).toBeLessThan(
+      blokSeries.indexOf("Drama Katalog 0"),
     );
-
-    // Penanda seksinya dari konstantanya, bukan teks mentah: nilainya milik
-    // lib/tab-katalog.ts, dan teks yang disalin di sini akan jadi tes yang
-    // lulus hampa begitu konstantanya diganti.
-    for (const kunci of [SEKSI_KUALITAS, "rekomendasi"]) {
-      const mulai = html.indexOf(`id="seksi-${kunci}"`);
-      expect(mulai, `seksi ${kunci} tidak tergambar`).toBeGreaterThanOrEqual(0);
-      const berikut = html.indexOf('id="seksi-', mulai + 1);
-      const blok = html.slice(mulai, berikut < 0 ? undefined : berikut);
-      expect(blok, `serial menyelinap ke seksi ${kunci}`).not.toContain(
-        "Drama Berseri",
-      );
-    }
   });
 
-  it("serial tidak pernah MENGGUSUR habis isi seksinya", () => {
+  it("serial tidak pernah MENGGUSUR habis drama katalog dari seksinya", () => {
     // Pre-mortem rencana 2026-11-05: satu drama pendek bisa berisi puluhan
     // episode, dan tiap episode hari ini = satu kartu. Tanpa batas, 30 episode
-    // memenuhi seluruh seksi dan film yang ada terdorong keluar layar.
+    // memenuhi seluruh seksi dan drama katalog owner terdorong keluar layar.
     const banyak = Array.from({ length: 30 }, (_, i) => video(`Episode ${i}`));
-    const html = render(
-      [video("Film Layar Lebar")],
-      banyak.slice(0, MAKS_SERIES_PLAYLY_DI_SEKSI),
-    );
+    const html = render([], banyak.slice(0, MAKS_SERIES_PLAYLY_DI_SEKSI));
 
-    const blok = html.slice(html.indexOf(`id="seksi-${KUNCI_BARIS_VIDEO}"`));
-    expect(blok).toContain("Film Layar Lebar");
+    const blokSeries = html.slice(html.indexOf(`id="seksi-${KUNCI_SEKSI_DRAMA}"`));
+    expect(blokSeries).toContain("Drama Katalog 0");
     expect(MAKS_SERIES_PLAYLY_DI_SEKSI).toBeLessThan(TAB_GRID_ITEMS);
   });
 
-  it("seksi Update Terbaru hilang saat film DAN serial sama-sama kosong", () => {
-    // Diuji dua arah: tanpa ini, "seksinya berisi" tidak bisa dibedakan dari
-    // "seksinya memang tak pernah digambar".
-    expect(render([], [])).not.toContain(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
-
-    // ⚠️ Sejak serial numpang di seksi ini, serial SAJA sudah cukup membuatnya
-    // tergambar — dulu (saat serial punya seksi sendiri) justru tidak.
-    const serialSaja = render([], [video("Drama Berseri")]);
-    expect(serialSaja).toContain(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
-    expect(serialSaja).toContain("Drama Berseri");
+  it("seksi Film Terbaru hilang saat tidak ada satu pun film", () => {
+    // Diuji dua arah: tanpa ini, "serial tak muncul di baris film" tidak bisa
+    // dibedakan dari "baris filmnya memang tak pernah digambar".
+    const html = render([], [video("Drama Berseri")]);
+    expect(html).not.toContain(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
+    expect(html).toContain("Drama Berseri");
 
     const adaFilm = render([video("Film Layar Lebar")], []);
     expect(adaFilm).toContain(`id="seksi-${KUNCI_BARIS_VIDEO}"`);

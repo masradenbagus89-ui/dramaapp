@@ -22,7 +22,13 @@
 // -------------------------------------------------------------------------
 import type { Drama } from "./types";
 import type { PlaylyVideoPublik } from "./playly-publik";
-import { negaraDari, pecahDaftar, type FilterDramaOptions } from "./discover";
+import {
+  cocokTahun,
+  negaraDari,
+  pecahDaftar,
+  type FilterDramaOptions,
+} from "./discover";
+import { parseRating } from "./format";
 import { benuaDari, labelNegara, namaKanonik, URUTAN_BENUA } from "./negara";
 
 /**
@@ -89,9 +95,44 @@ function cocokNegaraFilm(v: PlaylyVideoPublik, nilai: string): boolean {
   return negaraFilm(v).some((n) => samakan(namaKanonik(n)) === dicari);
 }
 
+/**
+ * Tahun film vs nilai penyaring — aturannya DIPINJAM dari lib/discover.ts,
+ * bukan ditulis ulang di sini.
+ *
+ * ⚠️ Sampai 2026-11-29 fungsi ini membandingkan teks mentah
+ * (`v.year === nilai`). Dua akibatnya nyata dan keduanya senyap: rentang
+ * "2025-2026" dari chip "Kualitas Terbaik" tidak pernah cocok, DAN sembilan
+ * film yang tahunnya tersimpan sebagai rentang ("2025–", "2024–2027") tak
+ * pernah lolos penyaring tahun apa pun.
+ */
 function cocokTahunFilm(v: PlaylyVideoPublik, nilai: string): boolean {
-  if (!nilai || nilai === "all") return true;
-  return (v.year ?? "").trim() === nilai.trim();
+  return cocokTahun(nilai, v.year);
+}
+
+/**
+ * Rating film vs ambang IMDb yang dipilih penonton ("7"/"8"/"9").
+ *
+ * ⚠️ PENYARING INI DULU TIDAK DITERAPKAN KE FILM SAMA SEKALI, dan alasan yang
+ * tertulis — *"datanya memang tidak ada"* — sudah BASI. Diukur di kolam
+ * produksi 2026-11-29: **552 dari 634 film punya rating**. Film mendapatkannya
+ * dari metadata IMDb per video maupun dari ketikan admin (fitur rating manual
+ * ada sejak 2026-11-06, lihat `ratingTampil` di lib/rating-video.ts).
+ *
+ * Akibat dibiarkan: bar filter bertuliskan "IMDb ≥ 7.0" MEMBOHONGI penonton —
+ * 34 drama ikut tersaring sementara 554 film lewat begitu saja, dan filmlah
+ * yang memenuhi layar. Itu juga sebab tercatat kenapa tombol IMDb dibuang dari
+ * navbar 2026-11-14 (*"tombol yang bekerja dengan benar terlihat seperti
+ * tombol mati"*) — jadi memperbaikinya sejalan dengan keputusan itu, bukan
+ * membatalkannya.
+ *
+ * Film TANPA rating TIDAK lolos saat ambangnya aktif. Itu disengaja: tanpa
+ * angka, tak ada dasar apa pun untuk menyebutnya memenuhi "IMDb ≥ 7".
+ */
+function cocokRatingFilm(v: PlaylyVideoPublik, ambang: string): boolean {
+  if (!ambang || ambang === "all") return true;
+  const batas = Number(ambang);
+  if (!Number.isFinite(batas) || batas <= 0) return true;
+  return parseRating(v.rating ?? undefined) >= batas;
 }
 
 /**
@@ -102,9 +143,12 @@ function cocokTahunFilm(v: PlaylyVideoPublik, nilai: string): boolean {
  * yang harus ikut diperbarui tiap kali penyaringnya bertambah.
  *
  * Yang SENGAJA TIDAK diterapkan ke film, karena datanya memang tidak ada:
- * `kind` (serial/film — semua video di sini film), `status` (ongoing/tamat),
- * `akses` (koin), `sub`, dan `minRating`. Memaksakannya berarti menyaring
- * dengan nilai karangan.
+ * `status` (ongoing/tamat), `akses` (koin), dan `sub`. Memaksakannya berarti
+ * menyaring dengan nilai karangan.
+ *
+ * ⚠️ `minRating` DIKELUARKAN dari daftar pengecualian itu pada 2026-11-29:
+ * alasannya ("datanya tidak ada") sudah basi — 552 dari 634 film punya rating.
+ * Lihat `cocokRatingFilm` di atas.
  *
  * Ketikan kotak cari TIDAK ditangani di sini — itu tetap milik
  * `cariVideoPlayly` (HasilPlayly.tsx) yang sudah dipakai dan diuji. Pemanggil
@@ -120,6 +164,7 @@ export function saringFilm(
     negara = "all",
     year = "all",
     kind = "all",
+    minRating = "all",
   } = options;
   // 🪤 `kind` DULU DIABAIKAN di sini, dan itu bug yang dilaporkan owner
   // 2026-11-14: "ketika di klik harus bisa kebuka film filmnya, jangan setiap
@@ -136,7 +181,8 @@ export function saringFilm(
       cocokSatuGenre(v, category) &&
       cocokSatuGenre(v, genre) &&
       cocokNegaraFilm(v, negara) &&
-      cocokTahunFilm(v, year),
+      cocokTahunFilm(v, year) &&
+      cocokRatingFilm(v, minRating),
   );
 }
 

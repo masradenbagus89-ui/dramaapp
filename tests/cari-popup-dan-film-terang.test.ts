@@ -372,7 +372,13 @@ describe("baris Lanjut Menonton DISEMBUNYIKAN sampai diklik", () => {
     const badan = tanpaKomentar(
       readFileSync("app/components/beranda/BadanKatalog.tsx", "utf-8"),
     );
-    expect(badan).toContain("<LayarindoMenawarkan />");
+    // ⚠️ TANPA `/>` di akhir pola (2026-11-29): chip ini kini menerima prop
+    // `tahunBaru` (batas "dua tahun terbaru" untuk chip Kualitas Terbaik),
+    // jadi pola yang memaku bentuk tanpa-prop akan merah tiap kali chipnya
+    // diberi pengaturan baru — merah karena alasan yang salah. Yang dijaga di
+    // sini memang cuma "stripnya terpasang"; isinya dijaga
+    // tests/layarindo-menawarkan.test.ts.
+    expect(badan).toContain("<LayarindoMenawarkan");
   });
 
   it("TERTUTUP saat halaman dibuka", () => {

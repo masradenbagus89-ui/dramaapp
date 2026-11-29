@@ -20,7 +20,12 @@ import { readFileSync } from "node:fs";
 import LayarindoMenawarkan, {
   JudulMenawarkan,
 } from "../app/components/beranda/LayarindoMenawarkan";
-import { SORT_OPTIONS, parseSort } from "../lib/discover";
+import {
+  RATING_OPTIONS,
+  SORT_OPTIONS,
+  bacaFilter,
+  parseSort,
+} from "../lib/discover";
 import { tanpaKomentar } from "./bantu/tanpa-komentar";
 
 // ⚠️ DIRENDER DUA BAGIAN sejak 2026-11-24: owner meminta judulnya pindah ke
@@ -28,7 +33,9 @@ import { tanpaKomentar } from "./bantu/tanpa-komentar";
 // Pemisahan itu syarat teknis: hanya sebagai anak LANGSUNG kisi, kelima chip
 // (tiga dari sini + REKOMENDASI & <tahun>) bisa selebar kolom yang sama.
 const htmlJudul = renderToStaticMarkup(createElement(JudulMenawarkan));
-const htmlChip = renderToStaticMarkup(createElement(LayarindoMenawarkan));
+const htmlChip = renderToStaticMarkup(
+  createElement(LayarindoMenawarkan, { tahunBaru: "2025-2026" }),
+);
 const html = htmlJudul + htmlChip;
 // KOMENTAR DIBUANG dari keduanya: kedua berkas memuat catatan riwayat yang
 // MENGUTIP kode lama & nilai yang salah sebagai contoh. Tanpa ini, kutipan di
@@ -64,12 +71,21 @@ describe("bentuk yang diminta owner", () => {
     const badan = tanpaKomentar(
       readFileSync("app/components/beranda/BadanKatalog.tsx", "utf-8"),
     );
-    expect(badan).toContain(
-      'import LayarindoMenawarkan, { JudulMenawarkan } from "./LayarindoMenawarkan"',
-    );
+    expect(badan).toContain('from "./LayarindoMenawarkan"');
+    expect(badan).toContain("import LayarindoMenawarkan");
     expect(
-      (badan.match(/slotBarisTab=\{<LayarindoMenawarkan \/>\}/g) ?? []).length,
+      // 🪤 Bukan `[^}]*`: propnya sendiri memuat `}` (`tahunBaru={tahunBaru}`),
+      // jadi pola itu berhenti terlalu cepat dan menghitung NOL — terbaca
+      // seperti chipnya tidak terpasang sama sekali.
+      (badan.match(/slotBarisTab=\{<LayarindoMenawarkan[\s\S]*?\/>\}/g) ?? []).length,
       "harus dipasang DUA kali: fallback Suspense + versi browser",
+    ).toBe(2);
+    // ⚠️ `tahunBaru` WAJIB dioper di KEDUANYA (owner 2026-11-29). Kalau cuma
+    // satu, chip "Kualitas Terbaik" berganti alamat tepat saat halaman selesai
+    // dimuat — batas tahunnya hilang/muncul sendiri, tanpa satu pun error.
+    expect(
+      (badan.match(/<LayarindoMenawarkan tahunBaru=\{tahunBaru\} \/>/g) ?? []).length,
+      "batas tahun chip Kualitas Terbaik tidak dioper di kedua pemasangan",
     ).toBe(2);
     expect(
       (badan.match(/slotJudulBaris=\{<JudulMenawarkan \/>\}/g) ?? []).length,
@@ -79,12 +95,25 @@ describe("bentuk yang diminta owner", () => {
 });
 
 describe("tiap chip benar-benar MENYARING", () => {
+  /**
+   * ⚠️ DIBACA DARI ALAMAT YANG TERGAMBAR, bukan dari teks kode sumber
+   * (diubah 2026-11-29). Ketiga penjaga di bawah dulu memungut pola
+   * `sort=([a-z]+)` dari berkas `.tsx`. Itu patah begitu alamatnya dirakit
+   * lewat `URLSearchParams` — dan patahnya ke arah yang berbahaya: pola yang
+   * tak menemukan apa-apa menghasilkan daftar KOSONG, dan daftar kosong
+   * membuat "nol nilai nyasar" terlihat seperti lulus. Membaca hasil render
+   * menutup lubang itu sekaligus menguji yang benar-benar diklik penonton.
+   */
+  const sortChip = [
+    ...renderToStaticMarkup(
+      createElement(LayarindoMenawarkan, { tahunBaru: "2025-2026" }),
+    ).matchAll(/[?&](?:amp;)?sort=([a-z]+)/g),
+  ].map((m) => m[1]);
+
   it("semua nilai `sort` dikenali /discover", () => {
     const sah = SORT_OPTIONS.map((o) => o.value) as readonly string[];
-    const dipakai = [...SUMBER.matchAll(/sort=([a-z]+)/g)].map((m) => m[1]);
-
-    expect(dipakai.length, "tak ada satu pun tautan sort").toBe(3);
-    const nyasar = dipakai.filter((v) => !sah.includes(v));
+    expect(sortChip.length, "tak ada satu pun tautan sort").toBe(3);
+    const nyasar = sortChip.filter((v) => !sah.includes(v));
     expect(
       nyasar,
       `nilai sort tak dikenal — chip-nya akan diklik lalu menampilkan ` +
@@ -95,15 +124,17 @@ describe("tiap chip benar-benar MENYARING", () => {
   it("ketiganya menunjuk urutan yang BERBEDA", () => {
     // Tiga chip bernama beda yang membuka halaman sama = tiga tombol yang
     // dua di antaranya berbohong. Gampang terjadi lewat salin-tempel.
-    const dipakai = [...SUMBER.matchAll(/sort=([a-z]+)/g)].map((m) => m[1]);
-    expect(new Set(dipakai).size, `ada nilai sort kembar: ${dipakai.join(", ")}`).toBe(3);
+    expect(
+      new Set(sortChip).size,
+      `ada nilai sort kembar: ${sortChip.join(", ")}`,
+    ).toBe(3);
   });
 
   it("parseSort memulangkan nilai itu APA ADANYA, bukan jatuh ke relevance", () => {
     // Pemeriksaan terakhir, lewat fungsi yang SUNGGUHAN dipakai /discover —
     // bukan lewat daftar. Inilah yang akan merah kalau suatu saat
     // `SORT_OPTIONS` diubah tapi chip-nya tertinggal.
-    for (const v of [...SUMBER.matchAll(/sort=([a-z]+)/g)].map((m) => m[1])) {
+    for (const v of sortChip) {
       expect(parseSort(v), `sort=${v} jatuh diam-diam ke relevance`).toBe(v);
     }
   });
@@ -120,5 +151,107 @@ describe("tak ada jalan yang terputus saat panel lama dilepas", () => {
       menu,
       "/history tak punya jalan lain — melepas panel beranda menguburnya",
     ).toContain('href: "/history"');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ISI HASIL KLIK tiap chip — owner 2026-11-29.
+//
+// Owner menandai baris chip ini di tangkapan layar (*"bagian ini yang
+// dirubah"*) dan meminta seksi beranda di bawahnya dikembalikan apa adanya.
+// Yang dikunci di sini: tiap chip membawa penyaring yang BENAR-BENAR sesuai
+// kalimat owner, bukan sekadar nama yang cocok.
+//
+// ⚠️ Penjaga lama di atas cuma memastikan nilai `sort`-nya SAH. Itu tidak
+// cukup lagi: "Kualitas Terbaik" dengan `sort=rating` saja memulangkan seluruh
+// katalog diurutkan rating — film tahun 1955 pun ikut, padahal owner meminta
+// "tahun 2026 sampai 2025".
+// ---------------------------------------------------------------------------
+describe("chip membawa penyaring yang diminta owner (2026-11-29)", () => {
+  /**
+   * Chip + alamatnya, dibaca dari HTML yang BENAR-BENAR tergambar.
+   *
+   * 🪤 `&amp;` WAJIB dikembalikan jadi `&` dulu. HTML meng-escape pemisah
+   * parameter, jadi `?sort=rating&rating=7` tergambar sebagai
+   * `?sort=rating&amp;rating=7` — dan `URLSearchParams` membacanya sebagai
+   * parameter bernama "amp;rating". Tanpa langkah ini penjaga di bawah
+   * melaporkan "batas rating hilang" pada alamat yang sebenarnya BENAR:
+   * alat ukurnya yang salah, bukan kodenya.
+   */
+  const chipDari = (markup: string) =>
+    new Map(
+      [...markup.matchAll(/<a[^>]*href="([^"]+)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</g)].map(
+        (m) => [m[2].trim(), m[1].replaceAll("&amp;", "&")] as const,
+      ),
+    );
+
+  // Dirender DENGAN batas tahun, seperti yang dioper BadanKatalog dari katalog
+  // sungguhan — bukan dengan bawaannya, kalau tidak yang diuji justru keadaan
+  // "katalog tanpa tahun" yang tidak pernah terjadi di produksi.
+  const chip = chipDari(
+    renderToStaticMarkup(
+      createElement(LayarindoMenawarkan, { tahunBaru: "2025-2026" }),
+    ),
+  );
+
+  it('"Kualitas Terbaik" menyaring rating TINGGI dan dua tahun terbaru', () => {
+    const href = chip.get("Kualitas Terbaik");
+    expect(href, "chip Kualitas Terbaik hilang").toBeTruthy();
+    const q = new URL(href!, "https://x").searchParams;
+
+    expect(q.get("sort"), "tidak diurutkan dari rating").toBe("rating");
+    // Ambangnya WAJIB salah satu nilai yang dikenal `RATING_OPTIONS`; nilai
+    // asing dijatuhkan diam-diam ke "all" oleh `parseRatingKey`, dan chipnya
+    // akan terlihat bekerja sambil memulangkan katalog apa adanya.
+    const ambang = q.get("rating");
+    expect(
+      RATING_OPTIONS.map((o) => o.value) as readonly string[],
+      `ambang "${ambang}" tidak dikenal /discover`,
+    ).toContain(ambang!);
+    expect(Number(ambang), "ambang rating terlalu rendah untuk disebut 'terbaik'")
+      .toBeGreaterThanOrEqual(7);
+
+    // Inti permintaan owner: "tahun 2026 sampai 2025".
+    expect(q.get("year"), "batas tahun tidak ikut — film 1955 pun ikut lolos").toBe(
+      "2025-2026",
+    );
+  });
+
+  it('"Update Terbaru" TANPA saringan genre — owner: "semua genre boleh masuk"', () => {
+    const q = new URL(chip.get("Update Terbaru")!, "https://x").searchParams;
+    expect(q.get("sort")).toBe("terbaru");
+    expect(q.get("genre"), "ada saringan genre padahal semua genre boleh masuk").toBeNull();
+    expect(q.get("cat"), "ada saringan kategori padahal semua genre boleh masuk").toBeNull();
+  });
+
+  it('"Terpopuler" diurutkan dari jumlah penonton', () => {
+    const q = new URL(chip.get("Terpopuler")!, "https://x").searchParams;
+    expect(q.get("sort")).toBe("populer");
+  });
+
+  it("penyaring tiap chip BENAR-BENAR dikenal /discover, bukan cuma terlihat benar", () => {
+    // Diperiksa lewat `bacaFilter` — fungsi yang SUNGGUHAN dipakai halaman
+    // tujuan. Inilah yang merah kalau suatu saat nama kuncinya berubah.
+    for (const [label, href] of chip) {
+      const sp = new URL(href, "https://x").searchParams;
+      const f = bacaFilter(sp);
+      for (const kunci of [...sp.keys()]) {
+        expect(
+          String(f[kunci as keyof typeof f]),
+          `chip "${label}": nilai ?${kunci}=${sp.get(kunci)} dijatuhkan diam-diam`,
+        ).toBe(sp.get(kunci));
+      }
+    }
+  });
+
+  it("katalog tanpa tahun: batas tahun DILEPAS, chipnya tetap berisi", () => {
+    // Jaring pengaman. Chip yang memulangkan nol judul terbaca seperti chip
+    // rusak — lebih baik daftar yang lebih luas daripada halaman kosong.
+    const polos = chipDari(
+      renderToStaticMarkup(createElement(LayarindoMenawarkan, { tahunBaru: null })),
+    );
+    const q = new URL(polos.get("Kualitas Terbaik")!, "https://x").searchParams;
+    expect(q.get("year")).toBeNull();
+    expect(q.get("rating"), "ambang rating ikut hilang padahal datanya ada").toBe("7");
   });
 });

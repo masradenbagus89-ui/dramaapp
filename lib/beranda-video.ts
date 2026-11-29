@@ -43,21 +43,8 @@ export type BarisBeranda = {
  * owner 2026-09-26: "viewer tidak perlu tahu darimana asal video di upload".
  * Ditulis sebagai konstanta supaya owner bisa mengganti seleranya di satu
  * tempat, bukan diburu di beberapa berkas.
- *
- * ⚠️ "Film Terbaru" → **"Update Terbaru"** (owner 2026-11-29, seksi nomor 2 dari
- * empat yang ia daftar: *"UPADE TERBARU — Tampilkan film seris yang paling
- * terbaru. Semua genre boleh masuk"*). Yang berganti HANYA namanya; isinya tetap
- * film terbaru dari penyedia luar, tanpa saringan genre — persis bunyi
- * permintaannya. Sejak hari itu serial Playly juga numpang di seksi ini
- * (dulu di "Drama Asia" yang sudah dicabut), jadi namanya memang tak lagi boleh
- * mengunci diri ke kata "Film".
- *
- * ⚠️ `KUNCI_BARIS_VIDEO` di bawah SENGAJA tidak ikut berganti: ia kunci React +
- * `id="seksi-video-terbaru"` yang dipatok beberapa tes dan dipakai lompatan
- * halaman. Nama di layar boleh berubah mengikuti selera owner, penanda teknis
- * jangan — mengubahnya nol manfaat dan memutus tautan yang sudah ada.
  */
-export const JUDUL_BARIS_VIDEO = "Update Terbaru";
+export const JUDUL_BARIS_VIDEO = "Film Terbaru";
 
 /** Kunci baris video — dipakai React dan dipatok tes, jadi jangan diubah asal. */
 export const KUNCI_BARIS_VIDEO = "video-terbaru";

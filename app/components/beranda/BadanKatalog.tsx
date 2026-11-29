@@ -6,7 +6,11 @@ import FeaturedRow from "./FeaturedRow";
 import FooterSitus from "./FooterSitus";
 import TabKatalog from "./TabKatalog";
 import TabKatalogTampilan from "./TabKatalogTampilan";
-import LayarindoMenawarkan, { JudulMenawarkan } from "./LayarindoMenawarkan";
+import LayarindoMenawarkan, {
+  JudulMenawarkan,
+  TAHUN_KUALITAS_TERBAIK,
+} from "./LayarindoMenawarkan";
+import { rentangTahunTerbaru } from "@/lib/discover";
 import { TAB_BAWAAN, type TabKey } from "@/lib/tab-katalog";
 import { BADAN_SITUS, HERO_CARD_CLASS } from "./shell";
 
@@ -126,6 +130,24 @@ export default function BadanKatalog({
   /** Diselipkan antara hero dan badan terang. */
   slotAtas?: ReactNode;
 }) {
+  /**
+   * Dua tahun rilis TERBARU di katalog, sebagai nilai penyaring ("2025-2026").
+   * Dipakai chip "Kualitas Terbaik" (owner 2026-11-29: *"tahun 2026 sampai
+   * 2025"*).
+   *
+   * Dihitung dari FILM dan DRAMA sekaligus, sebab halaman tujuan chip
+   * (`/discover`) menampilkan keduanya — menghitungnya dari satu sisi saja
+   * membuat sisi yang lain tersaring oleh jendela tahun yang bukan miliknya.
+   *
+   * ⚠️ DIHITUNG, bukan diketik tetap: chip yang membawa "2025-2026" mati-matian
+   * akan jadi bohong sendiri begitu katalog berisi judul 2027, tanpa satu pun
+   * error yang memberi tahu. Alasan lengkap di `rentangTahunTerbaru`.
+   */
+  const tahunBaru = rentangTahunTerbaru(
+    [...filmSeksi, ...filmDiDepan, ...seriesTerbaru, ...dramas],
+    TAHUN_KUALITAS_TERBAIK,
+  );
+
   return (
     <>
       {/* HERO — SATU baris poster unggulan berlatar HITAM (owner 2026-10-09).
@@ -178,7 +200,7 @@ export default function BadanKatalog({
               semua={false}
               seksiLengkap
               tabDisembunyikan={TAB_TANPA_TOMBOL}
-              slotBarisTab={<LayarindoMenawarkan />}
+              slotBarisTab={<LayarindoMenawarkan tahunBaru={tahunBaru} />}
               slotJudulBaris={<JudulMenawarkan />}
               videos={filmDiDepan}
               videoSeries={seriesTerbaru}
@@ -191,7 +213,7 @@ export default function BadanKatalog({
             dramas={dramas}
             seksiLengkap
             tabDisembunyikan={TAB_TANPA_TOMBOL}
-            slotBarisTab={<LayarindoMenawarkan />}
+            slotBarisTab={<LayarindoMenawarkan tahunBaru={tahunBaru} />}
               slotJudulBaris={<JudulMenawarkan />}
             videos={filmDiDepan}
             videoSeries={seriesTerbaru}

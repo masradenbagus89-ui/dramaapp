@@ -33,27 +33,88 @@ import { CHIP_BARIS_DIAM, KELAS_CHIP_BARIS } from "./shell";
  * ia nol JavaScript di browser dan tetap berfungsi penuh tanpa JS.
  */
 
+/**
+ * Ambang rating chip "Kualitas Terbaik" — nilai kunci alamat `?rating=`, yang
+ * hanya mengenal "7" / "8" / "9" (`RatingKey` di lib/discover.ts).
+ *
+ * 7 dipilih dari pengukuran di kolam produksi 2026-11-29, bukan selera: dengan
+ * batas dua tahun terbaru, rating ≥ 7 memulangkan **29 film** — cukup mengisi
+ * halaman; ≥ 8 tinggal **3**, dan chip yang memulangkan 3 judul terbaca seperti
+ * chip rusak.
+ */
+const AMBANG_RATING_KUALITAS = "7";
+
+/** Berapa tahun rilis terakhir yang dihitung "baru" (owner: "2026 sampai 2025"). */
+export const TAHUN_KUALITAS_TERBAIK = 2;
+
 type Tawaran = {
   label: string;
   /**
    * Alamat tujuan. WAJIB benar-benar menyaring sesuatu: nilai `sort` dipakai
-   * apa adanya oleh `parseSort` (lib/discover.ts:18), dan nilai yang tidak
+   * apa adanya oleh `parseSort` (lib/discover.ts), dan nilai yang tidak
    * dikenal diam-diam jatuh ke "relevance" — chip-nya akan terlihat bekerja
-   * sambil menampilkan katalog apa adanya. Ketiga nilai di bawah dicocokkan
-   * ke `SORT_OPTIONS` (lib/discover.ts:6), bukan ditebak.
+   * sambil menampilkan katalog apa adanya. Semua nilai di bawah dicocokkan ke
+   * `SORT_OPTIONS` & `RATING_OPTIONS`, bukan ditebak.
    */
   href: string;
   Ikon: typeof Flame;
 };
 
-const TAWARAN: Tawaran[] = [
-  // "rating" = Rating Tertinggi.
-  { label: "Kualitas Terbaik", href: "/discover?sort=rating", Ikon: Award },
-  // "terbaru" = Terbaru Ditambah (urut masuk katalog, bukan tahun rilis).
-  { label: "Update Terbaru", href: "/discover?sort=terbaru", Ikon: Sparkles },
-  // "populer" = Paling Banyak Ditonton.
-  { label: "Terpopuler", href: "/discover?sort=populer", Ikon: Flame },
-];
+/**
+ * Isi ketiga chip (owner 2026-11-29: *"yang saya kasih tulisan itu yang kamu
+ * rubah"* — yang diminta berubah adalah HASIL KLIKNYA, bukan seksi di bawah).
+ *
+ * `tahunBaru` = nilai penyaring tahun untuk dua tahun rilis terbaru, mis.
+ * "2025-2026", dihitung dari katalog oleh pemanggil (`BadanKatalog`). `null` =
+ * katalognya tak punya tahun sama sekali → batas tahun dilepas, chipnya tetap
+ * berisi. Lebih baik daftar yang lebih luas daripada chip yang memulangkan nol
+ * judul.
+ */
+function daftarTawaran(tahunBaru: string | null): Tawaran[] {
+  // Dirakit lewat URLSearchParams, bukan disambung sendiri dengan "?" dan "&":
+  // satu tanda sambung yang salah menghasilkan alamat rusak yang gejalanya
+  // cuma "chip diklik, hasilnya katalog apa adanya" — tanpa satu pun error.
+  const alamat = (isi: Record<string, string>) =>
+    `/discover?${new URLSearchParams(isi).toString()}`;
+
+  return [
+    {
+      // Owner: *"film yang memiliki kualitas bagus, cerita menarik, dan rating
+      // tinggi. tahun 2026 sampai 2025"*. Dari ketiganya hanya RATING yang
+      // benar-benar ada sebagai data — "kualitas bagus" & "cerita menarik"
+      // tidak tersimpan di mana pun, dan menebaknya dari durasi/genre sama
+      // dengan mengaku menilai film yang tak pernah dinilai siapa pun (§2.2).
+      // Jadi chip ini menyaring dua hal yang nyata: RATING dan TAHUN.
+      label: "Kualitas Terbaik",
+      href: alamat({
+        sort: "rating",
+        rating: AMBANG_RATING_KUALITAS,
+        ...(tahunBaru ? { year: tahunBaru } : {}),
+      }),
+      Ikon: Award,
+    },
+    {
+      // Owner: *"film seris yang paling terbaru. Semua genre boleh masuk"* —
+      // jadi SENGAJA tanpa penyaring genre apa pun, cuma urutan.
+      // "terbaru" = Terbaru Ditambah (urut masuk katalog, bukan tahun rilis).
+      label: "Update Terbaru",
+      href: alamat({ sort: "terbaru" }),
+      Ikon: Sparkles,
+    },
+    {
+      // Owner: *"paling banyak ditonton. Urutkan dari jumlah penonton
+      // terbanyak"*. "populer" = Paling Banyak Ditonton.
+      //
+      // ❓ BATAS JUJUR: jumlah penonton hanya ada pada katalog DRAMA. Video
+      // dari penyedia luar tidak mengirim angka penonton sama sekali, jadi
+      // urutan ini nyata untuk drama dan tidak berlaku untuk film. Mengarang
+      // peringkat film = mengaku menghitung yang tak pernah dihitung.
+      label: "Terpopuler",
+      href: alamat({ sort: "populer" }),
+      Ikon: Flame,
+    },
+  ];
+}
 
 /** Id judul — dipakai `aria-labelledby` pada kisi chip di TabKatalogTampilan. */
 export const ID_JUDUL_TAWARAN = "judul-tawaran";
@@ -107,10 +168,19 @@ export function JudulMenawarkan() {
  * Nama kelompoknya untuk pembaca layar tidak hilang: `role="group"` +
  * `aria-labelledby` pindah ke kisinya di TabKatalogTampilan.tsx.
  */
-export default function LayarindoMenawarkan() {
+export default function LayarindoMenawarkan({
+  /**
+   * Dua tahun rilis terbaru sebagai nilai penyaring ("2025-2026"), dihitung
+   * dari katalog oleh pemanggil. Bawaannya `null` supaya pemanggil lama tetap
+   * berlaku apa adanya — chipnya cuma kehilangan batas tahunnya, tidak rusak.
+   */
+  tahunBaru = null,
+}: {
+  tahunBaru?: string | null;
+}) {
   return (
     <>
-      {TAWARAN.map(({ label, href, Ikon }) => (
+      {daftarTawaran(tahunBaru).map(({ label, href, Ikon }) => (
         <Link key={href} href={href} className={cn(KELAS_CHIP_BARIS, CHIP_BARIS_DIAM)}>
           <Ikon className="size-3.5 shrink-0" aria-hidden="true" />
           {label}

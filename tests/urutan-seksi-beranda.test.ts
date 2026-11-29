@@ -1,42 +1,35 @@
-// Penjaga URUTAN SEKSI HALAMAN DEPAN — owner 2026-11-29.
+// Penjaga URUTAN SEKSI HALAMAN DEPAN — owner 2026-11-28.
 //
-// ⚠️ KENAPA INI PERLU ADA. Sampai 2026-11-28 urutan seksi beranda NOL dijaga:
+// ⚠️ KENAPA INI PERLU ADA. Sampai hari ini urutan seksi beranda NOL dijaga:
 // `URUTAN_SEKSI_BERANDA` diubah total (seksi pertama ditukar, dua seksi
 // bertukar tempat) dan seluruh 2.953 tes tetap hijau. Artinya siapa pun bisa
 // menyusun ulang beranda tanpa satu pun error — yang berubah cuma halaman
 // depan yang tidak lagi sesuai permintaan owner, dan itu baru ketahuan kalau
 // ada manusia yang kebetulan membukanya.
 //
-// Owner sudah TIGA KALI menentukan urutan ini secara eksplisit (2026-11-24,
-// 2026-11-28, 2026-11-29), jadi ia keputusan yang dipegang, bukan selera sesaat.
+// Owner sudah DUA KALI menentukan urutan ini secara eksplisit (2026-11-24 dan
+// 2026-11-28), jadi ia keputusan yang dipegang, bukan selera sesaat.
 import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import TabKatalogTampilan from "../app/components/beranda/TabKatalogTampilan";
 import {
-  JUDUL_SEKSI_KUALITAS,
   SEKSI_FILM,
-  SEKSI_KUALITAS,
   TAB_BAWAAN,
   URUTAN_SEKSI_BERANDA,
 } from "../lib/tab-katalog";
-import { JUDUL_BARIS_VIDEO } from "../lib/beranda-video";
 import type { Drama } from "../lib/types";
 import type { PlaylyVideoPublik } from "../lib/playly-publik";
 
 /**
- * Urutan yang diminta owner 2026-11-29, ditulis sebagai yang DILIHAT penonton:
- * *"Urutan kategori di halaman beranda: 1.Kualitas Terbaik 2.Update Terbaru
- * 3.Terpopuler 4.Rekomendasi"*.
+ * Urutan yang diminta owner 2026-11-28, ditulis sebagai yang DILIHAT penonton.
  *
- * Dua judul pertama diambil dari konstantanya, bukan diketik ulang — kalau
- * owner mengganti namanya lagi, tes ini ikut dan tidak merah palsu.
- * (Susunan 2026-11-28 yang digantikan: Film Terbaru · Drama Asia · Terpopuler ·
- * Rekomendasi.)
+ * EMPAT seksi sejak owner mencabut "Top Bulan Ini" sore itu juga
+ * (*"TOP BULAN INI kamu hilangkan saja"*) — seksi itu sempat ada beberapa jam.
  */
 const URUTAN_DIMINTA = [
-  JUDUL_SEKSI_KUALITAS,
-  JUDUL_BARIS_VIDEO,
+  "Film Terbaru",
+  "Drama Asia",
   "Terpopuler",
   "Rekomendasi",
 ] as const;
@@ -64,10 +57,7 @@ const film = (i: number): PlaylyVideoPublik => ({
   dramaTitle: null,
   dramaHref: null,
   episode: null,
-  // Tahun & rating sengaja LOLOS syarat seksi "Kualitas Terbaik" (dua tahun
-  // terbaru + rating >= AMBANG_RATING_KUALITAS) supaya seksi itu benar-benar
-  // tergambar; kalau tidak, tes urutan di bawah lulus hampa.
-  year: i % 2 ? "2026" : "2025",
+  year: "2026",
   genre: null,
   kategori: null,
   rating: "8.0",
@@ -76,10 +66,9 @@ const film = (i: number): PlaylyVideoPublik => ({
   quality: null,
 });
 
-// Kolam sengaja LEBIH dari dua jendela (20 kartu per seksi): "Kualitas Terbaik"
-// menghindari judul yang sudah dipakai "Update Terbaru", jadi kolam pendek
-// membuatnya jatuh ke jaring pengaman dan penjaga ini menguji keadaan yang
-// bukan keadaan sebenarnya.
+// Kolam sengaja LEBIH dari dua jendela (20 kartu per seksi): seksi "Top Bulan
+// Ini" mengambil jendela KEDUA, jadi kolam pendek membuatnya jatuh ke jendela
+// pertama dan penjaga ini menguji keadaan yang bukan keadaan sebenarnya.
 const KOLAM = Array.from({ length: 60 }, (_, i) => film(i));
 
 const html = renderToStaticMarkup(
@@ -93,8 +82,8 @@ const html = renderToStaticMarkup(
   }),
 );
 
-describe("urutan seksi halaman depan (owner 2026-11-29)", () => {
-  it("keempat judul tergambar", () => {
+describe("urutan seksi halaman depan (owner 2026-11-28)", () => {
+  it("kelima judul tergambar", () => {
     for (const judul of URUTAN_DIMINTA) {
       expect(html, `seksi "${judul}" hilang dari beranda`).toContain(
         `>${judul}<`,
@@ -124,22 +113,22 @@ describe("urutan seksi halaman depan (owner 2026-11-29)", () => {
     // Pagar kedua: kalau daftar ini berubah, yang di atas ikut berubah arti.
     // Keduanya sengaja diperiksa — satu menjaga niat, satu menjaga hasil.
     expect(URUTAN_SEKSI_BERANDA).toEqual([
-      SEKSI_KUALITAS,
       SEKSI_FILM,
+      "update",
       "terpopuler",
       "rekomendasi",
     ]);
     expect(
       URUTAN_SEKSI_BERANDA,
-      "owner meminta beranda tepat empat seksi",
+      "owner meminta beranda tepat empat seksi sejak Top Bulan Ini dicabut",
     ).toHaveLength(4);
   });
 
   it("tab yang DIPILIH penonton tetap naik ke atas", () => {
     // Perilaku lama (owner 2026-10-09) yang sengaja DIPERTAHANKAN saat urutan
-    // dibetulkan — yang dikecualikan cuma tab BAWAAN, sebab itu keadaan awal
-    // halaman dan bukan sebuah klik. Tanpa penjaga ini, membetulkan urutan
-    // beranda gampang sekali ikut mematikan umpan balik kliknya.
+    // dibetulkan 2026-11-28 — yang dikecualikan cuma tab BAWAAN, sebab itu
+    // keadaan awal halaman dan bukan sebuah klik. Tanpa penjaga ini, membetulkan
+    // urutan beranda gampang sekali ikut mematikan umpan balik kliknya.
     const dipilih = renderToStaticMarkup(
       createElement(TabKatalogTampilan, {
         dramas: KATALOG,
@@ -151,28 +140,18 @@ describe("urutan seksi halaman depan (owner 2026-11-29)", () => {
       }),
     );
     const iTerpopuler = dipilih.indexOf(">Terpopuler<");
-    const iKualitas = dipilih.indexOf(`>${JUDUL_SEKSI_KUALITAS}<`);
+    const iFilmTerbaru = dipilih.indexOf(">Film Terbaru<");
     expect(iTerpopuler, "seksi Terpopuler tidak tergambar").toBeGreaterThan(-1);
     expect(
       iTerpopuler,
       "tab yang diklik tidak lagi naik ke atas — kliknya jadi tak terasa",
-    ).toBeLessThan(iKualitas);
-  });
-
-  it('seksi "Drama Asia" tidak digambar lagi di beranda', () => {
-    // Owner mencabutnya 2026-11-29 bersama susunan empat seksi barunya: nama
-    // itu tak ada di daftarnya. Tab "update" TETAP hidup (`/katalog?tab=update`
-    // masih mendarat benar) — yang dicabut cuma seksinya dari halaman depan,
-    // jadi yang diperiksa di sini HTML beranda.
-    expect(html, 'seksi "Drama Asia" muncul lagi di beranda').not.toContain(
-      ">Drama Asia<",
-    );
+    ).toBeLessThan(iFilmTerbaru);
   });
 
   it('seksi "Top Bulan Ini" tidak digambar lagi di beranda', () => {
-    // Dicabut owner 2026-11-28. Dipertahankan sebagai penjaga karena
-    // `filmSeksiTopBulanIni` sengaja masih ada di kode — gampang terpasang
-    // kembali tanpa sadar.
+    // Owner mencabutnya 2026-11-28 sesudah melihatnya di layar. Tabnya TETAP
+    // hidup (`/katalog?tab=terbaru` masih mendarat benar) — yang dicabut cuma
+    // seksinya dari halaman depan, jadi yang diperiksa di sini HTML beranda.
     expect(
       html,
       'seksi "Top Bulan Ini" muncul lagi di beranda',
@@ -187,15 +166,5 @@ describe("urutan seksi halaman depan (owner 2026-11-29)", () => {
       html,
       'judul seksi "Nonton Bareng" muncul lagi di beranda',
     ).not.toContain(">Nonton Bareng<");
-  });
-
-  it('judul lama "Film Terbaru" sudah tidak dipakai', () => {
-    // Owner 2026-11-29 mengganti nama seksi itu jadi "Update Terbaru". Dijaga
-    // karena nama lamanya masih tertulis di banyak komentar & dokumen — mudah
-    // sekali tersalin kembali ke konstantanya.
-    expect(JUDUL_BARIS_VIDEO).toBe("Update Terbaru");
-    expect(html, 'judul lama "Film Terbaru" muncul lagi').not.toContain(
-      ">Film Terbaru<",
-    );
   });
 });

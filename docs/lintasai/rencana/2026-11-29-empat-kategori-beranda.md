@@ -122,3 +122,112 @@ mengecualikan judul yang sudah diambil Kualitas Terbaik, dan larangan itu dijaga
 6. Gerbang pra-rilis `npm run gerbang` (hapus `.next` → build → tsc → test), lalu laporkan ke owner
    dengan langkah klik yang bisa dia coba sendiri. `git push` ke `origin main` **menunggu izin owner**
    (AGENTS.md §5.5).
+
+---
+
+# PUTARAN 2 — owner meluruskan: yang dimaksud BARIS CHIP, bukan seksi
+
+> Ditulis 2026-11-29 sore, sesudah owner melihat pratinjau lokal dan mengirim
+> tangkapan layar beranotasi.
+
+## Apa yang terjadi
+
+Putaran 1 di atas membaca "kategori di halaman beranda" sebagai **seksi
+bertumpuk** dan membangun seksi baru "Kualitas Terbaik" di puncak. Owner
+menandai tangkapan layarnya dengan dua kotak merah:
+
+- di **baris chip paling atas**: *"bagian ini yang dirubah"*;
+- di **seksi-seksi di bawahnya**: *"ini jangan dirubah kembalikan ke semula"*.
+
+Lalu menegaskan: *"yang saya kasih tulisan itu yang kamu rubah sedangkan bagian
+bawah kembalikan seperti semula"*.
+
+**Jadi putaran 1 salah sasaran.** Seluruh perubahan seksi DIKEMBALIKAN: kedelapan
+berkasnya di-`git checkout 225a3ea --` dan diperiksa identik dengan keadaan
+sebelum disentuh. Beranda kembali: Film Terbaru · Drama Asia · Terpopuler ·
+Rekomendasi.
+
+🪤 **PELAJARAN YANG MAHAL DAN BERULANG.** Aturan yang sudah tercatat
+2026-11-21 (*"untuk rombakan TAMPILAN, kerjakan satu bagian kecil dulu lalu
+minta owner melihatnya"*) **dipatuhi dan itulah yang menyelamatkan** — owner
+melihat pratinjau sebelum apa pun tayang. Tapi satu langkah masih terlewat:
+empat kategori yang owner sebut **SUDAH ADA namanya persis** sebagai chip di
+baris atas (`LayarindoMenawarkan`), dan itu tidak diperiksa sebelum membangun
+seksi baru. ⭐ **ATURAN: sebelum membangun sesuatu yang "belum ada", cari dulu
+apakah NAMANYA sudah dipakai di layar. Nama yang sudah ada di UI hampir selalu
+berarti owner sedang menunjuk yang itu, bukan meminta yang baru.**
+
+## Yang DIKERJAKAN di putaran 2
+
+Owner memilih (lewat popup): **isi hasil klik tiap chip** yang dibetulkan —
+chip tetap pindah ke halaman daftar, tapi hasilnya disaring sesuai kalimatnya.
+
+**Dua cacat SENYAP yang ditemukan saat mengerjakannya** — keduanya membuat chip
+terlihat bekerja padahal tidak:
+
+1. **Penyaring rating TIDAK berlaku untuk film.** `saringFilm`
+   (`lib/film-jelajah.ts`) sengaja melewati `minRating`, dengan alasan tertulis
+   *"datanya memang tidak ada"*. Alasan itu **basi**: terukur 2026-11-29,
+   **552 dari 634 film punya rating**. Akibatnya bar filter "IMDb ≥ 7.0"
+   membohongi penonton — 34 drama tersaring, 554 film lewat begitu saja, dan
+   filmlah yang memenuhi layar. (Ini juga sebab tercatat kenapa tombol IMDb
+   dibuang dari navbar 2026-11-14: *"tombol yang bekerja dengan benar terlihat
+   seperti tombol mati"* — jadi memperbaikinya SEJALAN dengan keputusan itu.)
+2. **Penyaring tahun cocok-persis, tak bisa rentang.** `d.year === year`, jadi
+   "2026 sampai 2025" mustahil ditulis di alamat. Ikutannya: sembilan film yang
+   tahunnya tersimpan sebagai rentang ("2025–", "2024–2027") tak pernah lolos
+   penyaring tahun apa pun.
+
+**Perbaikannya:**
+
+- `lib/discover.ts` — `cocokTahun` menerima satu angka MAUPUN rentang
+  ("2025-2026"); `rentangTahunTerbaru` menghitung dua tahun terbaru dari
+  katalog (bukan diketik tetap, supaya tak jadi bohong di 2027); `tahunAngka`
+  membaca 4 angka pertama supaya tahun berbentuk rentang ikut terbaca.
+- `lib/film-jelajah.ts` — `minRating` kini diterapkan ke film; tahun memakai
+  aturan bersama di atas.
+- `LayarindoMenawarkan.tsx` — alamat chip dirakit lewat `URLSearchParams`;
+  "Kualitas Terbaik" membawa `sort=rating&rating=7&year=<2 tahun terbaru>`.
+- `BadanKatalog.tsx` — menghitung dua tahun terbaru dari film + drama dan
+  mengopernya ke chip, di KEDUA pemasangan (fallback Suspense + versi browser).
+
+**Hasil terukur atas data produksi** (634 film + 40 drama):
+
+| Klik "Kualitas Terbaik" | Hasil |
+|---|---|
+| sebelum | **634 film** lewat tanpa tersaring; 5 teratas memuat tahun **1991**, **2014–2026**, 2023 |
+| sesudah | **33 judul** (29 film + 4 drama), semua rating ≥ 7 DAN tahun 2025/2026 |
+
+Ambang 7 diukur, bukan dipilih: ≥ 7 → 29 film (cukup); ≥ 8 → tinggal 3, dan
+chip yang memulangkan 3 judul terbaca seperti chip rusak.
+
+## ❓ Batas jujur yang tetap berlaku
+
+- **Terpopuler hanya nyata untuk DRAMA.** Video dari penyedia luar tidak
+  mengirim angka penonton sama sekali, jadi urutan "terbanyak ditonton" tidak
+  berlaku untuk film. Mengarang peringkatnya = mengaku menghitung yang tak
+  pernah dihitung.
+- **Film tidak ikut DIURUTKAN di halaman tujuan.** `saringFilm` hanya
+  menyaring; pengurutan `sort` hanya mengenai katalog drama. Untuk "Kualitas
+  Terbaik" dampaknya kecil (isinya sudah disaring rating ≥ 7), tapi ini belum
+  beres dan **sengaja tidak dikerjakan diam-diam** — mengurutkan film akan
+  mengubah perilaku /discover & /film untuk semua pemakai, jadi butuh
+  persetujuan owner.
+- **Dracin/Drakor/Film China/Film India** tetap belum bisa jadi saringan:
+  kolom `country` katalog drama 0 dari 40 terisi.
+
+## 🪤 Jebakan baru (keduanya menipu sesi ini sendiri)
+
+- **`EADDRINUSE` tersembunyi: server lama menjawab curl, dan hasilnya terbaca
+  seperti kode yang tidak masuk.** Pratinjau di port 3100 memulangkan alamat
+  chip LAMA selama tiga kali pemeriksaan, padahal `.next/server/app/index.html`
+  di disk sudah memuat alamat yang BENAR. Penyebabnya proses `next start` lama
+  yang masih memegang port; `curl` ke port kosong pun sempat lolos karena
+  proses lain merebutnya kembali. ⭐ **Buktikan dari ISI yang dilayani, dan
+  kalau meragukan pindah ke port yang belum pernah dipakai — jangan percaya
+  pemeriksaan "port kosong" saja.** (Sudah tercatat di
+  `docs/panduan-lokal-rekan.md` §4b; terulang hari ini.)
+- **`renderToStaticMarkup` meng-escape `&` jadi `&amp;` di atribut.** Tes yang
+  membaca `href` lalu memakai `URLSearchParams` akan melihat parameter bernama
+  `amp;rating` dan melaporkan "batas rating hilang" pada alamat yang BENAR.
+  Kembalikan `&amp;` → `&` dulu sebelum memeriksa.

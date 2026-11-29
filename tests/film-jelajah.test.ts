@@ -143,3 +143,81 @@ describe("opsiNegaraGabungan", () => {
     expect(opsiNegaraGabungan([drama()], [film()])).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Penjaga CHIP BERANDA — owner 2026-11-29. Ia menunjuk baris chip di atas
+// beranda (*"bagian ini yang dirubah"*) dan meminta seksi di bawahnya
+// dikembalikan apa adanya. Yang berubah: HASIL KLIK tiap chip.
+//
+// ⚠️ KENAPA WAJIB JADI TES: dua cacat yang diperbaiki di sini keduanya SENYAP —
+// penyaringnya tetap tergambar, tetap bisa diklik, dan tetap memulangkan
+// halaman penuh. Yang salah cuma ISINYA, dan itu hanya ketahuan kalau ada
+// manusia yang menghitung hasilnya satu per satu.
+// ---------------------------------------------------------------------------
+describe("penyaring RATING kini berlaku untuk film (owner 2026-11-29)", () => {
+  // 🪤 Sampai hari itu `saringFilm` sengaja MELEWATI `minRating`, dengan alasan
+  // tertulis "datanya memang tidak ada". Alasan itu basi: diukur di kolam
+  // produksi 2026-11-29, 552 dari 634 film PUNYA rating. Akibatnya bar filter
+  // bertuliskan "IMDb >= 7.0" membohongi penonton — 34 drama tersaring, 554
+  // film lewat begitu saja, dan filmlah yang memenuhi layar.
+  const daftar = [
+    film({ id: "tinggi", rating: "8.2" }),
+    film({ id: "pas", rating: "7.0" }),
+    film({ id: "rendah", rating: "5.9" }),
+    film({ id: "kosong", rating: null }),
+  ];
+
+  it("ambang 7 membuang film di bawahnya", () => {
+    expect(saringFilm(daftar, { minRating: "7" }).map((v) => v.id)).toEqual([
+      "tinggi",
+      "pas",
+    ]);
+  });
+
+  it("film TANPA rating tidak lolos saat ambangnya aktif", () => {
+    // Tanpa angka, tak ada dasar apa pun untuk menyebutnya memenuhi "IMDb >= 7".
+    expect(
+      saringFilm(daftar, { minRating: "8" }).map((v) => v.id),
+      "film tanpa rating ikut lolos — chip mengaku menyaring padahal tidak",
+    ).toEqual(["tinggi"]);
+  });
+
+  it('tanpa ambang ("all"), nol film terbuang — perilaku lama utuh', () => {
+    expect(saringFilm(daftar, {})).toHaveLength(4);
+    expect(saringFilm(daftar, { minRating: "all" })).toHaveLength(4);
+  });
+});
+
+describe("penyaring TAHUN menerima rentang, bukan cuma satu angka", () => {
+  const daftar = [
+    film({ id: "th2026", year: "2026" }),
+    film({ id: "th2025", year: "2025" }),
+    film({ id: "th2019", year: "2019" }),
+    film({ id: "rentang", year: "2025–2027" }),
+    film({ id: "tanpa", year: null }),
+  ];
+
+  it('"2025-2026" memuat kedua ujungnya dan membuang yang lain', () => {
+    expect(saringFilm(daftar, { year: "2025-2026" }).map((v) => v.id)).toEqual([
+      "th2026",
+      "th2025",
+      // Tahun yang tersimpan sebagai RENTANG dibaca dari angka pertamanya
+      // (2025) — sembilan film produksi menyimpannya begitu.
+      "rentang",
+    ]);
+  });
+
+  it("satu angka tetap cocok-persis — tautan lama tidak berubah artinya", () => {
+    expect(saringFilm(daftar, { year: "2019" }).map((v) => v.id)).toEqual([
+      "th2019",
+    ]);
+  });
+
+  it("film tanpa tahun tidak lolos saat penyaring tahun aktif", () => {
+    // Meloloskannya berarti daftar "tahun 2026-2025" ikut memuat judul yang
+    // tahunnya tak pernah diketahui siapa pun.
+    expect(saringFilm(daftar, { year: "2025-2026" }).map((v) => v.id)).not.toContain(
+      "tanpa",
+    );
+  });
+});

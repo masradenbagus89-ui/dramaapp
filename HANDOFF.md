@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-29 (sore) — ❌ **RALAT atas catatan 2026-11-29 pagi di bawah: SEKSI BERANDA TIDAK JADI DIUBAH, sudah DIKEMBALIKAN.** Owner melihat pratinjau lokal lalu mengirim tangkapan layar beranotasi: kotak merah di **baris chip paling atas** (*"bagian ini yang dirubah"*) dan di **seksi-seksi di bawahnya** (*"ini jangan dirubah kembalikan ke semula"*). Jadi catatan pagi ini yang menyebut beranda jadi "Kualitas Terbaik · Update Terbaru · Terpopuler · Rekomendasi" **sudah tidak berlaku** — beranda kembali: **Film Terbaru · Drama Asia · Terpopuler · Rekomendasi**. Kedelapan berkas commit `1055718` di-`checkout` ulang dari `225a3ea` dan **diperiksa identik**; `JUDUL_BARIS_VIDEO` kembali "Film Terbaru", `SEKSI_KUALITAS` & `filmSeksiKualitasTerbaik` dibuang, `KUNCI_SEKSI_DRAMA` hidup lagi. ⭐ **PELAJARAN PALING MAHAL HARI INI: empat kategori yang owner sebut TERNYATA SUDAH ADA namanya persis** sebagai chip di baris atas (`LayarindoMenawarkan`) — yang kurang bukan namanya, melainkan **penyaringnya**. Aturannya: **sebelum membangun sesuatu yang "belum ada", cari dulu apakah NAMANYA sudah dipakai di layar; nama yang sudah ada di UI hampir selalu berarti owner menunjuk yang itu.** 🔧 **Yang DIKERJAKAN sebagai gantinya (`b60ffea`): isi hasil klik tiap chip.** Dua cacat SENYAP ketemu — (a) **penyaring rating TIDAK berlaku untuk film**: `saringFilm` sengaja melewati `minRating` dengan alasan tertulis *"datanya memang tidak ada"*, padahal terukur **552 dari 634 film PUNYA rating** → bar filter "IMDb ≥ 7.0" selama ini membohongi penonton (34 drama tersaring, 554 film lewat); (b) **penyaring tahun cocok-persis**, jadi "2026 sampai 2025" mustahil ditulis di alamat DAN sembilan film bertahun rentang ("2025–", "2024–2027") tak pernah lolos penyaring tahun apa pun. Perbaikannya: `cocokTahun` menerima angka MAUPUN rentang · `rentangTahunTerbaru` menghitung dua tahun terbaru dari katalog (bukan diketik tetap, supaya tak jadi bohong di 2027) · `minRating` diterapkan ke film · alamat chip dirakit lewat `URLSearchParams`. 🎯 **Terukur atas data produksi (634 film + 40 drama), klik "Kualitas Terbaik": SEBELUM = 634 film lewat tanpa tersaring, 5 teratas memuat tahun 1991 & 2014–2026; SESUDAH = 33 judul (29 film + 4 drama), semua rating ≥ 7 DAN tahun 2025/2026.** Ambang 7 diukur: ≥7 → 29 film, ≥8 → tinggal 3 (chip yang memulangkan 3 judul terbaca rusak). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3007 tes** · nol berkas rahasia). ❓ **Batas jujur yang TIDAK ditutupi:** "Terpopuler" hanya nyata untuk DRAMA (film tak punya angka penonton sama sekali), dan **film belum ikut DIURUTKAN** di halaman tujuan — mengurutkannya mengubah perilaku `/discover` & `/film` untuk semua pemakai, jadi sengaja **tidak** dikerjakan diam-diam; tawarkan ke owner. 🪤 **Dua jebakan baru, keduanya menipu sesi ini sendiri:** (1) **`EADDRINUSE` tersembunyi** — pratinjau di port 3100 memulangkan alamat chip LAMA tiga kali berturut-turut padahal `.next/server/app/index.html` di disk sudah BENAR; penyebabnya proses `next start` lama yang masih memegang port, dan pemeriksaan "port kosong" pun sempat lolos karena proses lain merebutnya kembali → **buktikan dari ISI yang dilayani, dan kalau meragukan pindah ke port yang belum pernah dipakai**; (2) **`renderToStaticMarkup` meng-escape `&` jadi `&amp;`** di atribut, jadi tes yang membaca `href` lewat `URLSearchParams` melihat parameter bernama `amp;rating` dan melaporkan "batas rating hilang" pada alamat yang BENAR. 🔴 **MENUNGGU IZIN OWNER: 3 commit belum di-push** (`1055718` + `b7ea506` + `b60ffea`; dua yang pertama sudah dibatalkan isinya oleh yang ketiga, tapi riwayatnya sengaja ditahan utuh). Rencana + kedua putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
+**Terakhir diisi:** 2026-11-29 (sore, putaran 3) — 🎬 **KEEMPAT CHIP BERANDA KINI FILM SAJA, dracin tidak ikut (`70e8be5`). SIAP RILIS, belum di-push.** Owner mengirim tangkapan layar dengan tiga chip dikotaki merah: *"ketika saya klik update terbaru dracin nya ga usah kamu masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu masukan juga cukup film2 saja"*. 🔧 Dipakai penyaring `kind` yang **SUDAH ADA**, bukan bangun baru: `cocokKind` meloloskan drama hanya bila `kind === "movie"`, dan terukur **NOL dari 40** drama produksi punya penanda itu → hasilnya persis "film saja". 📊 **Terukur, berapa dracin yang ikut sebelum → sesudah:** Kualitas Terbaik **4 → 0** · Update Terbaru **40 → 0** · Terpopuler **40 → 0** · Rekomendasi **40 → 0** (kolam 634 film + 40 drama). 🔀 **"Rekomendasi" PINDAH dari tombol tab jadi chip.** Sebagai tab ia menunjuk `/?tab=rekomendasi` — tidak pindah halaman, cuma menaikkan seksi Rekomendasi ke atas sementara seksi "Drama Asia" di bawahnya **tetap** memperlihatkan dracin; dari layar owner itu terbaca *"sudah diklik, dracin-nya masih ada"*. Tombol tabnya dilepas lewat `TAB_TANPA_TOMBOL` supaya tak ada DUA tombol bertulisan sama bersebelahan; tabnya sendiri tetap hidup & `/katalog?tab=rekomendasi` tetap mendarat benar. ⚠️ **"Kualitas Terbaik" ikut diberi `kind=movie` walau owner TIDAK mengotakinya** — bukan perluasan diam-diam: pesan owner yang pertama menulis *"KUALITAS TERBAIK Tampilkan isi **film** nya"*, jadi 4 drama yang masih nyangkut di sana bertentangan dengan kalimatnya sendiri. Sudah disampaikan terbuka; membatalkannya cukup satu kata. 🔴 **AKIBAT YANG TIDAK DITUTUPI — "Terpopuler" kehilangan dasar peringkatnya.** Jumlah penonton **HANYA** ada pada katalog drama; video penyedia luar tidak mengirimnya sama sekali. Jadi sesudah drama dibuang, chip itu memulangkan 634 film dalam **urutan bawaan**, bukan benar-benar "terbanyak ditonton". Tiga pilihan sudah disodorkan ke owner (biarkan · kembalikan drama khusus chip itu · cari sumber data penonton film) — **belum dijawab**. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3012 tes / 213 berkas** · nol berkas rahasia); alamat keempat chip diperiksa dari halaman yang benar-benar tergambar, dan seksi beranda dipastikan **TETAP seperti semula** (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi). 🪤 **Jebakan yang terulang & wajib diingat:** `npm run gerbang` MENGHAPUS `.next` yang sedang dipakai pratinjau — sesudah gerbang, server lama menyajikan sisa build yang sudah tidak ada. Hari ini itu sempat membuat alamat chip terbaca LAMA tiga kali berturut-turut padahal hasil build di disk sudah BENAR. **Matikan pratinjau lewat PID sebelum gerbang, lalu nyalakan di port yang BELUM pernah dipakai** — pemeriksaan "port kosong" saja pernah lolos lalu direbut proses lain. 🔴 **MENUNGGU IZIN OWNER: 5 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5`). Rencana + ketiga putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
+
+**Sebelumnya:** 2026-11-29 (sore) — ❌ **RALAT atas catatan 2026-11-29 pagi di bawah: SEKSI BERANDA TIDAK JADI DIUBAH, sudah DIKEMBALIKAN.** Owner melihat pratinjau lokal lalu mengirim tangkapan layar beranotasi: kotak merah di **baris chip paling atas** (*"bagian ini yang dirubah"*) dan di **seksi-seksi di bawahnya** (*"ini jangan dirubah kembalikan ke semula"*). Jadi catatan pagi ini yang menyebut beranda jadi "Kualitas Terbaik · Update Terbaru · Terpopuler · Rekomendasi" **sudah tidak berlaku** — beranda kembali: **Film Terbaru · Drama Asia · Terpopuler · Rekomendasi**. Kedelapan berkas commit `1055718` di-`checkout` ulang dari `225a3ea` dan **diperiksa identik**; `JUDUL_BARIS_VIDEO` kembali "Film Terbaru", `SEKSI_KUALITAS` & `filmSeksiKualitasTerbaik` dibuang, `KUNCI_SEKSI_DRAMA` hidup lagi. ⭐ **PELAJARAN PALING MAHAL HARI INI: empat kategori yang owner sebut TERNYATA SUDAH ADA namanya persis** sebagai chip di baris atas (`LayarindoMenawarkan`) — yang kurang bukan namanya, melainkan **penyaringnya**. Aturannya: **sebelum membangun sesuatu yang "belum ada", cari dulu apakah NAMANYA sudah dipakai di layar; nama yang sudah ada di UI hampir selalu berarti owner menunjuk yang itu.** 🔧 **Yang DIKERJAKAN sebagai gantinya (`b60ffea`): isi hasil klik tiap chip.** Dua cacat SENYAP ketemu — (a) **penyaring rating TIDAK berlaku untuk film**: `saringFilm` sengaja melewati `minRating` dengan alasan tertulis *"datanya memang tidak ada"*, padahal terukur **552 dari 634 film PUNYA rating** → bar filter "IMDb ≥ 7.0" selama ini membohongi penonton (34 drama tersaring, 554 film lewat); (b) **penyaring tahun cocok-persis**, jadi "2026 sampai 2025" mustahil ditulis di alamat DAN sembilan film bertahun rentang ("2025–", "2024–2027") tak pernah lolos penyaring tahun apa pun. Perbaikannya: `cocokTahun` menerima angka MAUPUN rentang · `rentangTahunTerbaru` menghitung dua tahun terbaru dari katalog (bukan diketik tetap, supaya tak jadi bohong di 2027) · `minRating` diterapkan ke film · alamat chip dirakit lewat `URLSearchParams`. 🎯 **Terukur atas data produksi (634 film + 40 drama), klik "Kualitas Terbaik": SEBELUM = 634 film lewat tanpa tersaring, 5 teratas memuat tahun 1991 & 2014–2026; SESUDAH = 33 judul (29 film + 4 drama), semua rating ≥ 7 DAN tahun 2025/2026.** Ambang 7 diukur: ≥7 → 29 film, ≥8 → tinggal 3 (chip yang memulangkan 3 judul terbaca rusak). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3007 tes** · nol berkas rahasia). ❓ **Batas jujur yang TIDAK ditutupi:** "Terpopuler" hanya nyata untuk DRAMA (film tak punya angka penonton sama sekali), dan **film belum ikut DIURUTKAN** di halaman tujuan — mengurutkannya mengubah perilaku `/discover` & `/film` untuk semua pemakai, jadi sengaja **tidak** dikerjakan diam-diam; tawarkan ke owner. 🪤 **Dua jebakan baru, keduanya menipu sesi ini sendiri:** (1) **`EADDRINUSE` tersembunyi** — pratinjau di port 3100 memulangkan alamat chip LAMA tiga kali berturut-turut padahal `.next/server/app/index.html` di disk sudah BENAR; penyebabnya proses `next start` lama yang masih memegang port, dan pemeriksaan "port kosong" pun sempat lolos karena proses lain merebutnya kembali → **buktikan dari ISI yang dilayani, dan kalau meragukan pindah ke port yang belum pernah dipakai**; (2) **`renderToStaticMarkup` meng-escape `&` jadi `&amp;`** di atribut, jadi tes yang membaca `href` lewat `URLSearchParams` melihat parameter bernama `amp;rating` dan melaporkan "batas rating hilang" pada alamat yang BENAR. 🔴 **MENUNGGU IZIN OWNER: 3 commit belum di-push** (`1055718` + `b7ea506` + `b60ffea`; dua yang pertama sudah dibatalkan isinya oleh yang ketiga, tapi riwayatnya sengaja ditahan utuh). Rencana + kedua putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
 
 **Sebelumnya:** 2026-11-29 — 🗂️ **BERANDA jadi EMPAT kategori baru, 1 seksi BARU, SIAP RILIS tapi BELUM DI-PUSH.** Owner mendaftar bernomor: *"Urutan kategori di halaman beranda: 1.Kualitas Terbaik 2.Update Terbaru 3.Terpopuler 4.Rekomendasi"*. Yang berubah: **"Kualitas Terbaik" seksi BARU di puncak** (film dua tahun rilis terbaru + rating ≥ 7, urut rating) · **"Film Terbaru" → "Update Terbaru"** (nama saja) · **"Drama Asia" DICABUT** dari beranda · Terpopuler & Rekomendasi tetap. **Gerbang LOLOS 5/5:** build sukses · `tsc` **0 error** · **3011 tes** hijau (213 berkas) · nol berkas rahasia. 🎯 **Dibuktikan di halaman yang benar-benar tergambar** (`next start` lokal, bukan cuma tes): keempat seksi berisi **20 kartu** masing-masing, dan **nol judul kembar** di semua 6 pasangan seksi + nol kembar dengan baris poster hitam (14 kartu). ⚠️ **Ambang & jendela tahun DIUKUR, bukan ditebak** — di kolam produksi 623 film bersampul: rating ≥ 7 + dua tahun terbaru = **29 film** (butuh 20, sisa 9); ambang 7,5 tinggal 11 = baris bolong. ❓ **Tiga batas jujur yang sudah disampaikan ke owner:** (1) genre Action/Comedy/Romance **TIDAK** dijadikan saringan keras — kalau disaring, isinya tinggal **17 kartu** DAN dua film ber-rating tertinggi justru terbuang (*Contamination* 8,6 Horror · *Dhurandhar* 8,2 Crime); (2) **Dracin/Drakor/Film China/Film India belum bisa jadi saringan** — kolom `country` katalog drama **0 dari 40 terisi**; (3) "cerita menarik" tak terukur mesin, yang ada cuma rating. 🪤 **Jebakan yang menipu sesi ini sendiri DUA KALI: alat ukurnya yang salah, bukan halamannya.** Pertama regex `id="seksi-[a-z_]+"` tak memuat tanda hubung → `seksi-video-terbaru` tak tercocok dan beranda terbaca "cuma 3 seksi". Kedua penghitung kartu memakai `alt="…"` → tiga seksi yang penuh terbaca **"0 kartu"**. Keduanya nol error — kalau dipercaya, sesi ini akan "memperbaiki" halaman yang sudah benar. ⭐ **`npm run gerbang` menangkap error tipe yang 3011 tes LEWATKAN** (`TS2339` di `TabKatalogTampilan.tsx`: `daftar.includes(t)` tidak menyempitkan tipe, perlu type guard `t is …`) — vitest tidak memeriksa tipe, jadi langkah `build` itu bukan formalitas. 🔴 **MENUNGGU IZIN OWNER: `git push dramaku main` lalu `git push origin main`** (push ke origin main = TOMBOL RILIS, §5.5). Rencana lengkap: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
 
@@ -121,6 +123,93 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-11-29 (sore, putaran 3) — 🎬 Keempat chip beranda kini FILM SAJA, dracin tidak ikut
+
+**Permintaan owner (tangkapan layar, tiga chip dikotaki merah):** *"ketika saya klik update terbaru
+dracin nya ga usah kamu masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu masukan juga
+cukup film2 saja"*.
+
+### Yang dikerjakan (`70e8be5`)
+
+Penyaring `kind` yang **SUDAH ADA** dipakai, bukan membangun mekanisme baru: `cocokKind`
+(`lib/discover.ts`) meloloskan drama hanya bila `kind === "movie"`, dan terukur **nol dari 40**
+drama di katalog produksi punya penanda itu → hasilnya persis "film saja". `saringFilm` pun sudah
+mengenalnya (hanya `kind: "series"` yang mengosongkan daftar film).
+
+| Chip | dracin ikut SEBELUM | SESUDAH |
+|---|---|---|
+| Kualitas Terbaik | 4 | **0** (29 film) |
+| Update Terbaru | 40 | **0** (634 film) |
+| Terpopuler | 40 | **0** (634 film) |
+| Rekomendasi | 40 | **0** (634 film) |
+
+Alamat akhir keempatnya (dibaca dari halaman yang benar-benar tergambar):
+
+```
+Kualitas Terbaik → /discover?sort=rating&rating=7&year=2025-2026&kind=movie
+Update Terbaru   → /discover?sort=terbaru&kind=movie
+Terpopuler       → /discover?sort=populer&kind=movie
+Rekomendasi      → /discover?sort=rating&kind=movie
+```
+
+### "Rekomendasi" pindah dari tombol TAB jadi CHIP
+
+Sebagai tab ia menunjuk `/?tab=rekomendasi` — **tidak pindah halaman**, cuma menaikkan seksi
+Rekomendasi ke atas, sementara seksi "Drama Asia" di bawahnya **tetap** memperlihatkan dracin. Dari
+layar owner itu terbaca *"sudah diklik, dracin-nya masih ada"*. Sebagai chip ia mendarat di daftar
+yang benar-benar film saja.
+
+Tombol tabnya dilepas lewat `TAB_TANPA_TOMBOL` (`BadanKatalog.tsx`) — kalau tidak, ada **dua tombol
+bertulisan "REKOMENDASI" bersebelahan**, terbaca seperti salah cetak. ⚠️ Yang dilepas **cuma
+tombolnya**: tab "rekomendasi" tetap hidup di `daftarTab` & `parseTab`, seksinya tetap digambar di
+beranda, dan `/katalog?tab=rekomendasi` tetap mendarat benar.
+
+### ⚠️ "Kualitas Terbaik" ikut diubah walau TIDAK dikotaki owner
+
+Bukan perluasan diam-diam. Pesan owner yang **pertama** menulis *"KUALITAS TERBAIK Tampilkan isi
+**film** nya"*, jadi 4 drama yang masih nyangkut di sana bertentangan dengan kalimatnya sendiri.
+Disampaikan terbuka ke owner beserta angkanya; membatalkannya cukup satu kata.
+
+### 🔴 AKIBAT YANG TIDAK DITUTUPI — "Terpopuler" kehilangan dasar peringkatnya
+
+Jumlah penonton **HANYA** ada pada katalog DRAMA. Video penyedia luar tidak mengirim angka penonton
+sama sekali (sudah tercatat sejak chip ini dibetulkan pagi tadi). Jadi begitu drama dibuang, chip
+"Terpopuler" memulangkan 634 film dalam **urutan bawaan** — bukan benar-benar "terbanyak ditonton".
+
+Tiga pilihan sudah disodorkan ke owner, **belum dijawab**:
+1. biarkan apa adanya (film saja, urutan bawaan);
+2. kembalikan drama **khusus chip itu** — satu-satunya yang punya angka penonton sungguhan;
+3. cari sumber data penonton untuk film (pekerjaan tersendiri, perlu disepakati dulu).
+
+Sisa yang juga belum beres & sengaja tidak dikerjakan diam-diam: **film belum ikut DIURUTKAN** di
+`/discover` (`saringFilm` cuma menyaring; `sort` hanya mengenai katalog drama). Mengurutkannya
+mengubah perilaku `/discover` & `/film` untuk semua pemakai → butuh izin owner.
+
+### Bukti
+
+`npm run gerbang` **LOLOS 5/5**: build sukses · `tsc` **0 error** · **3012 tes / 213 berkas** · nol
+berkas rahasia. Keempat alamat chip dibaca dari halaman yang **benar-benar tergambar** (`next start`),
+dan seksi beranda dipastikan **TETAP seperti semula**: Film Terbaru · Drama Asia · Terpopuler ·
+Rekomendasi.
+
+Penjaga baru di `tests/layarindo-menawarkan.test.ts` (17 tes): keempat chip wajib membawa
+`kind=movie`, nilainya wajib dikenal `parseKind`, `kind=movie` diuji benar-benar membuang drama
+berseri lewat `filterAndSortDramas` **dan** tidak ikut membuang film lewat `saringFilm`, serta
+tombol tab "rekomendasi" wajib tetap dilepas.
+
+### 🪤 Jebakan yang TERULANG hari ini — tulis sekali lagi supaya tidak ketiga kalinya
+
+**`npm run gerbang` MENGHAPUS `.next` yang sedang dipakai pratinjau.** Sesudah gerbang, server
+`next start` lama menyajikan sisa build yang sudah tidak ada di disk — dan hasilnya terbaca persis
+seperti "kode saya tidak masuk". Hari ini itu membuat alamat chip terbaca LAMA **tiga kali
+berturut-turut** padahal `.next/server/app/index.html` sudah BENAR.
+
+⭐ **Urutan yang benar: matikan pratinjau lewat PID → jalankan gerbang → nyalakan lagi di port yang
+BELUM pernah dipakai.** Jangan percaya pemeriksaan "port kosong" saja: hari ini port yang sudah
+dinyatakan kosong pun direbut kembali oleh proses lain, dan `curl` dijawab server lama.
 
 ---
 

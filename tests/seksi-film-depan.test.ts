@@ -115,13 +115,21 @@ describe('seksi "Film Terbaru" di halaman depan', () => {
   it("seksi drama TIDAK ikut kemasukan film", () => {
     const html = render([film(1)]);
     const mulaiDrama = html.indexOf(`id="seksi-${KUNCI_SEKSI_DRAMA}"`);
+    // ⚠️ BATAS AKHIRNYA BOLEH "sampai habis" (diubah 2026-11-29). Sampai hari
+    // itu tes ini menuntut ada seksi LAIN sesudah Drama Asia, dengan anggapan
+    // "Terpopuler" selalu menyusul. Anggapan itu gugur sejak owner meminta
+    // seksi Terpopuler diisi FILM (*"kamu kasih film2 saja jangan dracin"*):
+    // seksi film TIDAK digambar saat kolamnya kosong, dan `render` di sini
+    // memang tidak mengoper `filmSeksi` — jadi Drama Asia sah menjadi yang
+    // terakhir. Menuntut "harus ada sesudahnya" akan merah karena alasan yang
+    // salah: susunan seksi beranda memang berubah-ubah atas permintaan owner.
     const berikut = html.indexOf('id="seksi-', mulaiDrama + 1);
-    const isiSeksiDrama = html.slice(mulaiDrama, berikut);
-
-    expect(mulaiDrama).toBeGreaterThanOrEqual(0);
-    expect(berikut, "Drama Asia harus punya seksi sesudahnya (Terpopuler)").toBeGreaterThan(
+    const isiSeksiDrama = html.slice(
       mulaiDrama,
+      berikut < 0 ? undefined : berikut,
     );
+
+    expect(mulaiDrama, "seksi Drama Asia tidak tergambar").toBeGreaterThanOrEqual(0);
     expect(isiSeksiDrama).toContain("Drama Serial 0");
     expect(isiSeksiDrama).not.toContain("Film Layar Lebar");
   });

@@ -275,3 +275,100 @@ describe("beranda menggambar Nonton Bareng & Rekomendasi sebagai seksi FILM", ()
     expect([...urut].sort((a, b) => a - b)).toEqual(urut);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Penjaga seksi "TERPOPULER" = FILM, bukan dracin — owner 2026-11-29, menunjuk
+// tangkapan layar pada judul seksinya: *"yang terpopuler yang saya kasih tanda
+// merah di bawah kamu kasih film2 saja jangan dracin"*.
+//
+// ⚠️ KENAPA WAJIB JADI TES: kalau "terpopuler" terlepas lagi dari
+// `SEKSI_BERISI_FILM`, seksinya diam-diam kembali berisi drama katalog — nol
+// error, nol tes merah sebelumnya, cuma dracin yang muncul lagi di baris yang
+// owner minta bersih.
+// ---------------------------------------------------------------------------
+describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () => {
+  // Dirender sendiri di sini: pembantu `blok` milik describe lain di atas,
+  // dan memakainya dari luar hanya akan membuat tes ini pecah tiap kali
+  // tetangganya dirapikan.
+  const katalogUji: Drama[] = Array.from({ length: 25 }, (_, i) => ({
+    id: `d${i}`,
+    title: `Drama Katalog ${i}`,
+    category: "Action",
+    episodes: 10,
+    views: `${i}K`,
+    synopsis: "",
+    gradient: "from-zinc-800 to-black",
+    year: "2025",
+    imdbRating: "8.0",
+  }));
+  const filmUji = (i: number): PlaylyVideoPublik => ({
+    id: `v${i}`,
+    title: `Film Layar Lebar ${i}`,
+    durationSeconds: 7200,
+    durationLabel: "2:00:00",
+    creator: "",
+    embedUrl: "https://contoh.test/embed",
+    thumbnail: `https://contoh.test/${i}.jpg`,
+    dramaTitle: null,
+    dramaHref: null,
+    episode: null,
+    year: "2026",
+    genre: null,
+    kategori: null,
+    rating: (9 - i * 0.1).toFixed(1),
+    contentRating: null,
+    country: null,
+    quality: null,
+  });
+  // Kolam LEBIH dari dua jendela (20/seksi): seksi ini mengambil jendela
+  // KEDUA, jadi kolam pendek membuatnya jatuh ke jendela pertama dan tes
+  // "tidak mengulang Film Terbaru" di bawah jadi menguji keadaan yang bukan
+  // keadaan sebenarnya.
+  const kolamUji = Array.from({ length: 50 }, (_, i) => filmUji(i));
+  const htmlUji = renderToStaticMarkup(
+    createElement(TabKatalogTampilan, {
+      dramas: katalogUji,
+      tab: TAB_BAWAAN,
+      semua: false,
+      seksiLengkap: true,
+      videos: kolamUji.slice(0, TAB_GRID_ITEMS),
+      filmSeksi: kolamUji,
+    }),
+  );
+  const blok = (kunci: string) => {
+    const mulai = htmlUji.indexOf(`id="seksi-${kunci}"`);
+    expect(mulai, `seksi ${kunci} tidak tergambar`).toBeGreaterThanOrEqual(0);
+    const berikut = htmlUji.indexOf('id="seksi-', mulai + 1);
+    return htmlUji.slice(mulai, berikut < 0 ? undefined : berikut);
+  };
+
+  it("terdaftar sebagai seksi berisi film", () => {
+    expect(
+      SEKSI_BERISI_FILM.has("terpopuler"),
+      "seksi Terpopuler lepas lagi — dracin akan muncul kembali di sana",
+    ).toBe(true);
+  });
+
+  it("tergambar berisi film, NOL drama katalog", () => {
+    const isi = blok("terpopuler");
+    expect(isi).toContain("Film Layar Lebar");
+    expect(isi, "dracin muncul lagi di seksi Terpopuler").not.toContain(
+      "Drama Katalog",
+    );
+  });
+
+  it("TIDAK mengulang judul seksi Film Terbaru di atasnya", () => {
+    // Ketiganya menarik dari SATU kolam. Dua baris kembar yang berdekatan
+    // terbaca seperti halaman rusak — dan rusaknya senyap.
+    const judul = (isi: string) =>
+      new Set([...isi.matchAll(/Film Layar Lebar (\d+)/g)].map((m) => m[1]));
+    const atas = judul(blok(KUNCI_BARIS_VIDEO));
+    const populer = judul(blok("terpopuler"));
+    expect(atas.size).toBeGreaterThan(0);
+    expect(populer.size).toBeGreaterThan(0);
+    expect(
+      [...populer].filter((id) => atas.has(id)),
+      "Terpopuler mengulang judul yang sudah tampil di Film Terbaru",
+    ).toEqual([]);
+  });
+});

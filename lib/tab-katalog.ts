@@ -217,9 +217,27 @@ export const URUTAN_SEKSI_BERANDA: readonly (TabKey | typeof SEKSI_FILM)[] = [
  *
  * Urutannya tetap mengikuti ARTI tiap seksi: "terbaru" memakai urutan bawaan
  * (tahun rilis terbaru lebih dulu), "rekomendasi" diurutkan dari rating.
+ *
+ * ⚠️ "terpopuler" MASUK 2026-11-29 (owner, menunjuk tangkapan layar pada judul
+ * seksinya: *"yang terpopuler yang saya kasih tanda merah di bawah kamu kasih
+ * film2 saja jangan dracin"*).
+ *
+ * ❓ BATAS JUJUR YANG SUDAH DISAMPAIKAN KE OWNER, dan wajib diketahui sesi
+ * berikutnya sebelum "memperbaiki" urutan seksi ini: **kita TIDAK punya data
+ * popularitas untuk film sama sekali.** Diperiksa 2026-11-29 di tiga tempat —
+ * `PlaylyVideo` (lib/playly.ts) tidak punya field penonton, Playly memang tidak
+ * mengirimnya; `/api/likes` menyimpan like per `dramaId` saja dan menolak id
+ * yang bukan drama; tak ada penghitung tontonan video di mana pun. Jadi sejak
+ * drama keluar dari seksi ini, urutannya TIDAK BISA lagi berarti "paling banyak
+ * ditonton" — isinya jendela KEDUA kolam film (`filmSeksiTopBulanIni`), dipilih
+ * karena ia satu-satunya aturan yang tidak mengarang peringkat DAN tidak kembar
+ * dengan seksi "Film Terbaru" di atasnya. Owner memilih tetap begini sesudah
+ * diberi tahu. Kalau kelak diminta benar-benar peringkat, yang harus ditambah
+ * lebih dulu adalah SUMBER DATANYA, bukan urutannya.
  */
 export const SEKSI_BERISI_FILM: ReadonlySet<TabKey> = new Set<TabKey>([
   "terbaru",
+  "terpopuler",
   "rekomendasi",
 ]);
 

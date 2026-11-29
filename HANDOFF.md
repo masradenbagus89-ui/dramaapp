@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-29 (sore, putaran 3) — 🎬 **KEEMPAT CHIP BERANDA KINI FILM SAJA, dracin tidak ikut (`70e8be5`). SIAP RILIS, belum di-push.** Owner mengirim tangkapan layar dengan tiga chip dikotaki merah: *"ketika saya klik update terbaru dracin nya ga usah kamu masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu masukan juga cukup film2 saja"*. 🔧 Dipakai penyaring `kind` yang **SUDAH ADA**, bukan bangun baru: `cocokKind` meloloskan drama hanya bila `kind === "movie"`, dan terukur **NOL dari 40** drama produksi punya penanda itu → hasilnya persis "film saja". 📊 **Terukur, berapa dracin yang ikut sebelum → sesudah:** Kualitas Terbaik **4 → 0** · Update Terbaru **40 → 0** · Terpopuler **40 → 0** · Rekomendasi **40 → 0** (kolam 634 film + 40 drama). 🔀 **"Rekomendasi" PINDAH dari tombol tab jadi chip.** Sebagai tab ia menunjuk `/?tab=rekomendasi` — tidak pindah halaman, cuma menaikkan seksi Rekomendasi ke atas sementara seksi "Drama Asia" di bawahnya **tetap** memperlihatkan dracin; dari layar owner itu terbaca *"sudah diklik, dracin-nya masih ada"*. Tombol tabnya dilepas lewat `TAB_TANPA_TOMBOL` supaya tak ada DUA tombol bertulisan sama bersebelahan; tabnya sendiri tetap hidup & `/katalog?tab=rekomendasi` tetap mendarat benar. ⚠️ **"Kualitas Terbaik" ikut diberi `kind=movie` walau owner TIDAK mengotakinya** — bukan perluasan diam-diam: pesan owner yang pertama menulis *"KUALITAS TERBAIK Tampilkan isi **film** nya"*, jadi 4 drama yang masih nyangkut di sana bertentangan dengan kalimatnya sendiri. Sudah disampaikan terbuka; membatalkannya cukup satu kata. 🔴 **AKIBAT YANG TIDAK DITUTUPI — "Terpopuler" kehilangan dasar peringkatnya.** Jumlah penonton **HANYA** ada pada katalog drama; video penyedia luar tidak mengirimnya sama sekali. Jadi sesudah drama dibuang, chip itu memulangkan 634 film dalam **urutan bawaan**, bukan benar-benar "terbanyak ditonton". Tiga pilihan sudah disodorkan ke owner (biarkan · kembalikan drama khusus chip itu · cari sumber data penonton film) — **belum dijawab**. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3012 tes / 213 berkas** · nol berkas rahasia); alamat keempat chip diperiksa dari halaman yang benar-benar tergambar, dan seksi beranda dipastikan **TETAP seperti semula** (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi). 🪤 **Jebakan yang terulang & wajib diingat:** `npm run gerbang` MENGHAPUS `.next` yang sedang dipakai pratinjau — sesudah gerbang, server lama menyajikan sisa build yang sudah tidak ada. Hari ini itu sempat membuat alamat chip terbaca LAMA tiga kali berturut-turut padahal hasil build di disk sudah BENAR. **Matikan pratinjau lewat PID sebelum gerbang, lalu nyalakan di port yang BELUM pernah dipakai** — pemeriksaan "port kosong" saja pernah lolos lalu direbut proses lain. 🔴 **MENUNGGU IZIN OWNER: 5 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5`). Rencana + ketiga putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
+**Terakhir diisi:** 2026-11-29 (sore, putaran 4) — 🎬 **SEKSI "TERPOPULER" di beranda kini berisi FILM, bukan dracin (`8cdb180`). SIAP RILIS, belum di-push.** Owner menandai **judul seksinya** di tangkapan layar (bukan chip-nya): *"yang terpopuler yang saya kasih tanda merah di bawah kamu kasih film2 saja jangan dracin"*. 🔧 `"terpopuler"` ditambahkan ke `SEKSI_BERISI_FILM`, jadi isinya diambil dari kolam film lewat **`filmSeksiTopBulanIni`** (jendela KEDUA kolam) — fungsi yang memang sudah ada dan **sengaja dipertahankan** sejak seksinya dicabut 2026-11-28, persis untuk keperluan begini. Jendela kedua dipilih, bukan urut rating, karena dua seksi film lain sudah memakai jendela pertama (Film Terbaru) dan urutan rating (Rekomendasi) → **terbukti nol judul kembar** antar keempat seksi. 📋 **Susunan beranda sekarang:** Film Terbaru (film) · Drama Asia (drama) · Terpopuler (**film**) · Rekomendasi (film) — jadi dracin kini hanya ada di "Drama Asia". 🔴 **BATAS JUJUR YANG WAJIB DIBACA SEBELUM "MEMPERBAIKI" URUTAN SEKSI INI: kita TIDAK punya data popularitas untuk film sama sekali.** Diperiksa 2026-11-29 di **tiga** tempat — `PlaylyVideo` (lib/playly.ts) tidak punya field penonton & Playly memang tidak mengirimnya · `/api/likes` menyimpan like per `dramaId` saja dan **menolak** id yang bukan drama · tidak ada penghitung tontonan video di mana pun. Jadi sejak drama keluar dari seksi ini, urutannya **tidak bisa lagi berarti "paling banyak ditonton"**. Owner memilih tetap begini sesudah diberi tahu. Kalau kelak diminta benar-benar peringkat, yang harus ditambah lebih dulu adalah **SUMBER DATANYA**, bukan urutannya — alasan ini sudah ditulis di `SEKSI_BERISI_FILM` supaya tak hilang. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3016 tes / 213 berkas** · nol berkas rahasia); diperiksa juga di halaman yang benar-benar tergambar lewat `next start`. 🔴 **MENUNGGU IZIN OWNER: 7 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5` · `08132e1` · `8cdb180`).
+
+**Sebelumnya:** 2026-11-29 (sore, putaran 3) — 🎬 **KEEMPAT CHIP BERANDA KINI FILM SAJA, dracin tidak ikut (`70e8be5`). SIAP RILIS, belum di-push.** Owner mengirim tangkapan layar dengan tiga chip dikotaki merah: *"ketika saya klik update terbaru dracin nya ga usah kamu masukan, terpopuler, rekomendasi sama dracin nya ga usah kamu masukan juga cukup film2 saja"*. 🔧 Dipakai penyaring `kind` yang **SUDAH ADA**, bukan bangun baru: `cocokKind` meloloskan drama hanya bila `kind === "movie"`, dan terukur **NOL dari 40** drama produksi punya penanda itu → hasilnya persis "film saja". 📊 **Terukur, berapa dracin yang ikut sebelum → sesudah:** Kualitas Terbaik **4 → 0** · Update Terbaru **40 → 0** · Terpopuler **40 → 0** · Rekomendasi **40 → 0** (kolam 634 film + 40 drama). 🔀 **"Rekomendasi" PINDAH dari tombol tab jadi chip.** Sebagai tab ia menunjuk `/?tab=rekomendasi` — tidak pindah halaman, cuma menaikkan seksi Rekomendasi ke atas sementara seksi "Drama Asia" di bawahnya **tetap** memperlihatkan dracin; dari layar owner itu terbaca *"sudah diklik, dracin-nya masih ada"*. Tombol tabnya dilepas lewat `TAB_TANPA_TOMBOL` supaya tak ada DUA tombol bertulisan sama bersebelahan; tabnya sendiri tetap hidup & `/katalog?tab=rekomendasi` tetap mendarat benar. ⚠️ **"Kualitas Terbaik" ikut diberi `kind=movie` walau owner TIDAK mengotakinya** — bukan perluasan diam-diam: pesan owner yang pertama menulis *"KUALITAS TERBAIK Tampilkan isi **film** nya"*, jadi 4 drama yang masih nyangkut di sana bertentangan dengan kalimatnya sendiri. Sudah disampaikan terbuka; membatalkannya cukup satu kata. 🔴 **AKIBAT YANG TIDAK DITUTUPI — "Terpopuler" kehilangan dasar peringkatnya.** Jumlah penonton **HANYA** ada pada katalog drama; video penyedia luar tidak mengirimnya sama sekali. Jadi sesudah drama dibuang, chip itu memulangkan 634 film dalam **urutan bawaan**, bukan benar-benar "terbanyak ditonton". Tiga pilihan sudah disodorkan ke owner (biarkan · kembalikan drama khusus chip itu · cari sumber data penonton film) — **belum dijawab**. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3012 tes / 213 berkas** · nol berkas rahasia); alamat keempat chip diperiksa dari halaman yang benar-benar tergambar, dan seksi beranda dipastikan **TETAP seperti semula** (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi). 🪤 **Jebakan yang terulang & wajib diingat:** `npm run gerbang` MENGHAPUS `.next` yang sedang dipakai pratinjau — sesudah gerbang, server lama menyajikan sisa build yang sudah tidak ada. Hari ini itu sempat membuat alamat chip terbaca LAMA tiga kali berturut-turut padahal hasil build di disk sudah BENAR. **Matikan pratinjau lewat PID sebelum gerbang, lalu nyalakan di port yang BELUM pernah dipakai** — pemeriksaan "port kosong" saja pernah lolos lalu direbut proses lain. 🔴 **MENUNGGU IZIN OWNER: 5 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5`). Rencana + ketiga putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
 
 **Sebelumnya:** 2026-11-29 (sore) — ❌ **RALAT atas catatan 2026-11-29 pagi di bawah: SEKSI BERANDA TIDAK JADI DIUBAH, sudah DIKEMBALIKAN.** Owner melihat pratinjau lokal lalu mengirim tangkapan layar beranotasi: kotak merah di **baris chip paling atas** (*"bagian ini yang dirubah"*) dan di **seksi-seksi di bawahnya** (*"ini jangan dirubah kembalikan ke semula"*). Jadi catatan pagi ini yang menyebut beranda jadi "Kualitas Terbaik · Update Terbaru · Terpopuler · Rekomendasi" **sudah tidak berlaku** — beranda kembali: **Film Terbaru · Drama Asia · Terpopuler · Rekomendasi**. Kedelapan berkas commit `1055718` di-`checkout` ulang dari `225a3ea` dan **diperiksa identik**; `JUDUL_BARIS_VIDEO` kembali "Film Terbaru", `SEKSI_KUALITAS` & `filmSeksiKualitasTerbaik` dibuang, `KUNCI_SEKSI_DRAMA` hidup lagi. ⭐ **PELAJARAN PALING MAHAL HARI INI: empat kategori yang owner sebut TERNYATA SUDAH ADA namanya persis** sebagai chip di baris atas (`LayarindoMenawarkan`) — yang kurang bukan namanya, melainkan **penyaringnya**. Aturannya: **sebelum membangun sesuatu yang "belum ada", cari dulu apakah NAMANYA sudah dipakai di layar; nama yang sudah ada di UI hampir selalu berarti owner menunjuk yang itu.** 🔧 **Yang DIKERJAKAN sebagai gantinya (`b60ffea`): isi hasil klik tiap chip.** Dua cacat SENYAP ketemu — (a) **penyaring rating TIDAK berlaku untuk film**: `saringFilm` sengaja melewati `minRating` dengan alasan tertulis *"datanya memang tidak ada"*, padahal terukur **552 dari 634 film PUNYA rating** → bar filter "IMDb ≥ 7.0" selama ini membohongi penonton (34 drama tersaring, 554 film lewat); (b) **penyaring tahun cocok-persis**, jadi "2026 sampai 2025" mustahil ditulis di alamat DAN sembilan film bertahun rentang ("2025–", "2024–2027") tak pernah lolos penyaring tahun apa pun. Perbaikannya: `cocokTahun` menerima angka MAUPUN rentang · `rentangTahunTerbaru` menghitung dua tahun terbaru dari katalog (bukan diketik tetap, supaya tak jadi bohong di 2027) · `minRating` diterapkan ke film · alamat chip dirakit lewat `URLSearchParams`. 🎯 **Terukur atas data produksi (634 film + 40 drama), klik "Kualitas Terbaik": SEBELUM = 634 film lewat tanpa tersaring, 5 teratas memuat tahun 1991 & 2014–2026; SESUDAH = 33 judul (29 film + 4 drama), semua rating ≥ 7 DAN tahun 2025/2026.** Ambang 7 diukur: ≥7 → 29 film, ≥8 → tinggal 3 (chip yang memulangkan 3 judul terbaca rusak). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3007 tes** · nol berkas rahasia). ❓ **Batas jujur yang TIDAK ditutupi:** "Terpopuler" hanya nyata untuk DRAMA (film tak punya angka penonton sama sekali), dan **film belum ikut DIURUTKAN** di halaman tujuan — mengurutkannya mengubah perilaku `/discover` & `/film` untuk semua pemakai, jadi sengaja **tidak** dikerjakan diam-diam; tawarkan ke owner. 🪤 **Dua jebakan baru, keduanya menipu sesi ini sendiri:** (1) **`EADDRINUSE` tersembunyi** — pratinjau di port 3100 memulangkan alamat chip LAMA tiga kali berturut-turut padahal `.next/server/app/index.html` di disk sudah BENAR; penyebabnya proses `next start` lama yang masih memegang port, dan pemeriksaan "port kosong" pun sempat lolos karena proses lain merebutnya kembali → **buktikan dari ISI yang dilayani, dan kalau meragukan pindah ke port yang belum pernah dipakai**; (2) **`renderToStaticMarkup` meng-escape `&` jadi `&amp;`** di atribut, jadi tes yang membaca `href` lewat `URLSearchParams` melihat parameter bernama `amp;rating` dan melaporkan "batas rating hilang" pada alamat yang BENAR. 🔴 **MENUNGGU IZIN OWNER: 3 commit belum di-push** (`1055718` + `b7ea506` + `b60ffea`; dua yang pertama sudah dibatalkan isinya oleh yang ketiga, tapi riwayatnya sengaja ditahan utuh). Rencana + kedua putarannya: `docs/lintasai/rencana/2026-11-29-empat-kategori-beranda.md`.
 
@@ -123,6 +125,73 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-11-29 (sore, putaran 4) — 🎬 Seksi TERPOPULER di beranda kini berisi FILM, bukan dracin
+
+**Permintaan owner** (tangkapan layar, kotak merah pada **judul seksinya**, bukan chip):
+*"yang terpopuler yang saya kasih tanda merah di bawah kamu kasih film2 saja jangan dracin"*.
+
+### Yang dikerjakan (`8cdb180`)
+
+`"terpopuler"` ditambahkan ke `SEKSI_BERISI_FILM` (`lib/tab-katalog.ts`). Isinya otomatis diambil
+dari kolam film lewat **`filmSeksiTopBulanIni`** — jendela **KEDUA** kolam.
+
+Fungsi itu **sudah ada** dan sengaja dipertahankan sejak seksi "Top Bulan Ini" dicabut 2026-11-28;
+catatan di `URUTAN_SEKSI_BERANDA` waktu itu menulis alasannya persis: *"aturan jendela KEDUA kolam
+di dalamnya adalah yang mencegah dua baris film menampilkan judul yang sama"*. Hari ini alasan itu
+terbayar — nol baris kode aturan baru.
+
+Jendela kedua dipilih, bukan urut rating, karena dua seksi film lain sudah memakai jendela pertama
+(**Film Terbaru**) dan urutan rating (**Rekomendasi**).
+
+**Susunan beranda sekarang:**
+
+| # | Seksi | Isi |
+|---|---|---|
+| 1 | Film Terbaru | film (jendela 1 kolam) |
+| 2 | Drama Asia | **drama** — satu-satunya tempat dracin sekarang |
+| 3 | Terpopuler | **film** (jendela 2 kolam) |
+| 4 | Rekomendasi | film (urut rating) |
+
+Terbukti di halaman yang benar-benar tergambar: Terpopuler **20 kartu film**, Drama Asia tetap
+drama, dan **nol judul kembar** antar keempat seksi.
+
+### 🔴 BATAS JUJUR — baca ini sebelum "memperbaiki" urutan seksi Terpopuler
+
+**Kita TIDAK punya data popularitas untuk film sama sekali.** Diperiksa 2026-11-29 di tiga tempat,
+bukan diduga:
+
+1. `PlaylyVideo` (`lib/playly.ts:486`) tidak punya field penonton — Playly memang tidak mengirimnya.
+2. `/api/likes` menyimpan like per **`dramaId`** saja, dan sejak audit 2026-10-24 ia **menolak** id
+   yang bukan drama.
+3. Tidak ada penghitung tontonan video di mana pun di kode.
+
+Artinya: sejak drama keluar dari seksi ini, urutannya **tidak bisa lagi berarti "paling banyak
+ditonton"**. Owner sudah diberi tahu dan memilih tetap begini. Alasannya ditulis langsung di
+`SEKSI_BERISI_FILM` supaya tidak hilang.
+
+⭐ **Kalau kelak diminta seksi ini benar-benar jadi peringkat, yang harus ditambah lebih dulu adalah
+SUMBER DATANYA — bukan urutannya.** Mengurutkannya dengan angka karangan = mengaku menghitung yang
+tak pernah dihitung (§2.2).
+
+Sisa yang juga belum beres & sengaja tidak dikerjakan diam-diam: **film belum ikut DIURUTKAN** di
+`/discover` (`saringFilm` cuma menyaring) — mengurutkannya mengubah perilaku `/discover` & `/film`
+untuk semua pemakai, jadi butuh izin owner.
+
+### Penjaga
+
+Tiga tes baru di `tests/film-seksi.test.ts`: "terpopuler" wajib terdaftar di `SEKSI_BERISI_FILM` ·
+seksinya wajib berisi film & **nol** "Drama Katalog" · tidak boleh mengulang judul seksi Film
+Terbaru di atasnya.
+
+Satu penjaga lama ikut disesuaikan: `tests/seksi-film-depan.test.ts` dulu menuntut ada seksi LAIN
+sesudah "Drama Asia", dengan anggapan "Terpopuler" selalu menyusul. Anggapan itu **gugur** — seksi
+film tidak digambar saat kolamnya kosong, jadi Drama Asia sah menjadi yang terakhir.
+
+`npm run gerbang` **LOLOS 5/5**: build · `tsc` **0 error** · **3016 tes / 213 berkas** · nol berkas
+rahasia.
 
 ---
 

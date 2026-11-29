@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-29 (malam) — ✅ **RILIS `6aacfe9` TERKIRIM, antrean KOSONG** (`main` = `origin` = `dramaku` = `e6a3578` (commit catatan menyusul di atas rilisnya)). Owner memberi izin: *"sekarang kamu push bro"*. Urutan ditaati: gerbang → `dramaku` (cermin) → `origin` (tombol rilis). **10 commit · 15 berkas.** 🎬 **Isinya: baris pintasan beranda jadi 5 chip yang semuanya FILM SAJA, plus seksi Terpopuler diisi film.** Rinciannya di lima seksi `## 2026-11-29` di bawah. Ringkasnya: `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`; nol tombol tab tersisa di beranda. Seksi badan halaman: Film Terbaru (film) · Drama Asia (**drama**, satu-satunya tempat dracin) · Terpopuler (film) · Rekomendasi (film), nol judul kembar. 🔴 **TEMUAN BARU SAAT PUSH — TIGA TES FLAKY, DAN GERBANG SEMPAT MERAH KARENANYA.** Gerbang pertama berhenti di langkah 4 dengan **3 gagal / 3018 lolos**: `tests/admin-bootstrap-default.test.ts` · `tests/jeda-akun-penonton.test.ts` · `tests/jeda-koin-iklan.test.ts`. Ketiganya **TIDAK disentuh** commit mana pun hari ini. Diperiksa: `git status` **bersih**, HEAD sama persis. Ketiganya **LOLOS** saat dijalankan sendiri (41 tes), dan seluruh suite **LOLOS** saat diulang (3021/3021) tanpa satu baris pun diubah. Jadi penyebabnya **saling-ganggu antar berkas tes saat jalan paralel** (ketiganya membaca env/saklar fitur), bukan kode rusak. ⚠️ **AKIBATNYA BERBAHAYA DAN PERLU DIBERESKAN: gerbang bisa MERAH PALSU, dan sesi berikutnya bisa membuang waktu memburu "kerusakan" yang tidak ada — atau lebih buruk, mulai terbiasa mengabaikan gerbang merah.** Yang BENAR dilakukan saat gerbang merah: jangan push, jalankan ulang berkas yang merah sendirian + seluruh suite, dan bandingkan. Kalau hijau semua dengan kode yang sama → flaky, catat; kalau tetap merah → kode rusak. **Belum diperbaiki** — perlu keputusan owner (menyetel isolasi env antar berkas tes di `vitest.config.ts`). ✅ Gerbang terakhir sebelum push **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia), dan push-nya *fast-forward* (nol commit remote yang belum ada di lokal — tak ada pekerjaan siapa pun tertimpa). ❓ **Dua hal yang masih menunggu keputusan owner:** (1) "Terpopuler" tidak punya dasar peringkat untuk film — **tidak ada data penonton untuk film sama sekali** (diperiksa di tiga tempat); (2) film belum ikut **DIURUTKAN** di `/discover` — `saringFilm` cuma menyaring, dan mengubahnya mengenai semua pemakai. 🧹 **Catatan hari ini ikut DISAPU dari klaim basi (2026-11-29 malam):** tujuh baris yang masih berbunyi *"SIAP RILIS, belum di-push"* / *"MENUNGGU IZIN OWNER: N commit belum di-push"* diralat jadi **SUDAH TAYANG**. Riwayatnya TIDAK dihapus — cuma statusnya dibetulkan, dan jumlah baris berkas diperiksa SAMA sebelum/sesudah (12.176) supaya nol isi hilang. Kenapa repot: pelajaran 2026-11-23 mencatat catatan yang berbohong dipercaya **tiga sesi berturut-turut**. ⭐ **Aturan: sesudah rilis, sapu dulu kata "belum di-push" di HANDOFF & antrean sebelum menutup sesi.**
+**Terakhir diisi:** 2026-11-29 (malam, ke-2) — 🔗 **BRANCH REKAN `fix/tombol-unduh-tab-diblokir` (`05e14ec`) SUDAH DITARIK & DIPERIKSA, tergabung lokal sebagai merge commit. SIAP RILIS — BELUM di-push, menunggu izin owner.** Isinya: tombol provider unduhan (Google Share · Telegram · Mega · Playly) tetap jalan saat browser **memblokir tab baru**. Penonton melapor tak satu pun tombol terbuka di Chrome/Edge, hanya muncul notifikasi *"Pop-up diblokir"* — kodenya **tidak rusak**, browser penonton itu menolak SEMUA tab baru dari layarindo.com. Perbaikannya `lib/buka-tautan-luar.ts` (baru): coba tab baru, kalau ditolak buka **di tab yang sama** (navigasi di tab sendiri tak pernah diblokir pemblokir pop-up). ✅ **GERBANG MANUAL SAYA KERJAKAN SENDIRI** — robot `ai-review.yml` memang **tidak jalan** untuk kerja rekan: (a) branch berbasis `e6a3578` (rilis hari ini) jadi **tidak tertinggal jauh**, nol bentrok saat merge; (b) ada `docs/serah-terima/2026-11-29-tombol-unduh-tab-diblokir.md` sesuai AGENTS.local.md #1; (c) **keamanan diperiksa, bukan diterima begitu saja**: jalan cadangan memakai `location.assign`, dan alamat provider sudah WAJIB `https://` + menolak `javascript:`/`data:` di `lib/playly-unduhan.ts:145`, jadi **nol lubang baru**; (d) `opener` diputus manual sesudah tab dibuka → tabnabbing tetap tertutup; (e) hanya klik kiri tanpa modifier yang diambil alih — Ctrl+klik, klik tengah, klik kanan "buka di tab baru" tetap perilaku bawaan, dan `href`/`target`/`rel` tetap dipasang sehingga tanpa JavaScript pun tombolnya berfungsi. ✅ **Gerbang LOLOS 5/5** di komputer owner (build · `tsc` 0 error · **3026 tes / 214 berkas** · nol berkas rahasia). **Hitungan tes klop: 3021 (main kita) + 5 tes baru rekan = 3026** — nol tes hilang. ⚠️ Rekan melaporkan **3029** di komputernya; selisih 3 itu dari folder `app/coba-pemutar/` yang belum di-commit di sana dan memang tidak ikut branch ini — bukan tes yang hilang. ✅ **Uji-balik 2 titik**: pemutus `opener` dimatikan → **2 tes merah**; `window.open` dipaksa gagal → **2 tes merah**; berkas dipulihkan & dibandingkan **identik**. 🔴 **TEMUAN REKAN YANG BELUM SAYA VERIFIKASI SENDIRI — jangan diteruskan sebagai fakta:** ia melaporkan **323 dari 324 link Google Drive di katalog TERKUNCI** (penonton dibawa ke halaman login Google). Saya coba membuktikannya lewat jalur publik dan **gagal**: `/api/playly/unduh` cuma memulangkan link Playly sendiri (bukan link provider), dan halaman `/tonton` yang saya ambil nol link Drive. Membuktikannya butuh menelusuri simpanan `playly:link-unduhan` dari sisi admin. **Status: BELUM TERVERIFIKASI**, bukan salah dan bukan benar. ❓ Rekan juga minta owner cek **Google Search Console → Abusive Experience Report** untuk layarindo.com: dugaannya Chrome menandai situs ini karena iklan pop-up (`NEXT_PUBLIC_AD_BANNER_HTML` pernah disiapkan untuk Adsterra/Monetag). Kalau benar ditandai, perbaikan ini **menambal gejalanya**, tapi penandaannya sendiri hanya hilang lewat peninjauan ulang di sana — ini pekerjaan owner, bukan kode. ⚠️ **TIDAK disentuh: `DownloadModal` (popup unduhan DRAMA).** Polanya sama (`target="_blank"`), jadi kemungkinan besar kena masalah yang sama — rekan sengaja menahannya menunggu keputusan owner. 🪤 Identitas git branch ini **masih ber-author `masradenbagus89-ui`**, bukan rekan — masalah yang sudah tercatat di AGENTS.local.md #7, jadi riwayat git tetap tak bisa menjawab "siapa mengerjakan ini".
+
+**Sebelumnya:** 2026-11-29 (malam) — ✅ **RILIS `6aacfe9` TERKIRIM, antrean KOSONG** (`main` = `origin` = `dramaku` = `e6a3578` (commit catatan menyusul di atas rilisnya)). Owner memberi izin: *"sekarang kamu push bro"*. Urutan ditaati: gerbang → `dramaku` (cermin) → `origin` (tombol rilis). **10 commit · 15 berkas.** 🎬 **Isinya: baris pintasan beranda jadi 5 chip yang semuanya FILM SAJA, plus seksi Terpopuler diisi film.** Rinciannya di lima seksi `## 2026-11-29` di bawah. Ringkasnya: `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`; nol tombol tab tersisa di beranda. Seksi badan halaman: Film Terbaru (film) · Drama Asia (**drama**, satu-satunya tempat dracin) · Terpopuler (film) · Rekomendasi (film), nol judul kembar. 🔴 **TEMUAN BARU SAAT PUSH — TIGA TES FLAKY, DAN GERBANG SEMPAT MERAH KARENANYA.** Gerbang pertama berhenti di langkah 4 dengan **3 gagal / 3018 lolos**: `tests/admin-bootstrap-default.test.ts` · `tests/jeda-akun-penonton.test.ts` · `tests/jeda-koin-iklan.test.ts`. Ketiganya **TIDAK disentuh** commit mana pun hari ini. Diperiksa: `git status` **bersih**, HEAD sama persis. Ketiganya **LOLOS** saat dijalankan sendiri (41 tes), dan seluruh suite **LOLOS** saat diulang (3021/3021) tanpa satu baris pun diubah. Jadi penyebabnya **saling-ganggu antar berkas tes saat jalan paralel** (ketiganya membaca env/saklar fitur), bukan kode rusak. ⚠️ **AKIBATNYA BERBAHAYA DAN PERLU DIBERESKAN: gerbang bisa MERAH PALSU, dan sesi berikutnya bisa membuang waktu memburu "kerusakan" yang tidak ada — atau lebih buruk, mulai terbiasa mengabaikan gerbang merah.** Yang BENAR dilakukan saat gerbang merah: jangan push, jalankan ulang berkas yang merah sendirian + seluruh suite, dan bandingkan. Kalau hijau semua dengan kode yang sama → flaky, catat; kalau tetap merah → kode rusak. **Belum diperbaiki** — perlu keputusan owner (menyetel isolasi env antar berkas tes di `vitest.config.ts`). ✅ Gerbang terakhir sebelum push **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia), dan push-nya *fast-forward* (nol commit remote yang belum ada di lokal — tak ada pekerjaan siapa pun tertimpa). ❓ **Dua hal yang masih menunggu keputusan owner:** (1) "Terpopuler" tidak punya dasar peringkat untuk film — **tidak ada data penonton untuk film sama sekali** (diperiksa di tiga tempat); (2) film belum ikut **DIURUTKAN** di `/discover` — `saringFilm` cuma menyaring, dan mengubahnya mengenai semua pemakai. 🧹 **Catatan hari ini ikut DISAPU dari klaim basi (2026-11-29 malam):** tujuh baris yang masih berbunyi *"SIAP RILIS, belum di-push"* / *"MENUNGGU IZIN OWNER: N commit belum di-push"* diralat jadi **SUDAH TAYANG**. Riwayatnya TIDAK dihapus — cuma statusnya dibetulkan, dan jumlah baris berkas diperiksa SAMA sebelum/sesudah (12.176) supaya nol isi hilang. Kenapa repot: pelajaran 2026-11-23 mencatat catatan yang berbohong dipercaya **tiga sesi berturut-turut**. ⭐ **Aturan: sesudah rilis, sapu dulu kata "belum di-push" di HANDOFF & antrean sebelum menutup sesi.**
 
 **Sebelumnya:** 2026-11-29 (sore, putaran 5) — 📅 **Chip tahun "2026" kembali di baris pintasan, kini ANDAL (`02e9436`). Owner bilang susunan beranda "sudah oke". ✅ SUDAH TAYANG (rilis `6aacfe9` → `e6a3578`, 2026-11-29 malam).** Owner menandai kotak KOSONG tepat di sebelah chip "Rekomendasi" dan meminta chip itu ada di sana. 🔴 **BUG YANG KETEMU SAAT MENGERJAKANNYA — chip itu DULU ADA tapi HILANG-MUNCUL SENDIRI.** Ia lahir sebagai tombol TAB dari `daftarTab`, yang menambahkan tab tahun **hanya** kalau `tahunTerbaru(dramas)` menemukan tahun 4-angka di katalog DRAMA. Saat halaman dibangun, katalog dibaca dari cadangan `data/dramas.json` — dan di sana **NOL dari 34** judul punya tahun. Jadi HTML hasil build nol chip tahun, lalu chipnya **muncul sendiri 60 detik kemudian** saat halaman disegarkan dari database (`revalidate = 60`). Nol error, cuma tombol yang kadang ada kadang tidak. 🔧 Perbaikannya: tahun dihitung dari sumber yang **SAMA** dengan chip lain — **film + drama** (`BadanKatalog`) — dan film tahunnya lengkap, jadi chipnya stabil di kedua keadaan. Tombol tab tahun dilepas lewat `TAB_TANPA_TOMBOL`; tanpa itu, sesudah penyegaran akan ada **DUA** tombol bertulisan "2026" bersebelahan. Tab "tahun" sendiri tetap hidup, `/katalog?tab=tahun` tetap mendarat benar. 📋 **Baris pintasan beranda sekarang = 5 chip, semuanya film saja:** `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`. **Nol tombol tab tersisa** di beranda — semuanya digantikan chip. ⚠️ **Dua penjaga lama ikut disesuaikan di `tests/baris-tab-sejajar.test.ts`:** (1) "tombolnya tidak tergambar" kini memeriksa **TAUTANNYA** (`?tab=…`), bukan teks label — sejak tab tahun ikut disembunyikan, pola `>2026<` mencocoki hal lain sama sekali: **angka tahun di kartu poster**, jadi tesnya merah di atas kode yang benar (alat ukur lagi, bukan halamannya); (2) "tab yang TIDAK disembunyikan tetap tergambar" **DIBALIK** jadi "baris tab beranda kini NOL tombol" — premisnya gugur atas keputusan owner. Arah sebaliknya tetap dijaga tes `/katalog` (tanpa daftar sembunyi, SELURUH tombol wajib kembali). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia); diperiksa di halaman yang benar-benar tergambar: 5 chip berurutan, nol tombol tab sisa, keempat seksi tetap (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi) dengan **nol judul kembar**. ✅ **SUDAH TAYANG** dalam rilis `6aacfe9` → `e6a3578` (2026-11-29 malam).
 
@@ -129,6 +131,89 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-11-29 (malam, ke-2) — 🔗 Branch rekan `fix/tombol-unduh-tab-diblokir` ditarik & diperiksa
+
+Owner: *"tarik branch yusup kerjakan — Branch: fix/tombol-unduh-tab-diblokir, Commit: 05e14ec"*.
+Ditarik dari remote `dramaku`, digabung ke `main` lokal sebagai **merge commit** (gaya yang sama
+dengan branch rekan sebelumnya). **BELUM di-push** — menunggu izin rilis.
+
+### Apa yang diperbaiki
+
+Penonton melapor: di popup **"Pilih provider download"**, tak satu pun tombol (Google Share ·
+Telegram · Mega · Playly) terbuka di Chrome/Edge komputer — hanya muncul notifikasi kecil
+**"Pop-up diblokir"**.
+
+**Kodenya tidak rusak.** Tiap tombol membuka link di tab baru (`<a target="_blank">`), dan browser
+penonton itu **menolak semua tab baru dari layarindo.com**. Di Chrome bersih kelima tombol terbukti
+membuka tab baru ke URL yang benar — itulah sebabnya masalah ini tak terlihat dari sisi kita.
+
+Perbaikan: klik kiri lewat **`bukaTautanLuar`** (`lib/buka-tautan-luar.ts`, baru) — coba tab baru,
+kalau browser menolak buka **di tab yang sama**. Navigasi di tab sendiri tidak pernah diblokir
+pemblokir pop-up, jadi penonton tetap sampai ke filmnya alih-alih "diam tanpa penjelasan". Kalau
+tidak diblokir, perilakunya **sama persis seperti sebelumnya**.
+
+Popup ini dipakai **tiga** halaman lewat `InfoVideoPlayly`: `/tonton/[id]`, grid `/film`, dan baris
+Playly di `/discover` — ketiganya ikut terperbaiki.
+
+### ✅ Gerbang manual — dikerjakan sendiri, bukan menerima laporan rekan
+
+Robot `ai-review.yml` **tidak jalan** untuk kerja rekan (berkas itu sengaja melewati PR dari repo
+lain), jadi pemeriksaan ini penggantinya:
+
+| Yang diperiksa | Hasil |
+|---|---|
+| Branch tertinggal jauh dari `main`? | **Tidak** — berbasis `e6a3578` (rilis hari ini); nol bentrok |
+| Berkas serah-terima ada? (AGENTS.local.md #1) | ✅ `docs/serah-terima/2026-11-29-tombol-unduh-tab-diblokir.md` |
+| Keamanan: jalan cadangan `location.assign` membuka lubang? | **Tidak** — alamat provider sudah WAJIB `https://` dan menolak `javascript:`/`data:` (`lib/playly-unduhan.ts:145`) |
+| Tabnabbing | ✅ `opener` diputus manual sesudah tab dibuka |
+| Perilaku lama rusak? | **Tidak** — hanya klik kiri tanpa modifier yang diambil alih; Ctrl+klik, klik tengah, klik kanan tetap bawaan, dan `href`/`target`/`rel` tetap dipasang (tanpa JavaScript pun jalan) |
+| SQL migrasi / env baru | **Tidak ada** keduanya |
+
+`npm run gerbang` **LOLOS 5/5** di komputer owner: build · `tsc` **0 error** · **3026 tes / 214
+berkas** · nol berkas rahasia.
+
+🔢 **Hitungan tes klop:** 3021 (main kita sebelum merge) + 5 tes baru rekan (3 di
+`buka-tautan-luar` + 2 di `playly-modal-provider`) = **3026**. Nol tes hilang.
+⚠️ Rekan melaporkan **3029** di komputernya — selisih 3 itu dari folder `app/coba-pemutar/` yang
+belum di-commit di sana dan memang **tidak ikut** branch ini. Bukan tes yang hilang.
+
+**Uji-balik 2 titik** (rusak sengaja, pastikan penjaganya bisa merah, lalu pulihkan):
+
+- pemutus `opener` dimatikan → **2 tes merah** (unit + komponen)
+- `window.open` dipaksa selalu gagal → **2 tes merah**
+- berkas dipulihkan dan dibandingkan **identik** dengan aslinya
+
+### 🔴 Temuan rekan yang BELUM saya verifikasi sendiri
+
+Rekan melaporkan **323 dari 324 link Google Drive di katalog TERKUNCI** di pengaturan berbagi Drive,
+sehingga penonton dibawa ke halaman login Google. Ia menyarankan pemilik berkas mengubah akses ke
+*"Siapa saja yang memiliki link — Pelihat"*.
+
+**Saya mencoba membuktikannya sendiri dan GAGAL lewat jalur publik:**
+`/api/playly/unduh` cuma memulangkan link Playly sendiri (bukan link provider), dan halaman `/tonton`
+yang saya ambil nol link Drive. Membuktikannya butuh menelusuri simpanan `playly:link-unduhan` dari
+sisi admin.
+
+⭐ **Statusnya: BELUM TERVERIFIKASI — bukan salah, bukan juga terbukti benar.** Jangan diteruskan
+sebagai fakta di catatan berikutnya tanpa mengukurnya dulu.
+
+### ❓ Dua hal yang jadi pekerjaan OWNER, bukan kode
+
+1. **Google Search Console → Abusive Experience Report** untuk layarindo.com. Dugaan rekan: Chrome
+   menandai situs ini karena iklan pop-up (`NEXT_PUBLIC_AD_BANNER_HTML` pernah disiapkan untuk
+   Adsterra/Monetag), dan penandaan itulah yang memblokir semua tab baru. Kalau benar, perbaikan ini
+   **menambal gejalanya** — penandaannya sendiri hanya hilang lewat peninjauan ulang di sana.
+2. **`DownloadModal` (popup unduhan DRAMA) TIDAK disentuh.** Polanya sama (`target="_blank"`), jadi
+   kemungkinan besar kena masalah yang sama. Rekan sengaja menahannya menunggu keputusan owner.
+
+### 🪤 Catatan proses
+
+Identitas git branch ini **masih ber-author `masradenbagus89-ui <zyyherlambang@gmail.com>`**, bukan
+rekan — masalah yang sudah tercatat di AGENTS.local.md #7. Riwayat git tetap tak bisa menjawab
+"siapa mengerjakan ini", jadi berkas serah-terima itulah satu-satunya jejak kepengarangan.
 
 ---
 

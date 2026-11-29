@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-29 (sore, putaran 5) — 📅 **Chip tahun "2026" kembali di baris pintasan, kini ANDAL (`02e9436`). Owner bilang susunan beranda "sudah oke". SIAP RILIS, belum di-push.** Owner menandai kotak KOSONG tepat di sebelah chip "Rekomendasi" dan meminta chip itu ada di sana. 🔴 **BUG YANG KETEMU SAAT MENGERJAKANNYA — chip itu DULU ADA tapi HILANG-MUNCUL SENDIRI.** Ia lahir sebagai tombol TAB dari `daftarTab`, yang menambahkan tab tahun **hanya** kalau `tahunTerbaru(dramas)` menemukan tahun 4-angka di katalog DRAMA. Saat halaman dibangun, katalog dibaca dari cadangan `data/dramas.json` — dan di sana **NOL dari 34** judul punya tahun. Jadi HTML hasil build nol chip tahun, lalu chipnya **muncul sendiri 60 detik kemudian** saat halaman disegarkan dari database (`revalidate = 60`). Nol error, cuma tombol yang kadang ada kadang tidak. 🔧 Perbaikannya: tahun dihitung dari sumber yang **SAMA** dengan chip lain — **film + drama** (`BadanKatalog`) — dan film tahunnya lengkap, jadi chipnya stabil di kedua keadaan. Tombol tab tahun dilepas lewat `TAB_TANPA_TOMBOL`; tanpa itu, sesudah penyegaran akan ada **DUA** tombol bertulisan "2026" bersebelahan. Tab "tahun" sendiri tetap hidup, `/katalog?tab=tahun` tetap mendarat benar. 📋 **Baris pintasan beranda sekarang = 5 chip, semuanya film saja:** `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`. **Nol tombol tab tersisa** di beranda — semuanya digantikan chip. ⚠️ **Dua penjaga lama ikut disesuaikan di `tests/baris-tab-sejajar.test.ts`:** (1) "tombolnya tidak tergambar" kini memeriksa **TAUTANNYA** (`?tab=…`), bukan teks label — sejak tab tahun ikut disembunyikan, pola `>2026<` mencocoki hal lain sama sekali: **angka tahun di kartu poster**, jadi tesnya merah di atas kode yang benar (alat ukur lagi, bukan halamannya); (2) "tab yang TIDAK disembunyikan tetap tergambar" **DIBALIK** jadi "baris tab beranda kini NOL tombol" — premisnya gugur atas keputusan owner. Arah sebaliknya tetap dijaga tes `/katalog` (tanpa daftar sembunyi, SELURUH tombol wajib kembali). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia); diperiksa di halaman yang benar-benar tergambar: 5 chip berurutan, nol tombol tab sisa, keempat seksi tetap (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi) dengan **nol judul kembar**. 🔴 **MENUNGGU IZIN OWNER: 10 commit belum di-push.**
+**Terakhir diisi:** 2026-11-29 (malam) — ✅ **RILIS `6aacfe9` TERKIRIM, antrean KOSONG** (`main` = `origin` = `dramaku` = `6aacfe9`). Owner memberi izin: *"sekarang kamu push bro"*. Urutan ditaati: gerbang → `dramaku` (cermin) → `origin` (tombol rilis). **10 commit · 15 berkas.** 🎬 **Isinya: baris pintasan beranda jadi 5 chip yang semuanya FILM SAJA, plus seksi Terpopuler diisi film.** Rinciannya di lima seksi `## 2026-11-29` di bawah. Ringkasnya: `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`; nol tombol tab tersisa di beranda. Seksi badan halaman: Film Terbaru (film) · Drama Asia (**drama**, satu-satunya tempat dracin) · Terpopuler (film) · Rekomendasi (film), nol judul kembar. 🔴 **TEMUAN BARU SAAT PUSH — TIGA TES FLAKY, DAN GERBANG SEMPAT MERAH KARENANYA.** Gerbang pertama berhenti di langkah 4 dengan **3 gagal / 3018 lolos**: `tests/admin-bootstrap-default.test.ts` · `tests/jeda-akun-penonton.test.ts` · `tests/jeda-koin-iklan.test.ts`. Ketiganya **TIDAK disentuh** commit mana pun hari ini. Diperiksa: `git status` **bersih**, HEAD sama persis. Ketiganya **LOLOS** saat dijalankan sendiri (41 tes), dan seluruh suite **LOLOS** saat diulang (3021/3021) tanpa satu baris pun diubah. Jadi penyebabnya **saling-ganggu antar berkas tes saat jalan paralel** (ketiganya membaca env/saklar fitur), bukan kode rusak. ⚠️ **AKIBATNYA BERBAHAYA DAN PERLU DIBERESKAN: gerbang bisa MERAH PALSU, dan sesi berikutnya bisa membuang waktu memburu "kerusakan" yang tidak ada — atau lebih buruk, mulai terbiasa mengabaikan gerbang merah.** Yang BENAR dilakukan saat gerbang merah: jangan push, jalankan ulang berkas yang merah sendirian + seluruh suite, dan bandingkan. Kalau hijau semua dengan kode yang sama → flaky, catat; kalau tetap merah → kode rusak. **Belum diperbaiki** — perlu keputusan owner (menyetel isolasi env antar berkas tes di `vitest.config.ts`). ✅ Gerbang terakhir sebelum push **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia), dan push-nya *fast-forward* (nol commit remote yang belum ada di lokal — tak ada pekerjaan siapa pun tertimpa). ❓ **Dua hal yang masih menunggu keputusan owner:** (1) "Terpopuler" tidak punya dasar peringkat untuk film — **tidak ada data penonton untuk film sama sekali** (diperiksa di tiga tempat); (2) film belum ikut **DIURUTKAN** di `/discover` — `saringFilm` cuma menyaring, dan mengubahnya mengenai semua pemakai.
+
+**Sebelumnya:** 2026-11-29 (sore, putaran 5) — 📅 **Chip tahun "2026" kembali di baris pintasan, kini ANDAL (`02e9436`). Owner bilang susunan beranda "sudah oke". SIAP RILIS, belum di-push.** Owner menandai kotak KOSONG tepat di sebelah chip "Rekomendasi" dan meminta chip itu ada di sana. 🔴 **BUG YANG KETEMU SAAT MENGERJAKANNYA — chip itu DULU ADA tapi HILANG-MUNCUL SENDIRI.** Ia lahir sebagai tombol TAB dari `daftarTab`, yang menambahkan tab tahun **hanya** kalau `tahunTerbaru(dramas)` menemukan tahun 4-angka di katalog DRAMA. Saat halaman dibangun, katalog dibaca dari cadangan `data/dramas.json` — dan di sana **NOL dari 34** judul punya tahun. Jadi HTML hasil build nol chip tahun, lalu chipnya **muncul sendiri 60 detik kemudian** saat halaman disegarkan dari database (`revalidate = 60`). Nol error, cuma tombol yang kadang ada kadang tidak. 🔧 Perbaikannya: tahun dihitung dari sumber yang **SAMA** dengan chip lain — **film + drama** (`BadanKatalog`) — dan film tahunnya lengkap, jadi chipnya stabil di kedua keadaan. Tombol tab tahun dilepas lewat `TAB_TANPA_TOMBOL`; tanpa itu, sesudah penyegaran akan ada **DUA** tombol bertulisan "2026" bersebelahan. Tab "tahun" sendiri tetap hidup, `/katalog?tab=tahun` tetap mendarat benar. 📋 **Baris pintasan beranda sekarang = 5 chip, semuanya film saja:** `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`. **Nol tombol tab tersisa** di beranda — semuanya digantikan chip. ⚠️ **Dua penjaga lama ikut disesuaikan di `tests/baris-tab-sejajar.test.ts`:** (1) "tombolnya tidak tergambar" kini memeriksa **TAUTANNYA** (`?tab=…`), bukan teks label — sejak tab tahun ikut disembunyikan, pola `>2026<` mencocoki hal lain sama sekali: **angka tahun di kartu poster**, jadi tesnya merah di atas kode yang benar (alat ukur lagi, bukan halamannya); (2) "tab yang TIDAK disembunyikan tetap tergambar" **DIBALIK** jadi "baris tab beranda kini NOL tombol" — premisnya gugur atas keputusan owner. Arah sebaliknya tetap dijaga tes `/katalog` (tanpa daftar sembunyi, SELURUH tombol wajib kembali). ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia); diperiksa di halaman yang benar-benar tergambar: 5 chip berurutan, nol tombol tab sisa, keempat seksi tetap (Film Terbaru · Drama Asia · Terpopuler · Rekomendasi) dengan **nol judul kembar**. 🔴 **MENUNGGU IZIN OWNER: 10 commit belum di-push.**
 
 **Sebelumnya:** 2026-11-29 (sore, putaran 4) — 🎬 **SEKSI "TERPOPULER" di beranda kini berisi FILM, bukan dracin (`8cdb180`). SIAP RILIS, belum di-push.** Owner menandai **judul seksinya** di tangkapan layar (bukan chip-nya): *"yang terpopuler yang saya kasih tanda merah di bawah kamu kasih film2 saja jangan dracin"*. 🔧 `"terpopuler"` ditambahkan ke `SEKSI_BERISI_FILM`, jadi isinya diambil dari kolam film lewat **`filmSeksiTopBulanIni`** (jendela KEDUA kolam) — fungsi yang memang sudah ada dan **sengaja dipertahankan** sejak seksinya dicabut 2026-11-28, persis untuk keperluan begini. Jendela kedua dipilih, bukan urut rating, karena dua seksi film lain sudah memakai jendela pertama (Film Terbaru) dan urutan rating (Rekomendasi) → **terbukti nol judul kembar** antar keempat seksi. 📋 **Susunan beranda sekarang:** Film Terbaru (film) · Drama Asia (drama) · Terpopuler (**film**) · Rekomendasi (film) — jadi dracin kini hanya ada di "Drama Asia". 🔴 **BATAS JUJUR YANG WAJIB DIBACA SEBELUM "MEMPERBAIKI" URUTAN SEKSI INI: kita TIDAK punya data popularitas untuk film sama sekali.** Diperiksa 2026-11-29 di **tiga** tempat — `PlaylyVideo` (lib/playly.ts) tidak punya field penonton & Playly memang tidak mengirimnya · `/api/likes` menyimpan like per `dramaId` saja dan **menolak** id yang bukan drama · tidak ada penghitung tontonan video di mana pun. Jadi sejak drama keluar dari seksi ini, urutannya **tidak bisa lagi berarti "paling banyak ditonton"**. Owner memilih tetap begini sesudah diberi tahu. Kalau kelak diminta benar-benar peringkat, yang harus ditambah lebih dulu adalah **SUMBER DATANYA**, bukan urutannya — alasan ini sudah ditulis di `SEKSI_BERISI_FILM` supaya tak hilang. ✅ Gerbang **LOLOS 5/5** (build · `tsc` 0 error · **3016 tes / 213 berkas** · nol berkas rahasia); diperiksa juga di halaman yang benar-benar tergambar lewat `next start`. 🔴 **MENUNGGU IZIN OWNER: 7 commit belum di-push** (`1055718` · `b7ea506` · `b60ffea` · `7fceb85` · `70e8be5` · `08132e1` · `8cdb180`).
 
@@ -127,6 +129,87 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-11-29 (malam) — ✅ RILIS `6aacfe9` TERKIRIM, antrean KOSONG
+
+Owner: *"sekarang kamu push bro"*. Urutan AGENTS.local.md §6 ditaati — gerbang → `git push dramaku main`
+(cermin, tidak merilis apa pun) → `git push origin main` (**tombol rilis**).
+
+`main` = `origin/main` = `dramaku/main` = **`6aacfe9`**. **10 commit · 15 berkas.**
+
+Push-nya *fast-forward*: diperiksa lebih dulu, **nol** commit di remote yang belum ada di lokal —
+jadi tidak ada pekerjaan siapa pun yang tertimpa.
+
+### Yang tayang
+
+**Baris pintasan beranda = 5 chip, semuanya FILM SAJA (`kind=movie`):**
+
+```
+Kualitas Terbaik → /discover?sort=rating&rating=7&year=2025-2026&kind=movie
+Update Terbaru   → /discover?sort=terbaru&kind=movie
+Terpopuler       → /discover?sort=populer&kind=movie
+Rekomendasi      → /discover?sort=rating&kind=movie
+2026             → /discover?year=2026&kind=movie
+```
+
+Nol tombol tab tersisa di beranda — semuanya digantikan chip.
+
+**Seksi badan halaman:** Film Terbaru (film) · Drama Asia (**drama** — satu-satunya tempat dracin) ·
+Terpopuler (film) · Rekomendasi (film). Nol judul kembar.
+
+Perjalanan lengkapnya ada di lima seksi `## 2026-11-29` di bawah — termasuk **putaran 1 yang salah
+sasaran dan dikembalikan seluruhnya** (seksi beranda sempat dirombak, padahal owner menunjuk baris
+chip).
+
+### 🔴 TEMUAN BARU: tiga tes FLAKY — gerbang sempat MERAH PALSU
+
+Gerbang pertama sebelum push berhenti di langkah 4 dengan **3 gagal / 3018 lolos**:
+
+- `tests/admin-bootstrap-default.test.ts`
+- `tests/jeda-akun-penonton.test.ts`
+- `tests/jeda-koin-iklan.test.ts`
+
+**Ketiganya tidak disentuh commit mana pun hari ini.** Yang diperiksa sebelum menyimpulkan:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `git status` | **bersih** — nol berkas berubah |
+| HEAD | sama persis (`6aacfe9`) |
+| Ketiga berkas dijalankan SENDIRI | **41 tes LOLOS** |
+| Seluruh suite diulang, nol baris diubah | **3021/3021 LOLOS** |
+| Gerbang diulang | **LOLOS 5/5** |
+
+Jadi penyebabnya **saling-ganggu antar berkas tes saat jalan paralel** — ketiganya membaca env /
+saklar fitur — bukan kode yang rusak.
+
+⚠️ **KENAPA INI BERBAHAYA, bukan sekadar gangguan kecil:** gerbang bisa merah palsu, dan dua akibat
+buruknya berlawanan arah — sesi berikutnya bisa **membuang waktu memburu kerusakan yang tidak ada**,
+atau lebih buruk, mulai **terbiasa mengabaikan gerbang merah**. Yang kedua itu menghapus gunanya
+gerbang.
+
+⭐ **CARA BENAR MENGHADAPI GERBANG MERAH (pakai ini, jangan menebak):**
+1. **JANGAN push.**
+2. Jalankan berkas yang merah **sendirian**.
+3. Jalankan **seluruh suite** sekali lagi, tanpa mengubah satu baris pun.
+4. Hijau semua pada kode yang sama → **flaky**, catat di sini. Tetap merah → **kode rusak**,
+   perbaiki.
+
+**BELUM DIPERBAIKI** — butuh keputusan owner: menyetel isolasi env antar berkas tes di
+`vitest.config.ts` (mis. `pool`/`isolate`, atau memaksa ketiga berkas itu jalan berurutan). Jangan
+diperbaiki dengan menghapus/melewati tesnya; ketiganya menjaga hal nyata (admin bawaan, jeda akun
+penonton, jeda koin & iklan).
+
+### ❓ Dua hal yang masih menunggu keputusan owner
+
+1. **"Terpopuler" tidak punya dasar peringkat untuk film.** Tidak ada data penonton untuk film sama
+   sekali — diperiksa di tiga tempat (`PlaylyVideo` tak punya fieldnya; `/api/likes` per `dramaId`
+   saja dan menolak id non-drama; nol penghitung tontonan video). Pilihan yang sudah disodorkan:
+   biarkan · kembalikan drama khusus chip/seksi itu · cari sumber data penonton film.
+2. **Film belum ikut DIURUTKAN di `/discover`.** `saringFilm` cuma menyaring; `sort` hanya mengenai
+   katalog drama. Mengubahnya mengenai semua pemakai `/discover` & `/film`, jadi sengaja tidak
+   dikerjakan diam-diam.
 
 ---
 

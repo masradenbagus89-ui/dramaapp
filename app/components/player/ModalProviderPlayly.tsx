@@ -34,7 +34,11 @@
 //     halaman tujuan bisa menyetir tab kita lewat `window.opener`.
 //   - TANPA atribut `download`: browser mengabaikannya untuk alamat beda
 //     domain, jadi memasangnya cuma menjanjikan yang tak ditepati.
-import { useEffect, useRef, useState } from "react";
+//   - Klik kiri biasa lewat `bukaProvider` (2026-11-29): Chrome yang memblokir
+//     tab baru dari situs ini membuat klik "diam saja"; cadangannya buka di tab
+//     yang sama (lib/buka-tautan-luar.ts). href/target/rel tetap dipasang untuk
+//     klik tengah, klik kanan "buka di tab baru", dan browser tanpa JavaScript.
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -55,6 +59,7 @@ import {
   type PilihanUnduhPlayly,
   type UnduhLangsungPlayly,
 } from "@/lib/playly-unduh-langsung";
+import { bukaTautanLuar } from "@/lib/buka-tautan-luar";
 import type { DownloadButtonColor } from "@/lib/types";
 
 /**
@@ -229,7 +234,7 @@ export default function ModalProviderPlayly({
                                 KELAS_WARNA_TOMBOL[WARNA_KUALITAS[t.quality]],
                               )}
                             >
-                              <a href={t.url} target="_blank" rel="noopener noreferrer">
+                              <a href={t.url} target="_blank" rel="noopener noreferrer" onClick={bukaProvider}>
                                 <Download className="size-3.5" />
                                 {labelTombolProvider(t.quality)}
                               </a>
@@ -267,6 +272,7 @@ export default function ModalProviderPlayly({
                                 href={urlUnduhResolusi(unduhPlayly.url, pil.res)}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                onClick={bukaProvider}
                               >
                                 <Download className="size-3.5" />
                                 {labelTombolUnduhPlayly(pil.label)}
@@ -290,6 +296,17 @@ export default function ModalProviderPlayly({
       </div>
     </div>
   );
+}
+
+/**
+ * Klik kiri biasa -> bukaTautanLuar (tab baru, atau tab ini kalau tab baru
+ * diblokir). Klik dengan Ctrl/Shift/Cmd/Alt atau tombol mouse lain dibiarkan ke
+ * perilaku bawaan browser, supaya kebiasaan membuka di latar belakang tetap jalan.
+ */
+function bukaProvider(e: MouseEvent<HTMLAnchorElement>) {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  bukaTautanLuar(e.currentTarget.href, window);
 }
 
 /**

@@ -25,7 +25,7 @@
 // JSX sengaja tidak dipakai (createElement langsung) supaya berkas ini tetap
 // .ts dan cocok dengan `include` di vitest.config.ts — alasan yang sama dengan
 // tests/playly-info-video.test.ts.
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createElement as h, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import InfoVideoPlayly from "../app/components/player/InfoVideoPlayly";
@@ -258,6 +258,40 @@ describe("Popup provider — link SEBAGIAN", () => {
       ["Mega", "DOWNLOAD 1080p"],
     ]);
     expect(popup()!.textContent).not.toContain("belum tersedia");
+  });
+});
+
+// 2026-11-29: penonton Chrome melapor "klik tidak terjadi apa-apa" + "Pop-up
+// diblokir". Klik kiri kini lewat window.open supaya penolakan bisa dideteksi
+// dan dialihkan ke tab yang sama (cabang itu diuji di buka-tautan-luar.test.ts).
+describe("Popup provider — klik tombol provider", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function klikTombol(init: MouseEventInit = {}): { ev: MouseEvent; open: ReturnType<typeof vi.spyOn> } {
+    const tab = { opener: "asal" as unknown };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    pasang(SEBAGIAN);
+    klik(tombolDownload());
+    const a = popup()!.querySelector("tbody a")!;
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init });
+    act(() => {
+      a.dispatchEvent(ev);
+    });
+    return { ev, open };
+  }
+
+  it("klik kiri membuka alamat provider lewat window.open dan memutus opener", () => {
+    const { ev, open } = klikTombol();
+    expect(open).toHaveBeenCalledWith("https://t.me/contoh/2", "_blank");
+    expect(ev.defaultPrevented).toBe(true);
+    const tab = open.mock.results[0].value as { opener: unknown };
+    expect(tab.opener).toBeNull();
+  });
+
+  it("Ctrl+klik dibiarkan ke perilaku bawaan browser", () => {
+    const { ev, open } = klikTombol({ ctrlKey: true });
+    expect(open).not.toHaveBeenCalled();
+    expect(ev.defaultPrevented).toBe(false);
   });
 });
 

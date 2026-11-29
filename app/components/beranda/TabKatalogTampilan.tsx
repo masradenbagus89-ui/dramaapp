@@ -4,12 +4,13 @@ import type { Drama } from "@/lib/types";
 import {
   daftarTab,
   isiTabLengkap,
+  JUDUL_SEKSI_KUALITAS,
   TAB_BAWAAN,
   TAB_GRID_ITEMS,
   TAB_ROW_ITEMS,
-  KUNCI_SEKSI_DRAMA,
   SEKSI_BERISI_FILM,
   SEKSI_FILM,
+  SEKSI_KUALITAS,
   URUTAN_SEKSI_BERANDA,
   type TabKatalog,
   type TabKey,
@@ -38,7 +39,11 @@ import {
 import { ID_JUDUL_TAWARAN } from "./LayarindoMenawarkan";
 import PanahGeserBaris from "./PanahGeserBaris";
 import { Button } from "@/components/ui/button";
-import { filmSeksiTopBulanIni, filmSeksiRekomendasi } from "@/lib/film-seksi";
+import {
+  filmSeksiKualitasTerbaik,
+  filmSeksiRekomendasi,
+  filmSeksiTopBulanIni,
+} from "@/lib/film-seksi";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,6 +83,27 @@ export const ID_DAFTAR = "daftar-katalog";
  * salah satunya = panah yang diklik lalu tidak terjadi apa-apa, tanpa error.
  */
 export const ID_BARIS_CHIP = "baris-chip-pintasan";
+
+/**
+ * Satu seksi di halaman depan: sebuah tab katalog (isinya DRAMA), atau salah
+ * satu penanda seksi yang isinya datang dari kolam FILM.
+ */
+type SeksiBeranda = TabKatalog | typeof SEKSI_FILM | typeof SEKSI_KUALITAS;
+
+/**
+ * Apakah seksi ini salah satu penanda non-tab (`SEKSI_FILM`/`SEKSI_KUALITAS`).
+ *
+ * ⚠️ Ditulis sebagai TYPE GUARD (`t is …`), bukan `daftar.includes(t)`.
+ * Bedanya bukan gaya: dengan `includes`, TypeScript tidak menyempitkan tipenya,
+ * jadi `t.key` di cabang sebelah langsung GAGAL typecheck —
+ * `TS2339: Property 'key' does not exist on type '"__film__"'`. Terbukti saat
+ * `npm run build` 2026-11-29; tesnya tetap hijau karena vitest tidak
+ * memeriksa tipe.
+ */
+const penandaSeksi = (
+  t: SeksiBeranda,
+): t is typeof SEKSI_FILM | typeof SEKSI_KUALITAS =>
+  t === SEKSI_FILM || t === SEKSI_KUALITAS;
 
 export default function TabKatalogTampilan({
   dramas,
@@ -361,23 +387,23 @@ export default function TabKatalogTampilan({
                menggambar tombolnya, jadi nama di tab dan nama di seksi mustahil
                menyimpang (aturan yang sudah ada di lib/tab-katalog.ts). ===== */
         <>
-          {/* Urutan owner 2026-11-17: Series Terbaru dulu, Film Terbaru
-              persis di bawahnya, baru seksi tab yang lain. Film tidak boleh
-              di atas series — dua judul "terbaru" yang berurutan dengan isi
-              film dulu membuat penonton mengira series-nya tidak ada.
-              Tab yang diklik tetap naik ke urutan pertama supaya kliknya
-              terasa; film tetap menempel tepat di bawah seksi pertama itu. */}
+          {/* Urutan owner 2026-11-29, empat seksi bernomor: Kualitas Terbaik ·
+              Update Terbaru · Terpopuler · Rekomendasi. Tab yang diklik tetap
+              naik ke urutan pertama supaya kliknya terasa — kecuali tab BAWAAN,
+              lihat alasannya di bawah. */}
           {(() => {
             // ⚠️ URUTANNYA DARI `URUTAN_SEKSI_BERANDA` (lib/tab-katalog.ts),
-            // bukan dari urutan `tabs` (owner 2026-11-24 menentukan lima
+            // bukan dari urutan `tabs` (owner 2026-11-29 menentukan empat
             // seksi beserta urutannya). Daftar itu sekaligus menentukan apa
             // yang TIDAK digambar — "Series Unggulan" & tab tahun tidak ada
             // di sana, jadi seksinya hilang dari beranda. Tabnya TETAP hidup;
             // lihat alasannya di daftar itu.
             const diizinkan = new Set(URUTAN_SEKSI_BERANDA);
             const terpakai = URUTAN_SEKSI_BERANDA.map((k) =>
-              k === SEKSI_FILM ? SEKSI_FILM : tabs.find((t) => t.key === k),
-            ).filter((t): t is TabKatalog | typeof SEKSI_FILM => Boolean(t));
+              k === SEKSI_FILM || k === SEKSI_KUALITAS
+                ? k
+                : tabs.find((t) => t.key === k),
+            ).filter((t): t is SeksiBeranda => Boolean(t));
 
             // Tab yang DIPILIH penonton naik ke urutan pertama supaya kliknya
             // terasa (perilaku yang diminta owner 2026-10-09). Dua syarat
@@ -402,68 +428,133 @@ export default function TabKatalogTampilan({
               ? [
                   tabs.find((t) => t.key === tabAktif.key) ?? tabAktif,
                   ...terpakai.filter(
-                    (t) => t === SEKSI_FILM || t.key !== tabAktif.key,
+                    (t) => penandaSeksi(t) || t.key !== tabAktif.key,
                   ),
                 ]
               : terpakai;
+            /**
+             * Seksi "UPDATE TERBARU" — film terbaru, semua genre (owner
+             * 2026-11-29; sampai hari itu judulnya "Film Terbaru").
+             *
+             * ⚠️ SERIAL Playly ikut di DEPAN sini sejak 2026-11-29. Rumah
+             * lamanya, seksi "Drama Asia", dicabut owner bersama susunan baru
+             * ini — tanpa dipindahkan, serial yang ditandai admin tidak akan
+             * tergambar di mana pun di beranda, tanpa satu pun error.
+             *
+             * Ditaruh di DEPAN film, bukan di ekor: seksi memuat 20 kartu dan
+             * yang di ekor praktis tak pernah terlihat tanpa menggeser jauh —
+             * owner yang baru menandai sebuah video akan menyimpulkan fiturnya
+             * tidak jalan. Aturan yang sama sudah dipakai baris genre
+             * (lib/beranda-video.ts) dan dulu oleh seksi "Drama Asia".
+             *
+             * Jumlah serialnya SUDAH dibatasi halaman pemanggil
+             * (`MAKS_SERIES_PLAYLY_DI_SEKSI` = 6), jadi minimal 14 tempat
+             * selalu tersisa untuk film.
+             */
+            const isiUpdateTerbaru = [...videoSeries, ...videos].slice(
+              0,
+              TAB_GRID_ITEMS,
+            );
             const gambarFilm = () => (
               <SeksiKatalog
                 key={KUNCI_BARIS_VIDEO}
                 idSeksi={`seksi-${KUNCI_BARIS_VIDEO}`}
                 judul={JUDUL_BARIS_VIDEO}
-                kartu={videos.map(bungkusVideo)}
+                kartu={isiUpdateTerbaru.map(bungkusVideo)}
+                hrefSemua="/film"
+              />
+            );
+            /**
+             * Seksi "KUALITAS TERBAIK" — seksi PALING ATAS, owner 2026-11-29.
+             *
+             * Aturan pemilihannya di `filmSeksiKualitasTerbaik`
+             * (lib/film-seksi.ts), bukan di sini: di sana ia bisa diuji tanpa
+             * browser, dan satu tempat memegang jawaban "baris mana dapat film
+             * mana" — syarat supaya beberapa seksi film tidak menampilkan judul
+             * yang sama.
+             *
+             * Dihitung SEKALI di luar `kartuSeksi` karena hasilnya dipakai dua
+             * kali: untuk seksi ini, DAN sebagai daftar "jangan diulang" untuk
+             * seksi Rekomendasi di bawahnya.
+             *
+             * ⚠️ URUTAN PERHITUNGANNYA PENTING: isi "Update Terbaru" dihitung
+             * LEBIH DULU (di atas), lalu judulnya dioper ke sini sebagai daftar
+             * "jangan diulang". Dua seksi itu bersebelahan di layar dan menarik
+             * dari satu kolam — di data contoh tes keduanya menghasilkan 20
+             * judul yang sama persis tanpa pengecualian ini. Alasan lengkap &
+             * angkanya di `filmSeksiKualitasTerbaik`.
+             */
+            const kualitas = filmSeksiKualitasTerbaik(
+              filmSeksi,
+              TAB_GRID_ITEMS,
+              new Set(isiUpdateTerbaru.map((v) => v.id)),
+            );
+            /**
+             * ⚠️ PENJAGA JUDUL KEMBAR. "Kualitas Terbaik" dan "Rekomendasi"
+             * sama-sama mengurut RATING dari satu kolam, jadi tanpa daftar ini
+             * judul teratas pasti tergambar di keduanya — terukur di produksi
+             * 2026-11-29: 3 dari 20 kartu Rekomendasi juga ada di Kualitas
+             * Terbaik. Dua baris kembar bersebelahan terbaca seperti halaman
+             * rusak, dan rusaknya SENYAP: nol error.
+             */
+            const idKualitas = new Set(kualitas.map((v) => v.id));
+            const gambarKualitas = () => (
+              <SeksiKatalog
+                key={SEKSI_KUALITAS}
+                idSeksi={`seksi-${SEKSI_KUALITAS}`}
+                judul={JUDUL_SEKSI_KUALITAS}
+                kartu={kualitas.map(bungkusVideo)}
+                /* Menunjuk /film, bukan /katalog: isinya FILM, sedangkan
+                   halaman katalog menampilkan drama. */
                 hrefSemua="/film"
               />
             );
             /**
              * Kartu satu seksi.
              *
-             * ⚠️ DUA SEKSI BERISI FILM, SISANYA DRAMA (owner 2026-11-24:
-             * *"nonton bareng, rekomendasi kamu isi dengan film saja jangan
-             * drama lagi, sedangkan drama kamu masukan ke drama asia"*).
+             * ⚠️ "REKOMENDASI" BERISI FILM, "TERPOPULER" BERISI DRAMA (owner
+             * 2026-11-24: *"rekomendasi kamu isi dengan film saja jangan drama
+             * lagi"*; daftarnya di `SEKSI_BERISI_FILM`).
              *
              * Filmnya WAJIB dari penyedia luar (`filmSeksi`), bukan dari
-             * katalog: terukur di katalog produksi, dari 41 judul hanya SATU
-             * ber-`kind: "movie"` ("Meg 2 The Trench"). Menyaring katalog
-             * akan menghasilkan dua seksi berisi satu kartu — tampak seperti
-             * halaman rusak, bukan seperti yang diminta.
+             * katalog: terukur di katalog produksi 2026-11-29, dari 40 judul
+             * drama **nol** ber-`kind: "movie"`. Menyaring katalog akan
+             * menghasilkan seksi yang kosong — tampak seperti halaman rusak,
+             * bukan seperti yang diminta.
              *
              * SIAPA DAPAT POTONGAN MANA diputuskan lib/film-seksi.ts, bukan di
              * sini — supaya aturannya bisa diuji tanpa browser dan satu tempat
-             * saja yang menjawabnya. Ringkasnya: ketiga seksi film menarik dari
-             * SATU kolam, jadi masing-masing wajib mengambil jendela/urutan
-             * yang berbeda; kalau tidak, satu layar beranda menampilkan dua
-             * puluh judul yang sama tiga kali.
+             * saja yang menjawabnya. Ringkasnya: ketiga seksi film (Kualitas
+             * Terbaik · Update Terbaru · Rekomendasi) menarik dari SATU kolam,
+             * jadi masing-masing wajib mengambil jendela/urutan yang berbeda;
+             * kalau tidak, satu layar beranda menampilkan dua puluh judul yang
+             * sama tiga kali.
              */
             const kartuSeksi = (t: TabKatalog) => {
               if (SEKSI_BERISI_FILM.has(t.key)) {
                 const pilihan =
                   t.key === "rekomendasi"
-                    ? filmSeksiRekomendasi(filmSeksi, TAB_GRID_ITEMS)
+                    ? /* `idKualitas` = judul yang sudah diambil seksi paling
+                         atas; lihat penjaga judul kembar di atas. */
+                      filmSeksiRekomendasi(
+                        filmSeksi,
+                        TAB_GRID_ITEMS,
+                        idKualitas,
+                      )
                     : filmSeksiTopBulanIni(filmSeksi, TAB_GRID_ITEMS);
                 return pilihan.map(bungkusVideo);
               }
-              /* SERIAL dari penyedia luar ikut ke seksi "Drama Asia", dan
-                 sengaja tidak ke tab lain: "Series Unggulan" butuh penanda
-                 `exclusive`, "Terpopuler" butuh jumlah penonton — video
-                 Playly tidak punya satu pun dari data itu. Menaruhnya di sana
-                 berarti mengaku judul ini unggulan/populer tanpa seorang pun
-                 pernah menilainya.
-                 ⚠️ PINDAH dari tab bawaan ke sini 2026-11-24: tab bawaan kini
-                 berisi FILM, jadi serial yang dititipkan ke sana akan jadi
-                 satu-satunya drama di seksi film.
-
-                 Ditaruh di DEPAN drama katalog, bukan di ekor: seksi memuat 20
-                 kartu dan yang di ekor praktis tak pernah terlihat tanpa
-                 menggeser jauh — owner yang baru saja menandai sebuah video akan
-                 menyimpulkan fiturnya tidak jalan. Aturan yang sama sudah
-                 dipakai baris genre di lib/beranda-video.ts. */
-              return [
-                ...(t.key === KUNCI_SEKSI_DRAMA ? videoSeries.map(bungkusVideo) : []),
-                ...isiTabLengkap(dramas, t.key)
-                  .slice(0, TAB_GRID_ITEMS)
-                  .map(bungkusDrama),
-              ].slice(0, TAB_GRID_ITEMS);
+              /* Seksi dari tab katalog = DRAMA saja.
+                 ⚠️ SERIAL Playly TIDAK lagi dititipkan di sini (2026-11-29):
+                 rumahnya pindah ke "Update Terbaru" bersama dicabutnya seksi
+                 "Drama Asia" — lihat `gambarFilm` di atas. Jangan dititipkan
+                 ke "Terpopuler" sebagai gantinya: seksi itu urut jumlah
+                 penonton, dan video Playly tidak punya data penonton sama
+                 sekali, jadi menaruhnya di sana berarti mengaku judul ini
+                 populer tanpa seorang pun pernah menghitungnya (§2.2). */
+              return isiTabLengkap(dramas, t.key)
+                .slice(0, TAB_GRID_ITEMS)
+                .map(bungkusDrama);
             };
             const gambarSeksi = (t: TabKatalog) => (
               <SeksiKatalog
@@ -486,7 +577,11 @@ export default function TabKatalogTampilan({
             return (
               <>
                 {urutan.map((t) =>
-                  t === SEKSI_FILM ? gambarFilm() : gambarSeksi(t),
+                  t === SEKSI_KUALITAS
+                    ? gambarKualitas()
+                    : t === SEKSI_FILM
+                      ? gambarFilm()
+                      : gambarSeksi(t),
                 )}
               </>
             );

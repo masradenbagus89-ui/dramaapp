@@ -16,7 +16,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import TabKatalogTampilan from "../app/components/beranda/TabKatalogTampilan";
 import { KUNCI_BARIS_VIDEO, JUDUL_BARIS_VIDEO } from "../lib/beranda-video";
-import { KUNCI_SEKSI_DRAMA, TAB_BAWAAN } from "../lib/tab-katalog";
+import { TAB_BAWAAN, type TabKey } from "../lib/tab-katalog";
+
+/**
+ * Seksi beranda yang isinya DRAMA KATALOG — dipakai tes di bawah sebagai
+ * patokan "yang bukan film".
+ *
+ * Sejak owner mencabut "Drama Asia" (2026-11-29) tinggal satu: "Terpopuler".
+ * Ditulis sebagai konstanta bernama supaya kalau susunan seksi berubah lagi,
+ * yang perlu dibetulkan cuma satu baris ini — bukan diburu di tiga tes.
+ */
+const SEKSI_DRAMA_BERANDA: TabKey = "terpopuler";
 import type { Drama } from "../lib/types";
 import type { PlaylyVideoPublik } from "../lib/playly-publik";
 
@@ -77,25 +87,26 @@ describe('seksi "Film Terbaru" di halaman depan', () => {
   it("berisi FILM saja — tak ada drama yang menyelinap ke dalamnya", () => {
     const html = render([film(1)]);
     const mulai = html.indexOf(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
-    // ⚠️ PATOKAN DRAMANYA `KUNCI_SEKSI_DRAMA`, bukan lagi `seksi-terbaru`
-    // (2026-11-24). Seksi `terbaru` kini bernama "Nonton Bareng" dan BERISI
-    // FILM atas permintaan owner, jadi memakainya sebagai patokan drama
-    // membuat tes ini menguji kebalikan dari maksudnya.
-    const drama = html.indexOf(`id="seksi-${KUNCI_SEKSI_DRAMA}"`);
+    // ⚠️ PATOKAN DRAMANYA `SEKSI_DRAMA_BERANDA` ("terpopuler"), bukan lagi
+    // "Drama Asia" (2026-11-29). Owner mencabut seksi itu dari beranda saat
+    // mendaftar ulang empat seksinya, jadi "Terpopuler" kini SATU-SATUNYA
+    // seksi beranda yang isinya drama katalog.
+    const drama = html.indexOf(`id="seksi-${SEKSI_DRAMA_BERANDA}"`);
     // ⚠️ BATAS AKHIRNYA dicari sebagai "seksi BERIKUTNYA apa pun", bukan
-    // dipaku ke `seksi-unggulan` (2026-11-24). Seksi itu memang tidak lagi
-    // digambar di beranda sejak owner menentukan lima seksi saja, dan
-    // patokan yang dipaku ke satu nama akan patah lagi tiap kali urutannya
+    // dipaku ke satu nama: susunan seksi beranda sudah berubah empat kali
+    // dalam enam hari, dan patokan bernama akan patah tiap kali urutannya
     // disusun ulang — merah karena alasan yang salah.
     const berikut = html.indexOf('id="seksi-', mulai + 1);
 
-    // Film Terbaru di ATAS Drama Asia — urutan owner 2026-11-24 (1. Nonton
-    // Bareng 2. Rekomendasi 3. Film Terbaru 4. Drama Asia 5. Terpopuler).
-    // Dua seksi pertama tidak ikut tergambar di sini karena `filmSeksi`
-    // sengaja tidak dioper: keduanya memang menghilang saat kolam film kosong.
+    // Update Terbaru di ATAS Terpopuler — urutan owner 2026-11-29 (1. Kualitas
+    // Terbaik 2. Update Terbaru 3. Terpopuler 4. Rekomendasi). Seksi 1 & 4
+    // tidak ikut tergambar di sini karena `filmSeksi` sengaja tidak dioper:
+    // keduanya memang menghilang saat kolam film kosong.
     expect(drama).toBeGreaterThanOrEqual(0);
     expect(mulai).toBeLessThan(drama);
-    expect(berikut, "tak ada seksi apa pun sesudah Film Terbaru").toBeGreaterThan(mulai);
+    expect(berikut, "tak ada seksi apa pun sesudah Update Terbaru").toBeGreaterThan(
+      mulai,
+    );
     const isiSeksiFilm = html.slice(mulai, berikut);
     expect(isiSeksiFilm).toContain("Film Layar Lebar 1");
     expect(isiSeksiFilm).not.toContain("Drama Serial");
@@ -108,20 +119,23 @@ describe('seksi "Film Terbaru" di halaman depan', () => {
 
     expect(html).not.toContain(`id="seksi-${KUNCI_BARIS_VIDEO}"`);
     expect(html).not.toContain('href="/film"');
-    expect(html).toContain(`id="seksi-${KUNCI_SEKSI_DRAMA}"`);
+    expect(html).toContain(`id="seksi-${SEKSI_DRAMA_BERANDA}"`);
     expect(html).toContain("Drama Serial 0");
   });
 
   it("seksi drama TIDAK ikut kemasukan film", () => {
     const html = render([film(1)]);
-    const mulaiDrama = html.indexOf(`id="seksi-${KUNCI_SEKSI_DRAMA}"`);
+    const mulaiDrama = html.indexOf(`id="seksi-${SEKSI_DRAMA_BERANDA}"`);
     const berikut = html.indexOf('id="seksi-', mulaiDrama + 1);
-    const isiSeksiDrama = html.slice(mulaiDrama, berikut);
+    // "Terpopuler" seksi TERAKHIR yang tergambar saat kolam film kosong
+    // (Rekomendasi berisi film, jadi ia menghilang) → batas akhirnya = akhir
+    // HTML, bukan seksi berikutnya.
+    const isiSeksiDrama = html.slice(
+      mulaiDrama,
+      berikut < 0 ? undefined : berikut,
+    );
 
     expect(mulaiDrama).toBeGreaterThanOrEqual(0);
-    expect(berikut, "Drama Asia harus punya seksi sesudahnya (Terpopuler)").toBeGreaterThan(
-      mulaiDrama,
-    );
     expect(isiSeksiDrama).toContain("Drama Serial 0");
     expect(isiSeksiDrama).not.toContain("Film Layar Lebar");
   });

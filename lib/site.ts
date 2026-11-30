@@ -22,8 +22,28 @@
  * cadangan. Saat domain berganti lagi, ubah SEMUANYA sekaligus — daftar
  * lengkapnya ada di docs/migrasi-railway-tahap6-pindah-domain.md
  * ("Daftar nilai cadangan").
+ *
+ * Diubah 2026-11-30 ke `https://layarindo.online` — keputusan owner, menyusul
+ * permintaan atasannya memakai `layarindo.com` untuk layanan SHORTLINK.
+ *
+ * 🚨 KENAPA INI TIDAK BOLEH TERTINGGAL DI `.com`: begitu `.com` diserahkan ke
+ * shortlink, nilai cadangan berhenti menunjuk "alamat lama kita sendiri" dan
+ * mulai menunjuk SITUS MILIK ORANG LAIN. Kalau saat itu `NEXT_PUBLIC_SITE_URL`
+ * hilang atau salah ketik, canonical + sitemap + robots.txt + preview share
+ * menyerahkan seluruh situs ini ke shortlink — tanpa satu pun gejala di layar.
+ *
+ * ⚠️ URUTAN YANG TIDAK BOLEH DIBALIK: `NEXT_PUBLIC_SITE_URL` di panel hosting
+ * HARUS sudah berisi `https://layarindo.online` SEBELUM commit ini tayang.
+ * Alasannya bukan nilai cadangan ini, melainkan `lib/pengalihan-domain.ts`:
+ * selama env masih `.com`, `layarindo.online` dianggap alamat non-resmi dan
+ * dialihkan 308 ke `.com` — artinya situs yang per 2026-11-30 sudah tampil di
+ * `.online` justru berhenti tampil. Diukur hari itu: `.online` membalas 200
+ * dengan `x-railway-edge: sin1`, bukan lagi 410 dari server parkir.
+ *
+ * Langkah lengkap + verifikasinya:
+ * docs/lintasai/rencana/2026-11-30-pindah-domain-ke-layarindo-online.md
  */
-const DEFAULT_SITE_URL = "https://layarindo.com";
+const DEFAULT_SITE_URL = "https://layarindo.online";
 
 /**
  * Pagar untuk nilai NEXT_PUBLIC_SITE_URL. Mengembalikan pesan masalah, atau null

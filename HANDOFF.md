@@ -134,6 +134,134 @@
 
 ---
 
+## 2026-11-30 — 🎬 Paragraf "Tentang Layarindo" di kaki situs: dari drama ke FILM
+
+Owner (dengan tangkapan layar kaki situs): *"tentang layarindo masih menampilkan drama, kamu ganti
+dengan Nonton Film Online Subtitle Indonesia dan kamu tambahkan lagi dengan kata kata yang pas
+karena sekarang layarindo cenderung ke film"*.
+
+**Yang diubah — satu berkas:** app/components/beranda/FooterSitus.tsx. Kalimat lama
+(*"katalog nonton drama China dan film sub Indo…"*) diganti, dan sekalian **ditarik keluar dari
+markup jadi konstanta `TENTANG_SITUS`** — mengikuti pola yang sudah dipakai berkas yang sama
+(`TAHUN_RILIS`, `TAUTAN_JELAJAHI`), supaya ada tempat mencatat KENAPA kalimatnya berbunyi begitu.
+
+Bunyi barunya: *"Layarindo adalah tempat Nonton Film Online Subtitle Indonesia — gratis, langsung
+diputar di HP maupun komputer, tanpa aplikasi tambahan. Koleksinya mulai dari film layar lebar,
+film pendek, sampai serial dan drama yang masih berjalan: aksi, romantis, horor, komedi, dan genre
+lainnya. Semua dilengkapi pencarian dan penyaring genre di satu tempat."*
+
+**Dua keputusan yang sengaja diambil, jangan dibalik tanpa alasan:**
+- Frasa **"Nonton Film Online Subtitle Indonesia" ditulis UTUH apa adanya**, bukan diperhalus jadi
+  kalimat yang lebih enak dibaca. Itu rangkaian kata yang diketik orang di mesin pencari —
+  memparafrasekannya membuang gunanya.
+- **Drama & serial TETAP disebut**, tidak dihapus. Katalognya memang masih memuat keduanya, dan
+  kolom "Series Update" tepat di sebelah paragraf itu mengantar ke sana. Kalimat yang menjanjikan
+  "cuma film" akan berbohong pada pengunjung yang mendarat di tab Series.
+
+**Yang TIDAK tersenggol:** kaki situs halaman **/film** punya teksnya sendiri lewat prop `tentang`
+(app/components/film/KakiFilm.tsx) — paragraf ini hanya dipakai halaman yang tidak mengirim
+keterangan sendiri, yaitu landing `/` dan katalog.
+
+**Bukti (bukan "harusnya jalan"):** tes `npx vitest run tests/footer-situs.test.ts
+tests/genre-label.test.ts tests/komentar-lengkap.test.ts` → **37 lolos**; `npx tsc --noEmit` →
+**exit 0** (dijalankan tanpa pipa, jadi angkanya memang milik tsc). Ditambah **penjaga permanen
+baru** di tests/footer-situs.test.ts: *"kolom Tentang menjual film, bukan lagi dibuka sebagai
+katalog drama"* — memastikan frasa kunci ADA dan kalimat lama TIDAK kembali. Penjaga itu
+**diuji-balik**: frasanya dirusak sementara → tes **MERAH**, lalu dikembalikan dan dicocokkan
+**md5 byte-per-byte** (`f147c128…`) untuk membuktikan nol sisa kerusakan.
+
+🪤 **Jebakan kecil yang terbukti hari ini:** `sed -i` di mesin ini menulis ulang berkas dengan akhir
+baris **LF**, padahal salinan kerja repo ini banyak yang **CRLF** — md5 langsung berubah walau isi
+teksnya sama persis. Diff git tetap bersih (git menyimpan LF), tapi kalau sedang memverifikasi
+dengan checksum, perbedaan itu akan terlihat seperti kerusakan yang sebenarnya tidak ada.
+
+**BELUM dirilis** — menunggu izin owner (`git push` ke `origin main` = tombol rilis). Gerbang
+pra-rilis `npm run gerbang` belum dijalankan.
+
+**Sisa teks SEO** yang dulu tercatat di sini sebagai "belum dikerjakan" **SUDAH dikerjakan** pada
+hari yang sama — owner menjawab *"kerjakan"*. Lihat seksi berikutnya.
+
+---
+
+## 2026-11-30 (lanjutan) — 🔍 Identitas situs di Google digeser dari "drama China" ke FILM
+
+Owner: *"kerjakan"* (menjawab tawaran di akhir putaran sebelumnya). Lanjutan langsung dari kaki
+situs: paragraf footer saja tidak menggeser apa yang Google **tampilkan** tentang situs ini.
+
+⚠️ **Sapuan menemukan LEBIH BANYAK dari enam tempat yang sempat saya sebut ke owner** — termasuk
+dua yang justru paling berpengaruh dan sebelumnya terlewat: **judul situs di hasil Google**
+(app/layout.tsx `title.default`) dan **`<h1>` tersembunyi** di halaman depan (app/page.tsx). Pelajarannya:
+daftar yang disusun dari ingatan satu putaran sebelumnya itu tebakan — `grep` dulu sebelum
+menjanjikan jumlah berkas ke owner.
+
+**Tujuh berkas diubah** (semua teks yang sampai ke publik):
+| Berkas | Dari | Jadi |
+|---|---|---|
+| app/layout.tsx | judul+deskripsi "Nonton Drama China Sub Indo Gratis" | "Nonton Film Online Subtitle Indonesia Gratis" |
+| app/page.tsx | `<h1>` "Nonton Drama China Sub Indo Gratis" | frasa film |
+| app/beranda/page.tsx | "Beranda — Nonton Drama China Terbaru" | "Beranda — Film & Serial Terbaru Sub Indo" |
+| app/discover/page.tsx | "Jelajahi Drama China" | "Jelajahi Film & Serial" |
+| app/opengraph-image.tsx | alt + teks gambar "Drama China Sub Indo" | "Film Online Subtitle Indonesia" |
+| app/components/AdBanner.tsx | "Nonton ratusan drama China" | "Nonton ratusan film & serial" |
+| app/shorts/page.tsx | "Cuplikan Drama China Pendek" | "Cuplikan Video Pendek" (NETRAL) |
+
+**Empat keputusan yang sengaja diambil — jangan dibalik tanpa membaca alasannya:**
+
+1. **`/shorts` TIDAK ikut diklaim film.** Isinya `homeCatalogRows` dari katalog Supabase —
+   cuplikan pendek, sebagian besar bukan film layar lebar. Kata "Drama China" dilepas (supaya
+   situs tak dipaku ke pencarian itu) **tanpa** diganti klaim baru yang belum tentu benar.
+   Pengunjung Google yang mendarat di halaman berisi hal lain = kerugian, bukan kemenangan SEO.
+2. **Serial & drama tetap disebut** di deskripsi situs dan kaki situs. Katalognya memang masih
+   memuat keduanya. Deskripsi yang menjanjikan "cuma film" membuat pengunjung merasa tertipu
+   begitu membuka tab Series.
+3. **Judul & deskripsi situs dijadikan konstanta** `JUDUL_SITUS` + `DESKRIPSI_SITUS` di
+   app/layout.tsx. Sebelumnya kalimat yang sama ditulis ULANG di `title` dan di `openGraph` — dua
+   salinan satu kalimat pasti melenceng begitu salah satunya disunting, dan melencengnya nol
+   gejala: Google dan WhatsApp sekadar membaca dua pesan berbeda tentang situs yang sama.
+4. **Label menu "Dracin"** (lib/nav-katalog.ts:197) **TIDAK diubah** — itu penyaring negara yang
+   benar-benar berfungsi, bukan kalimat pemasaran. Mengubahnya akan merusak fitur.
+
+**Bukti:** `npm run build` → **exit 0**; `npx tsc --noEmit` → **exit 0** (dijalankan SESUDAH build,
+urutan wajib); `npm test` → **3039 tes / 215 berkas, exit 0**. Ketiganya tanpa pipa, jadi angka
+exit-nya memang milik perintahnya sendiri. ⚠️ `.next` **tidak** dihapus lebih dulu (beda dari
+`npm run gerbang`): mesin ini dipakai banyak penyewa dan command-line proses node tak terbaca, jadi
+tak bisa dipastikan ada/tidaknya `next dev` yang sedang memakai folder itu.
+
+**Penjaga permanen baru:** tests/seo-identitas-film.test.ts (12 tes) — memeriksa ketujuh berkas
+publik tak lagi memuat "drama China" (komentar kode **dikecualikan**, supaya catatan sejarah justru
+boleh ada), frasa kunci hadir, konstanta tidak kembali jadi dua salinan, dan **dua pagar arah
+sebaliknya**: kata "serial" tidak boleh hilang dari kaki situs, dan `/shorts` tidak boleh ikut
+mengklaim film. **Diuji-balik**: judul `/discover` dikembalikan sementara ke "Drama China" → tes
+**MERAH** di baris yang tepat, lalu dipulihkan.
+
+🪤 **Peringatan untuk sesi berikutnya — jangan salah menyimpulkan "gagal".** Mengubah teks ini
+**tidak** langsung mengubah hasil pencarian Google; perayapan ulang butuh hari sampai minggu.
+Yang bisa dibuktikan segera cuma HTML-nya (`curl -s <situs> | grep -i "<title>"`). Kalau owner
+melapor *"di Google masih drama"* beberapa hari lagi, **jangan** bongkar kodenya — periksa dulu
+HTML-nya; kalau HTML sudah benar, yang kurang itu waktu, bukan perbaikan.
+
+✅ **SUDAH DIRILIS & TERVERIFIKASI TAYANG — `ace893d`.** Owner: *"jalankan gerbang pra-rilis lalu
+kirim ke produksi"*. Urutan ditaati: gerbang **LOLOS 5/5** → `git push dramaku main` (cermin) →
+`git push origin main` (tombol rilis). Kaki situs + teks SEO tayang bersamaan dalam satu commit,
+`7099a8b..ace893d`, 10 berkas.
+
+🎯 **Diverifikasi di situs SUNGGUHAN sesudah tayang, bukan cuma "push sukses"** (muncul ~45 detik
+sesudah push):
+- Judul `/` → `Layarindo — Nonton Film Online Subtitle Indonesia Gratis`
+- Judul `/beranda` → `Beranda — Film & Serial Terbaru Sub Indo` · `/discover` → `Jelajahi Film &
+  Serial` · `/shorts` → `Shorts — Cuplikan Video Pendek`
+- `<h1>` halaman depan + paragraf kaki situs sudah berbunyi film
+- `og:title` & `og:description` (teks preview share WhatsApp/FB) ikut berganti
+- **Nol** kemunculan "drama china" tersisa di HTML halaman depan
+- Delapan alamat → semua **200**: `/` `/film` `/discover` `/beranda` `/shorts` `/api/dramas`
+  `/my-list` `/login`. Diperiksa juga SELAMA deploy berlangsung — nol halaman jatuh.
+
+**Rollback 1 baris** kalau kelak perlu: `git revert ace893d && git push origin main`. Aman penuh —
+murni perubahan teks, nol migrasi SQL dan nol env baru, jadi owner tak perlu menyentuh panel
+hosting.
+
+---
+
 ## 2026-11-29 (malam, ke-2) — 🔗 Branch rekan `fix/tombol-unduh-tab-diblokir` ditarik & diperiksa
 
 Owner: *"tarik branch yusup kerjakan — Branch: fix/tombol-unduh-tab-diblokir, Commit: 05e14ec"*.

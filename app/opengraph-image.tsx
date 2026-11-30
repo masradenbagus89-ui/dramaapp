@@ -8,7 +8,7 @@ import { SITE_NAME } from "@/lib/site";
  */
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = `${SITE_NAME} — nonton drama China sub Indo gratis`;
+export const alt = `${SITE_NAME} — nonton film online subtitle Indonesia gratis`;
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -29,11 +29,16 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", fontSize: 104, fontWeight: 700, letterSpacing: -2 }}>
           {SITE_NAME}
         </div>
+        {/* Teks di GAMBAR preview share (owner 2026-11-30: situs condong ke
+            film). Sengaja lebih pendek daripada judul di metadata: ini digambar
+            pada kanvas 1200px, jadi kalimat panjang mengecil dan tak terbaca
+            di thumbnail WhatsApp. Kata "episode" diganti "judul" — ukuran yang
+            benar untuk film, yang tidak berepisode. */}
         <div style={{ display: "flex", marginTop: 18, fontSize: 40, color: "#e5b8ff" }}>
-          Drama China Sub Indo — Gratis
+          Film Online Subtitle Indonesia
         </div>
         <div style={{ display: "flex", marginTop: 34, fontSize: 27, color: "#9ca3af" }}>
-          Ratusan episode · nonton di HP & web
+          Ratusan judul · gratis · nonton di HP & web
         </div>
       </div>
     ),

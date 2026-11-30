@@ -18,10 +18,14 @@ import { SITE_NAME } from "@/lib/site";
 // yang membangun ulang halaman untuk tiap pengunjung).
 export const revalidate = 60;
 
+// Kalimatnya SENGAJA berbeda dari halaman lain (owner 2026-11-30, pergeseran
+// dari "drama China" ke FILM). Tiap halaman butuh deskripsi sendiri: kalau
+// semuanya memakai kalimat yang sama persis, Google menganggapnya halaman
+// kembar dan hanya menampilkan salah satu.
 export const metadata: Metadata = {
-  title: "Beranda — Nonton Drama China Terbaru",
+  title: "Beranda — Film & Serial Terbaru Sub Indo",
   description:
-    `Katalog lengkap drama China ${SITE_NAME}: cari judul, saring per genre, dan telusuri halaman demi halaman. Lanjutkan tontonan terakhir kamu — semuanya gratis.`,
+    `Katalog lengkap ${SITE_NAME}: film layar lebar, film pendek, dan serial subtitle Indonesia. Cari judul, saring per genre, lalu lanjutkan tontonan terakhir kamu — semuanya gratis.`,
   alternates: { canonical: "/beranda" },
 };
 

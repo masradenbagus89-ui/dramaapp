@@ -25,6 +25,17 @@ describe("kaki situs halaman depan", () => {
     expect(html).toContain("Disclaimer");
   });
 
+  // Frasa yang diminta owner 2026-11-30, saat isi situs sudah condong ke FILM.
+  // Dijaga karena ia hilang TANPA GEJALA: siapa pun yang memperhalus kalimatnya
+  // nanti akan menghasilkan paragraf yang tetap enak dibaca, tapi rangkaian kata
+  // yang diketik orang di mesin pencari sudah tidak ada lagi di halaman.
+  it("kolom Tentang menjual film, bukan lagi dibuka sebagai katalog drama", () => {
+    const html = render(["Action"]);
+
+    expect(html).toContain("Nonton Film Online Subtitle Indonesia");
+    expect(html).not.toContain("katalog nonton drama China");
+  });
+
   it("kolom Jelajahi menunjuk halaman yang memang ada", () => {
     const html = render(["Action"]);
 

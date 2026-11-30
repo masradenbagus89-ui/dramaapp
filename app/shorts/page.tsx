@@ -16,10 +16,17 @@ import { SITE_NAME } from "@/lib/site";
 // yang membangun ulang halaman untuk tiap pengunjung).
 export const revalidate = 60;
 
+// Halaman ini SENGAJA tidak ikut diklaim sebagai "film" saat teks situs
+// digeser ke film (owner 2026-11-30). Isinya diambil dari `homeCatalogRows`
+// (katalog Supabase) — cuplikan pendek, dan sebagian besar memang bukan film
+// layar lebar. Judul yang menjanjikan film di sini akan membuat pengunjung
+// dari Google mendarat di halaman yang isinya lain. Jadi kata "Drama China"
+// dilepas (supaya situs tak lagi dipaku ke pencarian itu) tanpa diganti klaim
+// baru yang belum tentu benar.
 export const metadata: Metadata = {
-  title: "Shorts — Cuplikan Drama China Pendek",
+  title: "Shorts — Cuplikan Video Pendek",
   description:
-    `Kumpulan cuplikan drama China pendek di ${SITE_NAME}. Tonton sekilas sebelum lanjut ke episode penuh — gratis dan tanpa perlu daftar.`,
+    `Kumpulan cuplikan video pendek di ${SITE_NAME}. Tonton sekilas sebelum lanjut ke episode penuh — gratis dan tanpa perlu daftar.`,
   alternates: { canonical: "/shorts" },
 };
 
@@ -46,7 +53,7 @@ export default async function ShortsPage() {
           Shorts Trending
         </h1>
         <p className={`mt-1 text-sm ${TEKS_SEKUNDER}`}>
-          Cuplikan singkat drama paling populer minggu ini. Klik poster untuk
+          Cuplikan singkat tontonan paling populer minggu ini. Klik poster untuk
           langsung memutar cuplikannya.
         </p>
       </div>

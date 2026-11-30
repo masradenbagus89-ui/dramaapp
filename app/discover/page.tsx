@@ -12,9 +12,9 @@ import { SITE_NAME } from "@/lib/site";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Jelajahi Drama China — Genre, Tahun & Rating",
+  title: "Jelajahi Film & Serial — Genre, Tahun & Rating",
   description:
-    `Jelajahi katalog drama China ${SITE_NAME}. Saring berdasarkan genre, tahun rilis, dan rating IMDb, lalu urutkan sesuai yang kamu cari — gratis.`,
+    `Jelajahi katalog film dan serial subtitle Indonesia di ${SITE_NAME}. Saring berdasarkan genre, tahun rilis, dan rating IMDb, lalu urutkan sesuai yang kamu cari — gratis.`,
   alternates: { canonical: "/discover" },
 };
 

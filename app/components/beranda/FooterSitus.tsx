@@ -61,6 +61,29 @@ const TAUTAN_JELAJAHI: { label: string; href: string }[] = [
 const KELAS_TAUTAN =
   "flex min-h-11 items-center text-zinc-400 transition-colors hover:text-emas-400 md:min-h-0 md:py-1";
 
+/**
+ * Paragraf kolom "Tentang" untuk halaman yang TIDAK mengirim keterangannya
+ * sendiri (landing `/` dan katalog). Ditarik keluar dari markup supaya
+ * kalimatnya bisa disunting tanpa menyentuh tata letak — dan supaya ada tempat
+ * mencatat kenapa ia berbunyi begini.
+ *
+ * Ditulis ulang 2026-11-30 atas permintaan owner. Kalimat lama membuka dengan
+ * "katalog nonton drama China", padahal isi situs sekarang condong ke FILM —
+ * jadi paragraf penutup halaman menjanjikan sesuatu yang bukan lagi daya tarik
+ * utamanya.
+ *
+ * Frasa "Nonton Film Online Subtitle Indonesia" sengaja ditulis UTUH dan apa
+ * adanya: itu rangkaian kata yang diketik orang di mesin pencari, jadi
+ * memperhalusnya jadi kalimat yang lebih enak dibaca ("tontonan film
+ * berbahasa Indonesia") justru membuang gunanya.
+ *
+ * Drama & serial TETAP disebut, bukan dihapus. Katalognya memang masih memuat
+ * keduanya — kolom "Series Update" tepat di sebelah paragraf ini mengantar ke
+ * sana. Kalimat yang menjanjikan "cuma film" akan berbohong pada pengunjung
+ * yang mendarat di tab Series.
+ */
+const TENTANG_SITUS = `${SITE_NAME} adalah tempat Nonton Film Online Subtitle Indonesia — gratis, langsung diputar di HP maupun komputer, tanpa aplikasi tambahan. Koleksinya mulai dari film layar lebar, film pendek, sampai serial dan drama yang masih berjalan: aksi, romantis, horor, komedi, dan genre lainnya. Semua dilengkapi pencarian dan penyaring genre di satu tempat.`;
+
 export default function FooterSitus({
   genres,
   tentang,
@@ -91,9 +114,7 @@ export default function FooterSitus({
               {tentang ? tentang.judul : `Tentang ${SITE_NAME}`}
             </JudulKolom>
             <p className="mt-3 leading-relaxed text-zinc-400">
-              {tentang
-                ? tentang.teks
-                : `${SITE_NAME} adalah katalog nonton drama China dan film sub Indo yang bisa langsung diputar, gratis, di HP maupun komputer. Koleksi drama pendek, serial yang masih berjalan, sampai film layar lebar — dengan pencarian dan penyaring genre di satu tempat.`}
+              {tentang ? tentang.teks : TENTANG_SITUS}
             </p>
           </section>
 

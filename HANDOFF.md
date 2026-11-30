@@ -134,7 +134,7 @@
 
 ---
 
-## 2026-11-30 (ke-3) — 👥 Tombol "Nonton Bareng" naik ke bawah pemutar (BELUM dirilis)
+## 2026-11-30 (ke-3) — 👥 Tombol "Nonton Bareng" naik ke bawah pemutar ✅ TAYANG `67489ad`
 
 Owner (dengan tangkapan layar beranda): *"begitu klik nonton bareng seharusnya langsung ke list
 film lalu pilih film dan langsung ada tulisan nonton bareng tidak perlu klik/scroll lagi"*.
@@ -179,7 +179,27 @@ jadi lokal nol film dan `/tonton/<id>` tak bisa dibuka. Yang sudah dibuktikan: s
 build, tipe, dan seluruh suite. **Tampilan akhirnya baru bisa dilihat sesudah tayang** — itu akan
 dipotret ulang di layar desktop DAN HP sesudah rilis.
 
-**BELUM dirilis** — menunggu izin owner (`git push origin main` = tombol rilis).
+✅ **DIRILIS `67489ad` & TERVERIFIKASI DENGAN MATA** (owner: *"boleh"*). Gerbang **LOLOS 5/5** →
+cermin → produksi. Tayang ~45 detik sesudah push.
+
+🎯 **Dipotret ulang di situs sungguhan sesudah tayang, dua ukuran layar:**
+- **Desktop 1570x730** — tombol merah "Nonton Bareng" tergambar tepat di bawah pemutar, **di
+  dalam layar**, tanpa scroll sama sekali (sebelumnya ±924px, di luar layar).
+- **HP 393x852** — tombol tergambar **sebelum** "FILM TERKAIT", bukan sesudah seluruh daftar itu.
+- Empat alamat + halaman film tetap **200** selama deploy berlangsung.
+
+⚠️ **BATAS JUJUR — yang terbukti itu TAMPILAN, bukan pembuatan Room.** Yang diukur: tombolnya ada,
+terlihat tanpa menggulir, dan terbaca di atas bingkai hitam. Membuat Room sungguhan TIDAK diuji —
+itu menulis data nyata ke server nobar. Logikanya memang tidak disentuh (yang berubah cuma posisi
+JSX + `className`), tapi "tidak disentuh" bukan "sudah dibuktikan". Kalau owner ingin yakin:
+klik tombolnya di situs, isi nama, lalu lihat apakah pindah ke halaman Room.
+
+🪤 **Prosedur gerbang yang nyaris terlewat — catat supaya tidak terulang.** Gerbang pertama
+dijalankan SEBELUM `git commit`, jadi langkah 5 (periksa berkas rahasia di antrean push) cuma
+melihat **"0 berkas"** — hijau tanpa memeriksa apa pun. Gerbang diulang SESUDAH commit dan baru
+berbunyi **"4 berkas di antrean push, nol di antaranya berkas rahasia"**. **Urutan benar:
+commit DULU, baru `npm run gerbang`** — kalau tidak, pemeriksa rahasianya kosong melompong dan
+rasa amannya palsu.
 
 ---
 

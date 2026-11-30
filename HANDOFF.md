@@ -243,8 +243,27 @@ itu terbukti akurat, bukan tebakan.
 
 ## 2026-11-30 (ke-5) — 🌐 Persiapan pindah domain ke `layarindo.online` (`.com` → shortlink)
 
-> **Status: PERSIAPAN KODE SELESAI, perpindahan BELUM diputuskan owner.**
-> Yang dipasang hanya bagian yang aman tayang lebih dulu — nol perubahan perilaku hari ini.
+> ✅ **STATUS: SUDAH TAYANG — `c152534` dirilis 2026-11-30, diverifikasi di situs sungguhan.**
+> `layarindo.online` kini **alamat resmi** situs film; `layarindo.com` mengalihkan 308 ke sana.
+>
+> **Urutan yang dipakai, dan kenapa DIBALIK dari rencana semula:** owner mengubah
+> `NEXT_PUBLIC_SITE_URL` di Railway **LEBIH DULU**, baru commit ini dirilis. Kalau terbalik,
+> ada jendela waktu saat `layarindo.online` justru **berhenti menampilkan situs** dan melompat
+> ke `.com` — sebab selama env masih `.com`, `.online` dianggap alamat non-resmi. Jendela itu
+> tertutup penuh: nol detik mundur.
+>
+> 🎯 **Bukti TAYANG (diukur di produksi sesudah push, bukan 'deploy sukses'):**
+> `layarindo.com` **308** → `.online` (sebelumnya 200) · `www.layarindo.com` **308** ·
+> `www.layarindo.online` **308** → apex (sebelumnya 200) · alamat Railway lama **308** ·
+> `layarindo.online` **200**. Sepuluh halaman penonton **200** (`/` `/beranda` `/film`
+> `/discover` `/shorts` `/katalog` `/login` `/my-list` `/sitemap.xml` `/robots.txt`),
+> `/api/health` + `/api/dramas` **200**. `canonical` & `og:url` → `https://layarindo.online`.
+> **Sitemap: 674 tautan `.online`, NOL `.com`.** Video drama tetap jalan (**206**, `video/mp4`).
+>
+> 🔒 **Pengecualian `/api/*` TERBUKTI bekerja di produksi:** `layarindo.com/api/dramas` dan
+> `/api/health` membalas **200 tanpa redirect**. Ini bukan detail sepele — webhook Playly,
+> robot keep-db-awake, dan agent PC backup memanggil alamat lama langsung dan belum tentu
+> mengikuti pengalihan. Kalau suatu hari pengecualian ini hilang, ketiganya mati SENYAP.
 
 **Pemicu:** atasan owner lewat chat — *"untuk domain layarindo.online tolong di aktifkan tampilan
 jadi web movie donk, karna yang layarindo.com itu mau di jadikan shorlink"*.
@@ -339,8 +358,21 @@ Langkah 1–7 lengkap + urutan yang tak boleh dibalik:
 
 ## 2026-11-30 (ke-4) — ☁️ Video drama bisa lepas dari PC owner: Cloudflare R2 + PC jadi cadangan
 
-> **Status: KODE SELESAI & GERBANG LOLOS 5/5, BELUM di-commit, BELUM di-push.**
-> Pekerjaan ini **belum berguna sampai owner menjalankan bagiannya** — lihat "Giliran owner" di bawah.
+> ⏸️ **STATUS: DITAHAN OWNER 2026-11-30** (*"push dan rilis 1. Pindah domain, yang nomor 2
+> tidak usah"*). Kode R2 **TIDAK ikut** rilis `c152534` — ia masih ada sebagai perubahan
+> belum-ter-commit di komputer owner, **BUKAN di repo**. Sesi berikutnya: jangan heran kalau
+> `lib/r2.ts` & `lib/video-sumber.ts` tidak ditemukan lewat `git log`; cek `git status` dulu.
+>
+> 📄 **Yang IKUT ke repo di `c152534` hanya DOKUMENnya** (`docs/panduan-r2-owner.md` +
+> rencananya), supaya rujukan dari catatan ini tidak putus. Kode, tes, skrip unggah, dan
+> `@aws-sdk` di `package.json` semuanya tertinggal di luar repo.
+>
+> ⭐ **Cara merilisnya nanti:** `git stash` sudah di-pop, jadi berkasnya ada di working tree.
+> Jalankan `npm run gerbang` ULANG sebelum commit — gerbang 5/5 yang tercatat di bawah diukur
+> saat kode domain masih bercampur, jadi bukan bukti untuk commit R2 yang berdiri sendiri.
+>
+> Pekerjaan ini tetap **belum berguna sampai owner menjalankan bagiannya** — lihat
+> "Giliran owner" di bawah.
 
 **Pemicu (owner):** *"tolong kamu sambungkan drama china biar tetap online seperti nomor 2
 walaupun PC saya mati"*. "Nomor 2" = film Playly, yang memang tetap jalan saat PC mati.

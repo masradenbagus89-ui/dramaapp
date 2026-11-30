@@ -221,6 +221,38 @@ export default async function TontonPage(props: PageProps<"/tonton/[id]">) {
                 title={video.title}
                 poster={video.thumbnail}
               />
+
+              {/* NONTON BARENG — DI SINI, menempel di bawah pemutar.
+                  Dipindahkan 2026-11-30 (owner: *"pilih film dan langsung ada
+                  tulisan nonton bareng tidak perlu klik/scroll lagi"*).
+
+                  Sebelumnya tombol ini tinggal di kotak putih jauh di bawah,
+                  pada baris ketiga (sesudah Download/Bagikan/Simpan, lalu
+                  Report/Live Chat). TERUKUR tak terjangkau mata:
+                    • layar 1570x730 → tombol jatuh di ±924px, padahal layar
+                      berhenti di 730px. Bahkan tombol DOWNLOAD pun di bawah
+                      lipatan;
+                    • HP 393px → JAUH lebih parah: di layar sempit panel "Film
+                      Terkait" turun ke bawah pemutar, jadi seluruh kotak info
+                      terdorong ke bawah SELURUH daftar film terkait.
+
+                  Kenapa posisi ini, bukan sekadar "dinaikkan satu baris":
+                  hanya di dalam kolom pemutar inilah tombol terlihat tanpa
+                  scroll di KEDUA ukuran layar. Dinaikkan ke baris "Kembali ke
+                  beranda" pun desktop lolos tapi HP tetap gagal, sebab yang
+                  mendorongnya di HP adalah panel Film Terkait, bukan urutan
+                  tombol.
+
+                  ⚠️ Ia kini hidup di atas bingkai HITAM (`bg-black` milik
+                  pembungkus), BUKAN kotak putih seperti dulu — karena itu
+                  TombolNobar memakai gaya latar-gelap. Kalau kelak komponen
+                  ini dipakai lagi di atas latar terang, gayanya harus
+                  dikembalikan bercabang; jangan sekadar menyalinnya. */}
+              {nobarAktif() && (
+                <div className="px-3 pb-3 pt-2 md:px-4 md:pb-4">
+                  <TombolNobar videoId={video.id} />
+                </div>
+              )}
             </div>
 
             {/* ⚠️ `lg:absolute lg:inset-0` — INILAH yang membuat daftarnya
@@ -304,14 +336,11 @@ export default async function TontonPage(props: PageProps<"/tonton/[id]">) {
           />
           {/* Report Video + Live Chat — selalu ada (bukan bergantung env). */}
           <BarisBantuanVideo videoId={video.id} judul={video.title} />
-          {/* NONTON BARENG (2026-11-23). Hanya muncul kalau server real-time-nya
-              sudah dipasang (env NOBAR_*) — tanpa itu tombol tak berguna, jadi
-              tak digambar sama sekali, bukan ditampilkan lalu gagal. */}
-          {nobarAktif() && (
-            <div className="mt-3">
-              <TombolNobar videoId={video.id} />
-            </div>
-          )}
+          {/* NONTON BARENG sudah TIDAK di sini lagi — pindah ke bawah pemutar
+              2026-11-30 supaya terlihat tanpa scroll. Alasan lengkap + angka
+              ukurannya ada di komentar pada blok pemutar di atas. Jangan
+              dipasang kembali di sini tanpa membaca itu: dua tombol bernama
+              sama di satu halaman membuat penonton ragu mana yang benar. */}
           {video.dramaHref && video.dramaTitle && (
             <p className="mt-3 text-xs text-zinc-500">
               <Link href={video.dramaHref} className="text-rose-700 underline">

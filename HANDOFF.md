@@ -134,6 +134,55 @@
 
 ---
 
+## 2026-11-30 (ke-3) — 👥 Tombol "Nonton Bareng" naik ke bawah pemutar (BELUM dirilis)
+
+Owner (dengan tangkapan layar beranda): *"begitu klik nonton bareng seharusnya langsung ke list
+film lalu pilih film dan langsung ada tulisan nonton bareng tidak perlu klik/scroll lagi"*.
+
+**Langkah pertama ternyata SUDAH benar** — tombol "NONTON BARENG" di beranda memang sudah menuju
+`/film` (diperiksa di HTML produksi: `href="/film"`). Yang rusak langkah SESUDAH memilih film.
+
+🔍 **Diukur, bukan ditebak** — halaman film produksi dipotret lewat Chrome headless:
+- **Layar 1570x730** (ukuran layar owner): tombol "Nonton Bareng" jatuh di **±924px**, sementara
+  layar berhenti di **730px**. Bahkan tombol **DOWNLOAD** pun masih di bawah lipatan — yang
+  terlihat cuma pemutar + judul film.
+- **HP 393px: jauh lebih parah.** Di layar sempit panel "Film Terkait" turun ke bawah pemutar,
+  jadi SELURUH kotak keterangan (judul, Download, Report, Nonton Bareng) terdorong ke bawah
+  seluruh daftar film terkait.
+
+**Perbaikan:** `TombolNobar` dipindah dari kotak keterangan bawah (baris ketiga, sesudah
+Download/Bagikan/Simpan lalu Report/Live Chat) ke **dalam kolom pemutar, menempel di bawah video**.
+⚠️ **Kenapa posisi itu, bukan sekadar "dinaikkan satu baris":** menaikkannya ke baris "Kembali ke
+beranda" membuat desktop lolos tapi **HP tetap gagal** — yang mendorongnya di HP adalah panel Film
+Terkait, bukan urutan tombol. Hanya di dalam kolom pemutar ia terlihat tanpa scroll di KEDUA
+ukuran.
+
+**Warna ikut diubah, dan itu wajib bukan selera:** tombol kini duduk di atas bingkai **hitam**,
+bukan kotak putih. Gaya lama (`text-rose-700`, panel `bg-zinc-50`) praktis tak terbaca di sana —
+tombol yang sengaja dipindah agar terlihat justru kembali tak terlihat, dengan cara berbeda.
+Sekarang solid `bg-rose-600` + teks putih, form isi-nama bergaya gelap, pesan galat `rose-300`.
+
+**Penjaga baru:** tests/nobar-posisi-tombol.test.ts (4 tes) — tombol digambar TEPAT SEKALI (bukan
+dua setelah dipindah), posisinya SESUDAH `<PlaylyPlayer>` tapi SEBELUM "Kembali ke beranda",
+gerbang `nobarAktif()` tidak ikut hilang, dan gaya latar-terang tidak kembali. **Diuji-balik:**
+tombol kedua disisipkan → tes **MERAH** di baris yang tepat, lalu dipulihkan.
+
+🪤 **Tes flaky muncul lagi — dan prosedurnya bekerja.** Gerbang pertama BERHENTI di langkah 4:
+`tests/jeda-koin-iklan.test.ts` merah, durasi **5010ms** (pola timeout, bukan salah hasil).
+Berkas itu salah satu dari tiga flaky yang sudah tercatat 2026-11-29. Prosedur ditaati: **tidak
+push** → berkas dijalankan sendirian → **7 lolos** → seluruh suite diulang **tanpa mengubah satu
+baris** (`git status` identik) → **3043 lolos / 216 berkas** → gerbang diulang dari awal →
+**LOLOS 5/5**. Penyebab akarnya (isolasi env antar berkas tes) masih menunggu keputusan owner.
+
+⚠️ **TIDAK bisa diverifikasi secara visual di komputer ini.** Kunci Playly hanya ada di hosting,
+jadi lokal nol film dan `/tonton/<id>` tak bisa dibuka. Yang sudah dibuktikan: struktur (tes),
+build, tipe, dan seluruh suite. **Tampilan akhirnya baru bisa dilihat sesudah tayang** — itu akan
+dipotret ulang di layar desktop DAN HP sesudah rilis.
+
+**BELUM dirilis** — menunggu izin owner (`git push origin main` = tombol rilis).
+
+---
+
 ## 2026-11-30 — 🎬 Paragraf "Tentang Layarindo" di kaki situs: dari drama ke FILM
 
 Owner (dengan tangkapan layar kaki situs): *"tentang layarindo masih menampilkan drama, kamu ganti

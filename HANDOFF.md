@@ -147,7 +147,9 @@
 | `/api/videos` (panel IMDb + halaman penonton) | **697** | **50** (walau diminta `limit=100`) | 10 **halaman** | **500** 🔴 |
 | `/api/catalog` | 1.997 | 100 | 10 halaman | 1.000 |
 
-`PLAYLY_MAKS_HALAMAN = 10` dikalikan 50 = tembok **500** yang tak pernah bergerak. **197 video hilang** — dan karena Playly mengurut **terlama dulu**, yang hilang justru yang **baru diunggah**. Bukan cuma di admin: `fetchPlaylyVideosKita` yang sama dipakai halaman penonton, jadi 197 video itu **tidak tayang ke siapa pun**.
+`PLAYLY_MAKS_HALAMAN = 10` dikalikan 50 = tembok **500** yang tak pernah bergerak. **197 video hilang** — dan karena Playly mengurut **terlama dulu**, yang hilang justru yang **baru diunggah**.
+
+⚠️ **KOREKSI atas dugaan awal sesi ini** (ditulis supaya sesi berikutnya tidak mewarisi kesimpulan yang salah): sempat disimpulkan 197 video itu "tidak tayang ke penonton sama sekali". **Itu keliru.** Halaman penonton memakai `getPlaylyVideosGabunganCached`, yang menggabungkan katalog (kena tembok) **dengan video dari webhook** yang Playly dorong langsung ke database kita (`lib/playly-gabungan.ts`, dua sumber). Terukur saat itu: `/film` menampilkan **618–671 judul**, jauh di atas 500 — jadi jalur webhook sudah menambal sebagian besar. Yang **pasti** terkena tembok adalah **panel admin IMDb**, yang menarik murni dari Playly lewat `ambilDaftarPlaylyAdmin`. Berapa tepatnya yang hilang di sisi penonton **belum diukur** — jangan dikutip sebagai angka.
 
 **Perbaikannya** — satuan pengaman diganti dari HALAMAN → VIDEO (akar masalahnya: isi tiap halaman ditentukan Playly, bukan kita):
 - `lib/playly.ts` — `PLAYLY_MAKS_VIDEO = 5.000` + `PLAYLY_MAKS_PANGGILAN = 150` (pengaman kedua: halaman kelewat kecil tak boleh bikin server menggantung).
@@ -156,7 +158,9 @@
 
 **Gerbang pra-rilis: LOLOS** (dijalankan langkah-demi-langkah, bukan `npm run gerbang` — lihat jebakan di bawah). `.next` dihapus → `next build` **exit 0** → `tsc --noEmit` **0 error** → **3.062 tes / 218 berkas LOLOS** → nol berkas env ter-stage. Berubah: 3 berkas kode + 2 berkas catatan.
 
-⏸️ **BELUM di-commit & BELUM di-push** — menunggu izin owner (push ke `origin main` = tombol rilis). Setelah tayang, angka panel harus jadi **697**, bukan 500.
+✅ **TERKIRIM `d1bfe65`** atas izin owner — push ke **kedua** repo, dan keduanya diverifikasi lewat `gh api` menunjuk `d1bfe65` di `main` (`origin` = produksi, `dramaku` = cermin). Push ini ikut membawa `cceb5bb` ("batas waktu 20 detik") milik sesi paralel yang belum pernah terkirim; commit itu dibuat 08:48:46 dan suite 3.062 tes dijalankan 08:53:18, jadi **sudah termasuk** dalam gerbang.
+
+⏳ **BELUM terverifikasi TAYANG.** Deploy Railway dipantau ~18 menit, belum terbukti mendarat. 🪤 **Jebakan alat ukur (yang KEEMPAT di repo ini) — jangan ulangi:** dipakai sidik jari nama chunk JS di `/film` sebagai penanda versi, lalu "sidik tidak berubah" nyaris disimpulkan sebagai deploy gagal. **Alat itu buta terhadap perubahan ini**: yang diubah cuma kode SERVER (`lib/playly.ts`) + komponen yang **hanya dimuat di panel admin** — tak satu pun ikut termuat di `/film`, jadi sidiknya memang tidak akan bergerak walau deploy sukses. Jumlah film di `/film` juga **bukan** alat ukur: angkanya naik-turun sendiri (541/618/671 dalam hitungan menit) karena webhook terus menambah + cache Cloudflare per-edge. **Satu-satunya pembuktian yang sah untuk perbaikan ini: buka panel admin IMDb dan lihat kartu "Total video" — harus 697, bukan 500.** Butuh login admin, jadi owner yang mengerjakannya.
 
 🪤 **Jebakan baru yang terbukti hari ini: `npm run gerbang` keluar dengan exit 127 PALSU** walau dijalankan di foreground tanpa pipa (output terputus di tengah `next build` yang sebenarnya sukses). Ini perluasan catatan lama "npm bersarang exit 127 palsu" — ternyata **bukan cuma di pipa dan di latar**. Jalan keluarnya: jalankan keempat langkahnya langsung (`rm -rf .next`, `npx next build`, `npx tsc --noEmit`, `npx vitest run`), urutan **build sebelum tsc** tetap wajib.
 

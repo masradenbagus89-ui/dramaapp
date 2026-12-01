@@ -5,6 +5,40 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
+ * Kapan proses yang melayani permintaan ini mulai hidup (waktu ISO).
+ *
+ * KENAPA ADA (keputusan owner 2026-12-01): sampai hari ini tidak ada satu pun
+ * cara dari luar untuk menjawab "versi yang saya push sudah tayang belum?".
+ * Akibatnya nyata dan berulang — sesi 2026-12-01 memantau rilis `d1bfe65`
+ * selama ~18 menit memakai dua alat ukur karangan sendiri (jumlah film di
+ * /film, lalu sidik jari nama chunk JS) dan KEDUANYA menyesatkan: yang pertama
+ * naik-turun sendiri karena webhook + cache per-edge, yang kedua buta karena
+ * berkas yang diubah tidak ikut termuat di halaman itu. Ini jebakan alat ukur
+ * KEEMPAT yang tercatat di repo ini.
+ *
+ * Deploy baru SELALU melahirkan proses baru, jadi angka ini berubah tiap kali
+ * versi baru benar-benar mendarat — tanpa perlu menebak dari gejala.
+ *
+ * ⚠️ BATASNYA, ditulis terang-terangan: ini mendeteksi "proses baru", yang
+ * mencakup deploy BARU maupun restart biasa (hosting memindahkan container,
+ * aplikasi crash lalu naik lagi). Jadi angka yang berubah = "ada yang baru
+ * naik", BUKAN "persis commit X yang tayang". Untuk kepastian commit, yang
+ * sahih tetap memeriksa hasil perubahannya di layar.
+ *
+ * KENAPA BUKAN NOMOR VERSI / SHA commit: kontrak di bawah melarang versi ikut
+ * keluar, dan larangan itu benar — nomor versi perangkat lunak di endpoint
+ * publik membantu penyerang mencocokkan exploit yang sudah jadi (rak owasp §1
+ * "misconfig"). Waktu mulai proses tidak memberi keuntungan seperti itu, dan
+ * ia juga patuh aturan berkas ini: yang dilaporkan hanya hal yang TETAP
+ * sepanjang umur proses, bukan kondisi sesaat.
+ *
+ * Dihitung sekali saat modul dimuat, dari `process.uptime()` (detik sejak
+ * proses Node mulai) — bukan dari waktu modul ini pertama disentuh, yang bisa
+ * terjadi jauh sesudah prosesnya hidup.
+ */
+const PROSES_MULAI = new Date(Date.now() - Math.round(process.uptime() * 1000)).toISOString();
+
+/**
  * Pintu tanya kesehatan aplikasi — dipakai healthcheck hosting DAN owner.
  *
  * KENAPA ADA: sampai sekarang tidak ada satu pun cara dari luar untuk menanyakan
@@ -23,13 +57,17 @@ export const dynamic = "force-dynamic";
  * KONTRAK (rak backend §1):
  *   Input  : tidak ada — nol nilai dari pemanggil dibaca, jadi nol permukaan
  *            injeksi dan tak ada yang perlu divalidasi di boundary.
- *   Output : 200 `{ ok: true, sumberData: "database" }` saat sehat.
- *   Error  : 503 `{ ok: false, sumberData: "berkas", pesan }` + `Retry-After`
- *            saat aplikasi berjalan tanpa database. 503 (bukan 200 ber-flag)
- *            supaya healthcheck hosting menolaknya tanpa perlu membaca isi.
- *            Tidak ada jalur 500: nol pemanggilan yang bisa melempar.
+ *   Output : 200 `{ ok: true, sumberData: "database", mulai }` saat sehat.
+ *   Error  : 503 `{ ok: false, sumberData: "berkas", pesan, mulai }` +
+ *            `Retry-After` saat aplikasi berjalan tanpa database. 503 (bukan
+ *            200 ber-flag) supaya healthcheck hosting menolaknya tanpa perlu
+ *            membaca isi. `mulai` ikut di JALUR INI JUGA — justru saat deploy
+ *            bermasalah pertanyaan "versi mana yang sedang melayani?" paling
+ *            dibutuhkan. Tidak ada jalur 500: nol pemanggilan yang melempar.
  *   Rahasia: TIDAK ada alamat, versi, nama host, atau pesan asli Supabase yang
- *            ikut keluar.
+ *            ikut keluar. `mulai` BUKAN pengecualian aturan ini — ia waktu
+ *            proses mulai hidup, bukan nomor versi perangkat lunak; alasan
+ *            lengkap + batasnya ada di komentar PROSES_MULAI di bawah.
  *
  * ⚠️ SENGAJA tidak menyentuh database, dan sengaja TIDAK melaporkan database
  * sedang hidup atau mati. Dua alasan, keduanya penting:
@@ -54,6 +92,7 @@ export async function GET() {
         pesan:
           "Aplikasi berjalan TANPA database. Tulisan apa pun (koin, komentar, akun) " +
           "hilang saat aplikasi dimuat ulang. Isi env Supabase di panel hosting.",
+        mulai: PROSES_MULAI,
       },
       {
         status: 503,
@@ -63,7 +102,7 @@ export async function GET() {
   }
 
   return NextResponse.json(
-    { ok: true, sumberData: "database" },
+    { ok: true, sumberData: "database", mulai: PROSES_MULAI },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }

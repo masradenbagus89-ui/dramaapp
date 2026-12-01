@@ -97,3 +97,53 @@ describe("GET /api/health", () => {
     expect(teks).not.toContain("http");
   });
 });
+
+// ---- `mulai`: penanda "versi baru sudah mendarat belum?" -----------------
+//
+// Ditambahkan atas keputusan owner 2026-12-01, setelah rilis `d1bfe65`
+// dipantau ~18 menit dengan dua alat ukur karangan sendiri yang KEDUANYA
+// menyesatkan (jumlah film di /film yang naik-turun sendiri, lalu sidik jari
+// chunk JS yang buta terhadap perubahan kode server). Deploy baru selalu
+// melahirkan proses baru — itulah yang diukur di sini.
+describe("GET /api/health — penanda proses (`mulai`)", () => {
+  it("menyebut kapan proses mulai hidup, dalam waktu ISO yang bisa dibaca mesin", async () => {
+    const { GET } = await muatRoute(true);
+    const body = await (await GET()).json();
+
+    expect(typeof body.mulai).toBe("string");
+    const waktu = new Date(body.mulai);
+    expect(Number.isNaN(waktu.getTime())).toBe(false);
+    // Proses tes baru saja mulai, jadi `mulai` harus di masa lalu yang dekat —
+    // bukan nol, bukan masa depan. Ini yang menangkap salah hitung arah
+    // (uptime DITAMBAHKAN, bukan dikurangi).
+    const selisihMs = Date.now() - waktu.getTime();
+    expect(selisihMs).toBeGreaterThanOrEqual(0);
+    expect(selisihMs).toBeLessThan(60 * 60 * 1000);
+  });
+
+  it("ikut keluar di jalur 503 juga — saat deploy bermasalah justru paling dibutuhkan", async () => {
+    const { GET } = await muatRoute(false);
+    const body = await (await GET()).json();
+    expect(typeof body.mulai).toBe("string");
+  });
+
+  it("TETAP sama antar permintaan — penanda proses, bukan jam dinding", async () => {
+    // Kalau nilainya berubah tiap dipanggil, ia tak bisa dipakai membedakan
+    // "proses baru" dari "permintaan baru" — gunanya hilang sepenuhnya.
+    const { GET } = await muatRoute(true);
+    const a = await (await GET()).json();
+    const b = await (await GET()).json();
+    expect(a.mulai).toBe(b.mulai);
+  });
+
+  it("TIDAK membocorkan nomor versi perangkat lunak (rak owasp §1 misconfig)", async () => {
+    // Batas yang sengaja dijaga: penanda deploy boleh, nomor versi TIDAK.
+    // Versi perangkat lunak di endpoint publik membantu penyerang mencocokkan
+    // exploit yang sudah jadi. Tes ini merah kalau suatu saat ada yang
+    // menambahkan versi Next/Node/paket ke sini.
+    const { GET } = await muatRoute(true);
+    const teks = JSON.stringify(await (await GET()).json());
+    expect(teks).not.toContain(process.version); // mis. "v22.1.0"
+    expect(teks).not.toMatch(/\bv?\d+\.\d+\.\d+\b/); // pola versi x.y.z apa pun
+  });
+});

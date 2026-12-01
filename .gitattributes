@@ -1,0 +1,45 @@
+# Akhir baris dikunci DI SINI, bukan diserahkan ke setelan tiap komputer.
+#
+# KENAPA ADA (2026-12-01). Repo ini dikerjakan dari beberapa sesi/komputer
+# sekaligus, dan tanpa berkas ini bentuk akhir baris yang TERSIMPAN bergantung
+# pada alat yang kebetulan dipakai menulis. Akibatnya sudah terjadi: satu
+# penyuntingan yang cuma menambah SATU kalimat ke `HANDOFF.md` tersimpan
+# sebagai **16.064 baris berubah**, karena seluruh berkas ikut berganti dari
+# LF ke CRLF. Isinya utuh, tapi diff-nya jadi mustahil dibaca — dan diff yang
+# tak terbaca berarti perubahan nyata bisa lewat tanpa ketahuan siapa pun.
+#
+# Diukur sebelum dipasang, bukan dikira: dari 1.085 berkas terlacak, 1.044
+# berupa teks dan hanya **2** yang tersimpan ber-CRLF (`HANDOFF.md` &
+# `antrean-deploy.md`, keduanya korban kejadian di atas). Jadi aturan ini
+# MENGUNCI keadaan yang sudah berlaku di 1.042 berkas lain — bukan memaksakan
+# gaya baru.
+
+# Semua berkas teks disimpan dengan LF di dalam repo. Di Windows, git tetap
+# menuliskannya sebagai CRLF ke disk selama `core.autocrlf = true`, jadi cara
+# kerja sehari-hari tidak berubah. Berkas biner dikenali sendiri oleh git
+# (lewat byte NUL) dan dibiarkan apa adanya.
+* text=auto
+
+# 🪤 `* text=auto` DI ATAS TIDAK CUKUP untuk membereskan berkas yang SUDAH
+# terlanjur ber-CRLF — ini perilaku yang disengaja git, bukan bug, dan saya
+# sempat salah menebak sebabnya sebelum mengujinya. Dokumen `gitattributes`
+# menulisnya hitam di atas putih: *"When the file has been committed with
+# CRLF, no conversion is done."* Terbukti di repo ini: dengan `text=auto`
+# saja, `git add --renormalize HANDOFF.md` memulangkan isi yang **tetap CRLF
+# murni**.
+#
+# Menyetel `text` secara TEGAS (bukan `auto`) mematikan pengecualian itu, jadi
+# berkas catatan yang sudah telanjur rusak ikut dinormalkan. Dipakai pada
+# `*.md` saja — di situlah kerusakannya terjadi, dan menyetel `text` tegas
+# untuk SEMUA berkas berbahaya: git jadi melewati deteksi binernya dan bisa
+# merusak gambar/arsip.
+*.md text
+
+# PENGECUALIAN: skrip peluncur Windows WAJIB CRLF, bukan selera.
+# `cmd.exe` dan Windows Script Host bisa salah membaca berkas yang barisnya
+# cuma LF — khususnya pada label/`goto` — dan gagalnya tidak selalu
+# memunculkan pesan. Keduanya di repo ini memang dijalankan dengan klik ganda
+# di Windows (`start-localhost-3010.bat`, `start-dramaku-lokal.vbs`).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.vbs text eol=crlf

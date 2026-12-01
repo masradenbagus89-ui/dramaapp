@@ -28,6 +28,7 @@ import {
   Play,
   RotateCcw,
   RotateCw,
+  ShieldAlert,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -39,6 +40,11 @@ import {
   seOrigin,
   type IzinSuara,
 } from "@/lib/olah-suara";
+import {
+  KUNCI_KONFIRMASI_USIA,
+  bacaUsiaDinyatakan,
+  teksGerbang,
+} from "@/lib/gerbang-usia";
 import PlayerMenu, { type OpsiMenu } from "./PlayerMenu";
 import { daftarKualitas } from "@/lib/kualitas-pemutar";
 import { isiPenuhLayak, orientasiKunci } from "@/lib/layar-penuh-pemutar";
@@ -159,6 +165,17 @@ export default function PlaylyPlayer({
   const [gagal, setGagal] = useState<string | null>(null);
   const [percobaan, setPercobaan] = useState(0);
 
+  /* GERBANG USIA (2026-12-01). Angka = usia yang disyaratkan film ini (18/21)
+     dan layar gerbang sedang tampil; null = tidak ada gerbang. */
+  const [gerbangUsia, setGerbangUsia] = useState<number | null>(null);
+  /* Usia yang sudah dinyatakan penonton, berlaku sepanjang sesi browser —
+     supaya tidak ditanya ulang di tiap film dewasa. */
+  const [usiaDisetujui, setUsiaDisetujui] = useState<number | null>(null);
+  /* sessionStorage TIDAK boleh dibaca saat render: hasilnya beda antara server
+     dan browser, dan React membuang seluruh isi pemutar (hydration mismatch).
+     Penanda ini menahan permintaan pertama sampai pembacaannya selesai. */
+  const [usiaSiap, setUsiaSiap] = useState(false);
+
   const [paused, setPaused] = useState(true);
   const [curTime, setCurTime] = useState(0);
   const [dur, setDur] = useState(0);
@@ -186,47 +203,97 @@ export default function PlaylyPlayer({
   // disimpan 300 detik. Kalau ikut dibakar ke halaman, suatu saat penonton
   // menerima alamat yang sudah kedaluwarsa.
   useEffect(() => {
+    // Ditahan sampai konfirmasi usia yang tersimpan sempat dibaca. Tanpa
+    // penahan ini permintaan pertama selalu berangkat tanpa pernyataan usia,
+    // dan penonton yang SUDAH menyetujui tetap dikedipi layar gerbang.
+    if (!usiaSiap) return;
+
     let dibatalkan = false;
     setVideoUrl(null);
     setGagal(null);
+    setGerbangUsia(null);
     setIzinSuara("memeriksa");
 
     (async () => {
+      let res: Response;
       try {
-        const res = await fetch(`/api/playly/video?id=${encodeURIComponent(videoId)}`);
-        const data = await res.json();
-        if (dibatalkan) return;
-        if (!res.ok || !data?.videoUrl) {
-          setGagal(data?.error ?? "Video tidak bisa dimuat.");
-          return;
-        }
-        const url = data.videoUrl as string;
-
-        // GERBANG OLAH-SUARA, diperiksa SEBELUM video dirender.
-        //
-        // Kenapa sebelum, bukan sesudah: `crossOrigin` harus sudah menempel
-        // saat berkas mulai dimuat. Memasangnya belakangan memaksa video
-        // dimuat ULANG di tengah tontonan, dan memasangnya "untuk berjaga-jaga"
-        // justru membuat video GAGAL TOTAL saat sumbernya tidak mengizinkan.
-        //
-        // Kenapa diuji dari BROWSER, bukan dari server kita: inilah satu-satunya
-        // tempat yang jawabannya benar — izin CORS dinilai per-origin peminta,
-        // dan server kita bukan penonton. Sekalian menghindari server kita
-        // menembak alamat dari pihak luar (SSRF).
-        //
-        // Biayanya 1 byte (`Range: bytes=0-0`), bukan seluruh berkas.
-        setIzinSuara(await periksaIzinSuara(url));
-        if (dibatalkan) return;
-        setVideoUrl(url);
+        const bagianUsia = usiaDisetujui ? `&usia=${usiaDisetujui}` : "";
+        res = await fetch(
+          `/api/playly/video?id=${encodeURIComponent(videoId)}${bagianUsia}`,
+        );
       } catch {
+        // HANYA DI SINI koneksi penonton benar-benar tersangka: fetch melempar
+        // ketika permintaannya tak pernah sampai. Dulu seluruh blok ini satu
+        // try/catch, sehingga server yang MENJAWAB tapi badannya bukan JSON
+        // ikut dituduh "cek koneksi" — persis yang dialami film 18+:
+        // Cloudflare mengganti badan 5xx jadi teks polos `error code: 502`,
+        // `res.json()` melempar, dan penonton disuruh memeriksa koneksinya
+        // yang sebenarnya sehat.
         if (!dibatalkan) setGagal("Gagal menghubungi server. Cek koneksi lalu coba lagi.");
+        return;
       }
+
+      // `catch(() => null)` disengaja: badan yang bukan JSON BUKAN alasan
+      // menyembunyikan status aslinya — statusnya justru yang masih berguna.
+      const data = await res.json().catch(() => null);
+      if (dibatalkan) return;
+
+      // Film bertanda dewasa: Playly menahan alamat berkasnya sampai usia
+      // dinyatakan, dan route kita meneruskan syarat itu lewat `perluUsia`.
+      if (res.status === 403 && typeof data?.perluUsia === "number" && data.perluUsia > 0) {
+        setGerbangUsia(data.perluUsia);
+        return;
+      }
+
+      if (!res.ok || !data?.videoUrl) {
+        setGagal(data?.error ?? pesanDariStatus(res.status));
+        return;
+      }
+
+      const url = data.videoUrl as string;
+
+      // GERBANG OLAH-SUARA, diperiksa SEBELUM video dirender.
+        //
+      // Kenapa sebelum, bukan sesudah: `crossOrigin` harus sudah menempel
+      // saat berkas mulai dimuat. Memasangnya belakangan memaksa video
+      // dimuat ULANG di tengah tontonan, dan memasangnya "untuk berjaga-jaga"
+      // justru membuat video GAGAL TOTAL saat sumbernya tidak mengizinkan.
+      //
+      // Kenapa diuji dari BROWSER, bukan dari server kita: inilah satu-satunya
+      // tempat yang jawabannya benar — izin CORS dinilai per-origin peminta,
+      // dan server kita bukan penonton. Sekalian menghindari server kita
+      // menembak alamat dari pihak luar (SSRF).
+      //
+      // Biayanya 1 byte (`Range: bytes=0-0`), bukan seluruh berkas.
+      // Tidak dibungkus try: periksaIzinSuara menangani galatnya sendiri dan
+      // selalu memulangkan jawaban (gagal = "tidak").
+      setIzinSuara(await periksaIzinSuara(url));
+      if (dibatalkan) return;
+      setVideoUrl(url);
     })();
 
     return () => {
       dibatalkan = true;
     };
-  }, [videoId, percobaan]);
+  }, [videoId, percobaan, usiaSiap, usiaDisetujui]);
+
+  // Konfirmasi usia yang tersimpan dibaca SEKALI di browser, lalu permintaan
+  // alamat video dibuka. Urutannya penting — lihat komentar `usiaSiap`.
+  useEffect(() => {
+    setUsiaDisetujui(bacaKonfirmasiUsia());
+    setUsiaSiap(true);
+  }, []);
+
+  const setujuiUsia = useCallback(() => {
+    if (!gerbangUsia) return;
+    simpanKonfirmasiUsia(gerbangUsia);
+    setUsiaDisetujui(gerbangUsia);
+    // Dinaikkan juga, bukan cuma mengandalkan berubahnya `usiaDisetujui`:
+    // kalau nilainya kebetulan SAMA dengan yang sudah tersimpan, React tidak
+    // menganggapnya perubahan dan permintaan tak pernah diulang — tombolnya
+    // jadi tombol yang tidak melakukan apa-apa.
+    setPercobaan((n) => n + 1);
+  }, [gerbangUsia]);
 
   // document/window HANYA disentuh sesudah komponen tampil di browser. Dibaca
   // saat render, hasilnya akan beda antara server dan browser dan React
@@ -407,7 +474,10 @@ export default function PlaylyPlayer({
     penguatSuara,
   });
 
-  const sedangMemuat = !videoUrl && !gagal;
+  // Gerbang usia ikut mematikan spinner: tanpa itu lingkaran berputar terus di
+  // belakang layar gerbang, dan penonton membaca "sedang memuat" padahal yang
+  // ditunggu justru keputusannya sendiri.
+  const sedangMemuat = !videoUrl && !gagal && !gerbangUsia;
 
   /* Daftar kualitas lahir dari ukuran berkasnya, bukan dari daftar tetap:
      film 720p tidak boleh menawarkan 1080p. Aturannya fungsi murni supaya
@@ -437,6 +507,29 @@ export default function PlaylyPlayer({
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-zinc-900">
           <LoaderCircle className="size-8 animate-spin text-amber-400" />
           <span className="sr-only">Memuat video…</span>
+        </div>
+      )}
+
+      {/* GERBANG USIA — tampil menutupi pemutar sampai penonton menyatakan
+          usianya. Ditaruh di z-30, di atas layar gagal, supaya tak pernah ada
+          dua lapis pesan sekaligus. */}
+      {gerbangUsia !== null && (
+        <div
+          data-gerbang-usia={gerbangUsia}
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-zinc-900 px-6 text-center"
+        >
+          <ShieldAlert className="size-8 text-amber-300" aria-hidden="true" />
+          <p className="text-base font-semibold text-zinc-100">
+            {teksGerbang(gerbangUsia).judul}
+          </p>
+          <p className="max-w-md text-sm text-zinc-300">{teksGerbang(gerbangUsia).isi}</p>
+          <button
+            type="button"
+            onClick={setujuiUsia}
+            className="rounded-full bg-rose-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-rose-500"
+          >
+            {teksGerbang(gerbangUsia).tombol}
+          </button>
         </div>
       )}
 
@@ -750,6 +843,52 @@ export default function PlaylyPlayer({
       )}
     </div>
   );
+}
+
+/**
+ * Kalimat untuk penonton saat server MENJAWAB tapi gagal — bukan saat jaringan
+ * putus. Dipisah karena beda sebab berarti beda langkah bagi penonton:
+ * "cek koneksi" pada server yang sebenarnya menjawab adalah tuduhan salah
+ * alamat, dan penonton akan sibuk memeriksa WiFi-nya yang baik-baik saja.
+ *
+ * Dipakai sebagai cadangan saat badan balasan tidak bisa dibaca sebagai JSON —
+ * yang di produksi terjadi pada SEMUA balasan 5xx, karena Cloudflare mengganti
+ * badannya dengan teks polos `error code: 502` (diukur 2026-12-01).
+ */
+function pesanDariStatus(status: number): string {
+  if (status >= 500) return "Server video sedang bermasalah. Coba lagi sebentar lagi.";
+  if (status === 404) return "Video ini sudah tidak tersedia.";
+  return "Video tidak bisa dimuat.";
+}
+
+/**
+ * Usia yang sudah dinyatakan penonton di sesi browser ini. 0 = belum ada.
+ *
+ * sessionStorage (bukan localStorage): pernyataan usia sewajarnya berumur satu
+ * sesi, dan itu juga yang dipakai gerbang Playly sendiri. Dibungkus try/catch
+ * karena mode privasi sebagian browser MELEMPAR saat penyimpanan disentuh,
+ * bukan sekadar memulangkan null.
+ *
+ * Nilainya tetap dilewatkan `bacaUsiaDinyatakan`: isi penyimpanan bisa diubah
+ * siapa saja, jadi diperlakukan sebagai data tak-tepercaya seperti input lain.
+ */
+function bacaKonfirmasiUsia(): number | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return bacaUsiaDinyatakan(window.sessionStorage.getItem(KUNCI_KONFIRMASI_USIA));
+  } catch {
+    return null;
+  }
+}
+
+/** Simpan pernyataan usia. Gagal menyimpan = gerbang muncul lagi, bukan rusak. */
+function simpanKonfirmasiUsia(usia: number): void {
+  try {
+    window.sessionStorage.setItem(KUNCI_KONFIRMASI_USIA, String(usia));
+  } catch {
+    // Penyimpanan diblokir (mode privasi). Dibiarkan: penonton cukup menekan
+    // tombolnya lagi di film berikutnya.
+  }
 }
 
 /**

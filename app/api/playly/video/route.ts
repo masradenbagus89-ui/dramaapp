@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchPlaylyVideoUrl } from "@/lib/playly";
+import { ambilBerkasVideoPlayly } from "@/lib/playly";
+import { bacaUsiaDinyatakan, cukupUmur } from "@/lib/gerbang-usia";
 import { getPlaylyVideosGabungan } from "@/lib/playly-gabungan";
 import { setPlaylyCadangan } from "@/lib/store";
 
@@ -30,10 +31,16 @@ export const dynamic = "force-dynamic";
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 export async function GET(req: NextRequest) {
-  const id = new URL(req.url).searchParams.get("id")?.trim() ?? "";
+  const kueri = new URL(req.url).searchParams;
+  const id = kueri.get("id")?.trim() ?? "";
   if (!ID_RE.test(id)) {
     return gagal(400, "Id video tidak valid.");
   }
+
+  // Pernyataan usia penonton, divalidasi di boundary (rak backend §1): hanya
+  // 18/21 yang lolos, selain itu dianggap "tidak menyatakan apa-apa" —
+  // gagal-mengunci, tidak pernah dibulatkan ke atas jadi izin (rak owasp A10).
+  const usiaDinyatakan = bacaUsiaDinyatakan(kueri.get("usia"));
 
   // GERBANG (rak owasp -- IDOR): id datang dari browser, jadi tidak boleh
   // dipakai langsung untuk menanyakan berkas apa pun ke Playly. Video yang
@@ -81,7 +88,35 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const videoUrl = await fetchPlaylyVideoUrl(id);
+  const { videoUrl, usiaDiperlukan } = await ambilBerkasVideoPlayly(id, {
+    usiaDinyatakan,
+  });
+
+  // GERBANG USIA (2026-12-01). Playly MENAHAN alamat berkas film bertanda
+  // dewasa sampai peminta menyatakan usianya lewat header `X-Playly-Usia`
+  // (diukur hari itu: tanpa header videoUrl null, dengan header terisi).
+  // Sebelum ini kita tak pernah menyatakannya, jadi film 18+ selalu gagal
+  // diputar — dan sempat salah disimpulkan sebagai "berkasnya hilang di sisi
+  // mitra" (antrean-deploy.md:64).
+  //
+  // 403, dan SENGAJA BUKAN 5xx: Cloudflare MEMBUANG badan balasan 5xx dan
+  // menggantinya dengan teks polos `error code: 502`, sehingga pesan apa pun
+  // yang kita tulis tak pernah sampai ke penonton. Dibuktikan dengan
+  // pembanding: balasan 404 route ini lolos utuh sebagai JSON.
+  //
+  // `perluUsia` ikut keluar supaya pemutar tahu harus menggambar gerbang yang
+  // mana (18+ atau 21+), bukan menebaknya dari kalimat error.
+  if (!cukupUmur(usiaDinyatakan, usiaDiperlukan)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        perluUsia: usiaDiperlukan,
+        error: `Film ini ditandai untuk usia ${usiaDiperlukan} tahun ke atas.`,
+      },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
   if (!videoUrl) {
     return gagal(502, "Alamat video sedang tidak bisa diambil dari Playly.");
   }

@@ -33,6 +33,7 @@ import {
   bacaUnduhLangsung,
   type HasilUnduhLangsung,
 } from "./playly-unduh-langsung";
+import { bacaUsiaDinyatakan, usiaDiperlukanDari } from "./gerbang-usia";
 
 /** Awalan wajib kunci Playly. Kunci contoh: plyk_a1b2c3d4e5f6json */
 export const PLAYLY_KEY_PREFIX = "plyk_";
@@ -1736,31 +1737,66 @@ const VIDEO_FILE_KEYS = ["videoUrl", "video_url", "fileUrl", "file_url", "src"];
  * skrip), dan asalnya dari PLAYLY_API_URL milik kita sendiri -- bukan input
  * pengunjung.
  *
- * Gagal = null, tidak pernah melempar. Pemutar yang menampilkan pesan gagal
- * jauh lebih berguna daripada halaman yang rusak.
+ * Gagal = videoUrl null, tidak pernah melempar. Pemutar yang menampilkan pesan
+ * gagal jauh lebih berguna daripada halaman yang rusak.
+ *
+ * NAMA BERUBAH 2026-12-01 (dulu `fetchPlaylyVideoUrl` yang memulangkan string):
+ * kontraknya kini membawa SYARAT USIA juga, dan fungsi yang memulangkan lebih
+ * dari yang disebut namanya adalah fungsi yang berbohong (AGENTS.md §3.7).
  */
-export async function fetchPlaylyVideoUrl(
+export type HasilBerkasVideoPlayly = {
+  /** Alamat berkas siap putar, atau null kalau tidak didapat. */
+  videoUrl: string | null;
+  /** Usia minimum yang Playly syaratkan (18/21). 0 = film bebas tonton. */
+  usiaDiperlukan: number;
+};
+
+export async function ambilBerkasVideoPlayly(
   videoId: string,
+  opsi: { usiaDinyatakan?: number | null } = {},
   config: PlaylyConfig = readPlaylyConfig(),
   revalidateSeconds: number = PLAYLY_PUBLIK_TTL_SECONDS,
-): Promise<string | null> {
+): Promise<HasilBerkasVideoPlayly> {
   const url = `${config.baseUrl}${PLAYLY_PUBLIC_VIDEO_PATH}?id=${encodeURIComponent(videoId)}`;
+  // Dinilai ulang di sini, bukan dipercaya dari pemanggil: nilai ini menempel
+  // di header yang dikirim ke mitra, dan daftar sahnya cuma 18/21.
+  const usia = bacaUsiaDinyatakan(
+    opsi.usiaDinyatakan == null ? null : String(opsi.usiaDinyatakan),
+  );
   try {
     const res = await fetch(url, {
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        // Film bertanda dewasa TIDAK mengeluarkan videoUrl tanpa header ini
+        // (diukur 2026-12-01). Dikirim HANYA saat ada pernyataan usia yang
+        // sah — memasangnya selalu berarti situs ini menyatakan setiap
+        // penontonnya dewasa, yang justru menghapus gunanya gerbang.
+        ...(usia ? { "X-Playly-Usia": String(usia) } : {}),
+      },
       signal: AbortSignal.timeout(8_000),
-      next: { revalidate: revalidateSeconds },
+      // Permintaan ber-usia WAJIB tanpa cache. Kalau ikut `revalidate`, balasan
+      // pertama (tanpa header, videoUrl null) dipakai ulang sampai 300 detik,
+      // sehingga tombol "Saya 18+" tidak melakukan apa-apa selama 5 menit —
+      // gerbang yang terlihat jalan tapi mati, persis kerusakan senyap.
+      ...(usia ? { cache: "no-store" as const } : { next: { revalidate: revalidateSeconds } }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { videoUrl: null, usiaDiperlukan: 0 };
     const rec = asRecord(await res.json());
-    if (!rec) return null;
+    if (!rec) return { videoUrl: null, usiaDiperlukan: 0 };
+    const usiaDiperlukan = usiaDiperlukanDari(rec);
     const mentah = pickString(rec, VIDEO_FILE_KEYS);
-    if (!mentah) return null;
+    if (!mentah) return { videoUrl: null, usiaDiperlukan };
     // toHttpsUrl menolak http -- situs kita https, dan browser memblokir media
     // http di halaman https (mixed content) sehingga videonya jadi layar hitam.
-    return toHttpsUrl(mentah, config.baseUrl)?.toString() ?? null;
+    return {
+      videoUrl: toHttpsUrl(mentah, config.baseUrl)?.toString() ?? null,
+      usiaDiperlukan,
+    };
   } catch {
-    return null;
+    // GAGAL-MENGUNCI (rak owasp A10): gagal/timeout tidak boleh berubah jadi
+    // "berarti filmnya bebas tonton". usiaDiperlukan 0 di sini aman karena
+    // videoUrl juga null — pemanggil tetap tak punya apa pun untuk diputar.
+    return { videoUrl: null, usiaDiperlukan: 0 };
   }
 }
 

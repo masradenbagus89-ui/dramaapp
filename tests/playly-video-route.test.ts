@@ -23,10 +23,15 @@ const state = {
   videoUrl: "https://contoh-r2.example.com/videos/1788933611579.mp4?X-Amz-Signature=abc" as
     | string
     | null,
+  /** Usia minimum yang disyaratkan Playly untuk video ini. 0 = bebas tonton. */
+  usiaDiperlukan: 0,
 };
 
 /** Dicatat untuk membuktikan gerbang menahan SEBELUM Playly dihubungi. */
 const dipanggilDengan: string[] = [];
+
+/** Usia yang BENAR-BENAR diteruskan ke lib — bukan sekadar status balasannya. */
+const usiaDikirim: Array<number | null> = [];
 
 // Sejak 2026-09-15 gerbang membaca daftar GABUNGAN (katalog mitra + video yang
 // masuk lewat webhook), bukan katalog saja — lib/playly-gabungan.ts. Yang
@@ -40,9 +45,22 @@ vi.mock("@/lib/playly-gabungan", () => ({
 }));
 
 vi.mock("@/lib/playly", () => ({
-  fetchPlaylyVideoUrl: async (id: string) => {
+  // Mencerminkan perilaku NYATA Playly yang diukur 2026-12-01: alamat berkas
+  // film bertanda dewasa DITAHAN (videoUrl null) sampai permintaannya membawa
+  // pernyataan usia yang cukup. Tanpa cermin ini, tes bisa hijau di atas route
+  // yang sebenarnya membocorkan alamat film 18+ ke permintaan tanpa usia.
+  ambilBerkasVideoPlayly: async (
+    id: string,
+    opsi: { usiaDinyatakan?: number | null } = {},
+  ) => {
     dipanggilDengan.push(id);
-    return state.videoUrl;
+    usiaDikirim.push(opsi.usiaDinyatakan ?? null);
+    const cukup =
+      state.usiaDiperlukan === 0 || (opsi.usiaDinyatakan ?? 0) >= state.usiaDiperlukan;
+    return {
+      videoUrl: cukup ? state.videoUrl : null,
+      usiaDiperlukan: state.usiaDiperlukan,
+    };
   },
 }));
 
@@ -57,7 +75,9 @@ beforeEach(() => {
   state.videos = [{ id: "1788933611579" }, { id: "1788929757376" }];
   state.videoUrl =
     "https://contoh-r2.example.com/videos/1788933611579.mp4?X-Amz-Signature=abc";
+  state.usiaDiperlukan = 0;
   dipanggilDengan.length = 0;
+  usiaDikirim.length = 0;
 });
 
 describe("GET /api/playly/video — gerbang video yang boleh ditonton", () => {
@@ -105,6 +125,85 @@ describe("GET /api/playly/video — gerbang video yang boleh ditonton", () => {
     const res = await minta("?id=1788933611579");
     expect(res.status).toBe(502);
     expect((await res.json()).ok).toBe(false);
+  });
+});
+
+// Penjaga GERBANG USIA (dipasang 2026-12-01).
+//
+// Lahir dari keluhan owner: "sebagian film tidak bisa di play di layarindo tapi
+// di playly bisa, contohnya mission imposible". Sebabnya BUKAN berkasnya hilang
+// (dugaan lama di antrean-deploy.md:64, keliru) melainkan Playly MENAHAN alamat
+// berkas film bertanda dewasa sampai peminta menyatakan usianya lewat header
+// X-Playly-Usia. Diukur hari itu: tanpa header videoUrl null; dengan header
+// terisi dan berkasnya terunduh 206 video/mp4.
+//
+// Dua arah yang harus TETAP benar selamanya:
+//   1) film dewasa TIDAK boleh mengeluarkan alamatnya ke permintaan yang belum
+//      menyatakan usia — kalau ini jebol, gerbangnya jadi hiasan;
+//   2) film dewasa HARUS bisa diputar sesudah penonton menyatakan usianya —
+//      kalau ini jebol, ~35 film mati lagi tanpa ada yang melapor.
+describe("GET /api/playly/video — gerbang usia film dewasa", () => {
+  it("MENAHAN alamat film 18+ selama usia belum dinyatakan, dan menyebut syaratnya", async () => {
+    state.usiaDiperlukan = 18;
+    const res = await minta("?id=1788933611579");
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: false, perluUsia: 18 });
+    // Yang paling penting: alamatnya tidak ikut bocor di balasan penolakan.
+    expect(JSON.stringify(body)).not.toContain("X-Amz-Signature");
+  });
+
+  it("MEMUTAR film 18+ sesudah usia dinyatakan — dan usianya benar-benar diteruskan", async () => {
+    state.usiaDiperlukan = 18;
+    const res = await minta("?id=1788933611579&usia=18");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, videoUrl: state.videoUrl });
+    // Bukan cuma statusnya: pernyataan usia harus SAMPAI ke lib, sebab di situ
+    // header X-Playly-Usia dirakit. Tanpa assert ini route bisa saja meloloskan
+    // 200 tapi tetap meminta ke Playly tanpa usia — dan videonya tetap mati.
+    expect(usiaDikirim).toEqual([18]);
+  });
+
+  it("film 21+ tidak terbuka oleh pernyataan 18 — syaratnya ikut dinaikkan di balasan", async () => {
+    state.usiaDiperlukan = 21;
+    const res = await minta("?id=1788933611579&usia=18");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ perluUsia: 21 });
+  });
+
+  it("MENOLAK pernyataan usia yang tidak sah — gagal-mengunci, bukan dibulatkan jadi izin", async () => {
+    // Rak owasp A10: nilai aneh harus diperlakukan sama dengan "tidak
+    // menyatakan apa-apa". "18.0" & " 18" sengaja ikut diuji — Number() akan
+    // menerima keduanya sebagai 18 kalau validasinya cuma mengandalkan Number.
+    for (const jahat of ["17", "0", "abc", "18.0", " 18", "99", "-18", ""]) {
+      state.usiaDiperlukan = 18;
+      usiaDikirim.length = 0;
+      const res = await minta(`?id=1788933611579&usia=${encodeURIComponent(jahat)}`);
+      expect(res.status, `usia=${JSON.stringify(jahat)} seharusnya ditolak`).toBe(403);
+      // Nilai kotor tak boleh ikut diteruskan ke mitra.
+      expect(usiaDikirim).toEqual([null]);
+    }
+  });
+
+  it("film biasa TIDAK dipaksa lewat gerbang, walau usia dikirim", async () => {
+    state.usiaDiperlukan = 0;
+    const res = await minta("?id=1788933611579&usia=18");
+    expect(res.status).toBe(200);
+  });
+
+  it("gerbang anti-IDOR tetap lebih dulu — usia tidak bisa dipakai menembus daftar", async () => {
+    state.usiaDiperlukan = 18;
+    const res = await minta("?id=9999999999&usia=18");
+    expect(res.status).toBe(404);
+    expect(dipanggilDengan).toEqual([]);
+  });
+
+  it("penolakan 403 tidak boleh ikut tersimpan cache bersama", async () => {
+    // Balasannya bergantung pada pernyataan usia; tersimpan di cache bersama =
+    // satu penonton membuka gerbang, penonton lain ikut terbuka.
+    state.usiaDiperlukan = 18;
+    const res = await minta("?id=1788933611579");
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
   });
 });
 

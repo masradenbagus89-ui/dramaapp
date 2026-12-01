@@ -1,3 +1,25 @@
+> # 🛑 DIBATALKAN OWNER — 2026-12-01. JANGAN DIKERJAKAN.
+>
+> Owner: *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload
+> dari mitra playly."*
+>
+> **Yang dibatalkan cara kerjanya, BUKAN masalahnya.** Masalah di bawah ini nyata dan tetap
+> berlaku: video drama mati begitu PC owner mati. Yang berubah, jalan keluarnya bukan lagi
+> Cloudflare R2 melainkan **seluruh video di-upload lewat mitra Playly** — penyimpanan pindah ke
+> sisi mitra, jadi PC owner tidak lagi jadi syarat video bisa ditonton.
+>
+> **Kodenya sudah ditulis dan TIDAK hilang** — diarsipkan di branch
+> `arsip/r2-dibatalkan-2026-12-01` (commit `7ec8352`, 10 berkas / 1.234 baris: `lib/r2.ts`,
+> `lib/video-sumber.ts`, `pc-backup-agent/unggah-ke-r2.ps1`, tesnya, plus sambungan ke 3 route
+> API). Branch itu **tidak digabung ke `main`** dan hanya dipanggil kembali kalau ada keputusan
+> baru dari owner.
+>
+> 📌 **Untuk sesi berikutnya:** baca dokumen ini sebagai RIWAYAT — pengukuran & alasannya masih
+> berharga kalau topik "video mati saat PC mati" muncul lagi. Tapi jangan menjalankan langkahnya,
+> jangan memasang `@aws-sdk/*`, dan jangan meminta owner membuat kredensial R2.
+
+---
+
 # Video drama pindah ke Cloudflare R2 — supaya tetap tayang saat PC owner mati
 
 > 2026-11-30 · titik-risiko (pemutaran + paywall + kredensial baru) · diminta owner:

@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-11-29 (malam, ke-2) — 🔗 **BRANCH REKAN `fix/tombol-unduh-tab-diblokir` (`05e14ec`) SUDAH DITARIK & DIPERIKSA, tergabung dan ✅ SUDAH TAYANG (rilis `e32004c`, 2026-11-29 malam).** Isinya: tombol provider unduhan (Google Share · Telegram · Mega · Playly) tetap jalan saat browser **memblokir tab baru**. Penonton melapor tak satu pun tombol terbuka di Chrome/Edge, hanya muncul notifikasi *"Pop-up diblokir"* — kodenya **tidak rusak**, browser penonton itu menolak SEMUA tab baru dari layarindo.com. Perbaikannya `lib/buka-tautan-luar.ts` (baru): coba tab baru, kalau ditolak buka **di tab yang sama** (navigasi di tab sendiri tak pernah diblokir pemblokir pop-up). ✅ **GERBANG MANUAL SAYA KERJAKAN SENDIRI** — robot `ai-review.yml` memang **tidak jalan** untuk kerja rekan: (a) branch berbasis `e6a3578` (rilis hari ini) jadi **tidak tertinggal jauh**, nol bentrok saat merge; (b) ada `docs/serah-terima/2026-11-29-tombol-unduh-tab-diblokir.md` sesuai AGENTS.local.md #1; (c) **keamanan diperiksa, bukan diterima begitu saja**: jalan cadangan memakai `location.assign`, dan alamat provider sudah WAJIB `https://` + menolak `javascript:`/`data:` di `lib/playly-unduhan.ts:145`, jadi **nol lubang baru**; (d) `opener` diputus manual sesudah tab dibuka → tabnabbing tetap tertutup; (e) hanya klik kiri tanpa modifier yang diambil alih — Ctrl+klik, klik tengah, klik kanan "buka di tab baru" tetap perilaku bawaan, dan `href`/`target`/`rel` tetap dipasang sehingga tanpa JavaScript pun tombolnya berfungsi. ✅ **Gerbang LOLOS 5/5** di komputer owner (build · `tsc` 0 error · **3026 tes / 214 berkas** · nol berkas rahasia). **Hitungan tes klop: 3021 (main kita) + 5 tes baru rekan = 3026** — nol tes hilang. ⚠️ Rekan melaporkan **3029** di komputernya; selisih 3 itu dari folder `app/coba-pemutar/` yang belum di-commit di sana dan memang tidak ikut branch ini — bukan tes yang hilang. ✅ **Uji-balik 2 titik**: pemutus `opener` dimatikan → **2 tes merah**; `window.open` dipaksa gagal → **2 tes merah**; berkas dipulihkan & dibandingkan **identik**. 🔴 **TEMUAN REKAN YANG BELUM SAYA VERIFIKASI SENDIRI — jangan diteruskan sebagai fakta:** ia melaporkan **323 dari 324 link Google Drive di katalog TERKUNCI** (penonton dibawa ke halaman login Google). Saya coba membuktikannya lewat jalur publik dan **gagal**: `/api/playly/unduh` cuma memulangkan link Playly sendiri (bukan link provider), dan halaman `/tonton` yang saya ambil nol link Drive. Membuktikannya butuh menelusuri simpanan `playly:link-unduhan` dari sisi admin. **Status: BELUM TERVERIFIKASI**, bukan salah dan bukan benar. ❓ Rekan juga minta owner cek **Google Search Console → Abusive Experience Report** untuk layarindo.com: dugaannya Chrome menandai situs ini karena iklan pop-up (`NEXT_PUBLIC_AD_BANNER_HTML` pernah disiapkan untuk Adsterra/Monetag). Kalau benar ditandai, perbaikan ini **menambal gejalanya**, tapi penandaannya sendiri hanya hilang lewat peninjauan ulang di sana — ini pekerjaan owner, bukan kode. ⚠️ **TIDAK disentuh: `DownloadModal` (popup unduhan DRAMA).** Polanya sama (`target="_blank"`), jadi kemungkinan besar kena masalah yang sama — rekan sengaja menahannya menunggu keputusan owner. 🪤 Identitas git branch ini **masih ber-author `masradenbagus89-ui`**, bukan rekan — masalah yang sudah tercatat di AGENTS.local.md #7, jadi riwayat git tetap tak bisa menjawab "siapa mengerjakan ini". ✅ **DIVERIFIKASI TAYANG 2026-11-30 dini hari** — bukan sekadar "deploy sukses": berkas statis produksi berubah (tanda build baru), delapan alamat **200** (`/` `/beranda` `/film` `/discover` `/katalog` `/api/dramas` `/tonton/…`), dan **jalan cadangannya dibaca langsung di bundel yang dikirim ke penonton** — `/_next/static/chunks/0bg4ecttdzeef.js` memuat `0!==e.button||e.ctrlKey||…||(e.preventDefault(),(e,t)=>{let a=t.open(e,"_blank");if(a){try{a.opener=null}catch{}return}t.location.assign(e)})`. Ketiga bagiannya terbukti ada: penjaga tombol modifier · pemutus `opener` · cadangan `location.assign`. 🪤 Nama fungsinya HILANG saat dipadatkan, jadi memverifikasi lewat nama (`bukaTautanLuar`) akan **selalu gagal dan terbaca seperti fitur tak tayang** — cari BENTUK kodenya, bukan namanya.
+**Terakhir diisi:** 2026-12-01 — 🛑 **KERJA CLOUDFLARE R2 DIBATALKAN OWNER; pohon kerja bersih lagi.** Owner: *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload dari mitra playly."* ⭐ **Yang dibatalkan CARA KERJANYA, bukan masalahnya** — masalah aslinya nyata dan tetap berlaku (video drama mati begitu PC owner mati, permintaan owner 2026-11-30 *"biar tetap online walaupun PC saya mati"*); yang berubah: jalan keluarnya bukan lagi R2 melainkan **seluruh video di-upload lewat mitra Playly**, jadi penyimpanan pindah ke sisi mitra. 📦 **KODENYA TIDAK DIHAPUS — diarsipkan di branch `arsip/r2-dibatalkan-2026-12-01` (`7ec8352`)**: 10 berkas / 1.234 baris (`lib/r2.ts`, `lib/video-sumber.ts`, `pc-backup-agent/unggah-ke-r2.ps1`, `tests/video-sumber.test.ts`, sambungan ke 3 route API + `lib/video.ts`, dan `@aws-sdk/client-s3` + `s3-request-presigner` di `package.json`). Branch itu **tidak digabung ke main** dan hanya dipanggil kembali atas keputusan baru owner. 🚩 **Dua dokumen R2 yang SUDAH ter-commit (`c152534`) diberi penanda DIBATALKAN di kepalanya** — `docs/lintasai/rencana/2026-11-30-video-drama-ke-cloudflare-r2.md` & `docs/panduan-r2-owner.md`. Penting karena panduan itu menyuruh owner **membuat akun Cloudflare + bucket + kunci API**: mengikutinya berarti membuat kredensial untuk layanan yang tidak jadi dipakai, dan kredensial menganggur itu risiko keamanan tanpa manfaat. Isi lamanya **tidak dihapus** (+22/−0 dan +18/−0) — pengukurannya masih berharga kalau topik "video mati saat PC mati" muncul lagi. ⚠️ **HAMPIR SALAH BUANG, dan ini pelajarannya:** perubahan `HANDOFF.md` di pohon kerja ternyata **BUKAN soal R2** — isinya catatan **video dokumentasi Layarindo yang sudah JADI** (12:48, milik sesi lain, nol berkas repo disentuh). Kalau saya menyapu pohon kerja dengan satu perintah, rekaman kerja selesai itu ikut hilang. ⭐ **ATURAN: sebelum membuang perubahan yang belum di-commit, PERIKSA ISI tiap berkas satu per satu — di repo yang dipakai beberapa sesi, berkas yang "kelihatan menggantung bersama" sering milik pekerjaan yang BERBEDA.** Catatan video itu ikut di-commit di sini supaya tidak hilang. ✅ Diperiksa sesudah dibersihkan: nol berkas R2 di disk, nol rujukan `aws-sdk`/`videoSumber` di kode ter-commit, pohon kerja `main` bersih.
+
+**Sebelumnya:** 2026-11-29 (malam, ke-2) — 🔗 **BRANCH REKAN `fix/tombol-unduh-tab-diblokir` (`05e14ec`) SUDAH DITARIK & DIPERIKSA, tergabung dan ✅ SUDAH TAYANG (rilis `e32004c`, 2026-11-29 malam).** Isinya: tombol provider unduhan (Google Share · Telegram · Mega · Playly) tetap jalan saat browser **memblokir tab baru**. Penonton melapor tak satu pun tombol terbuka di Chrome/Edge, hanya muncul notifikasi *"Pop-up diblokir"* — kodenya **tidak rusak**, browser penonton itu menolak SEMUA tab baru dari layarindo.com. Perbaikannya `lib/buka-tautan-luar.ts` (baru): coba tab baru, kalau ditolak buka **di tab yang sama** (navigasi di tab sendiri tak pernah diblokir pemblokir pop-up). ✅ **GERBANG MANUAL SAYA KERJAKAN SENDIRI** — robot `ai-review.yml` memang **tidak jalan** untuk kerja rekan: (a) branch berbasis `e6a3578` (rilis hari ini) jadi **tidak tertinggal jauh**, nol bentrok saat merge; (b) ada `docs/serah-terima/2026-11-29-tombol-unduh-tab-diblokir.md` sesuai AGENTS.local.md #1; (c) **keamanan diperiksa, bukan diterima begitu saja**: jalan cadangan memakai `location.assign`, dan alamat provider sudah WAJIB `https://` + menolak `javascript:`/`data:` di `lib/playly-unduhan.ts:145`, jadi **nol lubang baru**; (d) `opener` diputus manual sesudah tab dibuka → tabnabbing tetap tertutup; (e) hanya klik kiri tanpa modifier yang diambil alih — Ctrl+klik, klik tengah, klik kanan "buka di tab baru" tetap perilaku bawaan, dan `href`/`target`/`rel` tetap dipasang sehingga tanpa JavaScript pun tombolnya berfungsi. ✅ **Gerbang LOLOS 5/5** di komputer owner (build · `tsc` 0 error · **3026 tes / 214 berkas** · nol berkas rahasia). **Hitungan tes klop: 3021 (main kita) + 5 tes baru rekan = 3026** — nol tes hilang. ⚠️ Rekan melaporkan **3029** di komputernya; selisih 3 itu dari folder `app/coba-pemutar/` yang belum di-commit di sana dan memang tidak ikut branch ini — bukan tes yang hilang. ✅ **Uji-balik 2 titik**: pemutus `opener` dimatikan → **2 tes merah**; `window.open` dipaksa gagal → **2 tes merah**; berkas dipulihkan & dibandingkan **identik**. 🔴 **TEMUAN REKAN YANG BELUM SAYA VERIFIKASI SENDIRI — jangan diteruskan sebagai fakta:** ia melaporkan **323 dari 324 link Google Drive di katalog TERKUNCI** (penonton dibawa ke halaman login Google). Saya coba membuktikannya lewat jalur publik dan **gagal**: `/api/playly/unduh` cuma memulangkan link Playly sendiri (bukan link provider), dan halaman `/tonton` yang saya ambil nol link Drive. Membuktikannya butuh menelusuri simpanan `playly:link-unduhan` dari sisi admin. **Status: BELUM TERVERIFIKASI**, bukan salah dan bukan benar. ❓ Rekan juga minta owner cek **Google Search Console → Abusive Experience Report** untuk layarindo.com: dugaannya Chrome menandai situs ini karena iklan pop-up (`NEXT_PUBLIC_AD_BANNER_HTML` pernah disiapkan untuk Adsterra/Monetag). Kalau benar ditandai, perbaikan ini **menambal gejalanya**, tapi penandaannya sendiri hanya hilang lewat peninjauan ulang di sana — ini pekerjaan owner, bukan kode. ⚠️ **TIDAK disentuh: `DownloadModal` (popup unduhan DRAMA).** Polanya sama (`target="_blank"`), jadi kemungkinan besar kena masalah yang sama — rekan sengaja menahannya menunggu keputusan owner. 🪤 Identitas git branch ini **masih ber-author `masradenbagus89-ui`**, bukan rekan — masalah yang sudah tercatat di AGENTS.local.md #7, jadi riwayat git tetap tak bisa menjawab "siapa mengerjakan ini". ✅ **DIVERIFIKASI TAYANG 2026-11-30 dini hari** — bukan sekadar "deploy sukses": berkas statis produksi berubah (tanda build baru), delapan alamat **200** (`/` `/beranda` `/film` `/discover` `/katalog` `/api/dramas` `/tonton/…`), dan **jalan cadangannya dibaca langsung di bundel yang dikirim ke penonton** — `/_next/static/chunks/0bg4ecttdzeef.js` memuat `0!==e.button||e.ctrlKey||…||(e.preventDefault(),(e,t)=>{let a=t.open(e,"_blank");if(a){try{a.opener=null}catch{}return}t.location.assign(e)})`. Ketiga bagiannya terbukti ada: penjaga tombol modifier · pemutus `opener` · cadangan `location.assign`. 🪤 Nama fungsinya HILANG saat dipadatkan, jadi memverifikasi lewat nama (`bukaTautanLuar`) akan **selalu gagal dan terbaca seperti fitur tak tayang** — cari BENTUK kodenya, bukan namanya.
 
 **Sebelumnya:** 2026-11-29 (malam) — ✅ **RILIS `6aacfe9` TERKIRIM, antrean KOSONG** (`main` = `origin` = `dramaku` = `e6a3578` (commit catatan menyusul di atas rilisnya)). Owner memberi izin: *"sekarang kamu push bro"*. Urutan ditaati: gerbang → `dramaku` (cermin) → `origin` (tombol rilis). **10 commit · 15 berkas.** 🎬 **Isinya: baris pintasan beranda jadi 5 chip yang semuanya FILM SAJA, plus seksi Terpopuler diisi film.** Rinciannya di lima seksi `## 2026-11-29` di bawah. Ringkasnya: `Kualitas Terbaik` → `?sort=rating&rating=7&year=2025-2026&kind=movie` · `Update Terbaru` → `?sort=terbaru&kind=movie` · `Terpopuler` → `?sort=populer&kind=movie` · `Rekomendasi` → `?sort=rating&kind=movie` · `2026` → `?year=2026&kind=movie`; nol tombol tab tersisa di beranda. Seksi badan halaman: Film Terbaru (film) · Drama Asia (**drama**, satu-satunya tempat dracin) · Terpopuler (film) · Rekomendasi (film), nol judul kembar. 🔴 **TEMUAN BARU SAAT PUSH — TIGA TES FLAKY, DAN GERBANG SEMPAT MERAH KARENANYA.** Gerbang pertama berhenti di langkah 4 dengan **3 gagal / 3018 lolos**: `tests/admin-bootstrap-default.test.ts` · `tests/jeda-akun-penonton.test.ts` · `tests/jeda-koin-iklan.test.ts`. Ketiganya **TIDAK disentuh** commit mana pun hari ini. Diperiksa: `git status` **bersih**, HEAD sama persis. Ketiganya **LOLOS** saat dijalankan sendiri (41 tes), dan seluruh suite **LOLOS** saat diulang (3021/3021) tanpa satu baris pun diubah. Jadi penyebabnya **saling-ganggu antar berkas tes saat jalan paralel** (ketiganya membaca env/saklar fitur), bukan kode rusak. ⚠️ **AKIBATNYA BERBAHAYA DAN PERLU DIBERESKAN: gerbang bisa MERAH PALSU, dan sesi berikutnya bisa membuang waktu memburu "kerusakan" yang tidak ada — atau lebih buruk, mulai terbiasa mengabaikan gerbang merah.** Yang BENAR dilakukan saat gerbang merah: jangan push, jalankan ulang berkas yang merah sendirian + seluruh suite, dan bandingkan. Kalau hijau semua dengan kode yang sama → flaky, catat; kalau tetap merah → kode rusak. **Belum diperbaiki** — perlu keputusan owner (menyetel isolasi env antar berkas tes di `vitest.config.ts`). ✅ Gerbang terakhir sebelum push **LOLOS 5/5** (build · `tsc` 0 error · **3021 tes / 213 berkas** · nol berkas rahasia), dan push-nya *fast-forward* (nol commit remote yang belum ada di lokal — tak ada pekerjaan siapa pun tertimpa). ❓ **Dua hal yang masih menunggu keputusan owner:** (1) "Terpopuler" tidak punya dasar peringkat untuk film — **tidak ada data penonton untuk film sama sekali** (diperiksa di tiga tempat); (2) film belum ikut **DIURUTKAN** di `/discover` — `saringFilm` cuma menyaring, dan mengubahnya mengenai semua pemakai. 🧹 **Catatan hari ini ikut DISAPU dari klaim basi (2026-11-29 malam):** tujuh baris yang masih berbunyi *"SIAP RILIS, belum di-push"* / *"MENUNGGU IZIN OWNER: N commit belum di-push"* diralat jadi **SUDAH TAYANG**. Riwayatnya TIDAK dihapus — cuma statusnya dibetulkan, dan jumlah baris berkas diperiksa SAMA sebelum/sesudah (12.176) supaya nol isi hilang. Kenapa repot: pelajaran 2026-11-23 mencatat catatan yang berbohong dipercaya **tiga sesi berturut-turut**. ⭐ **Aturan: sesudah rilis, sapu dulu kata "belum di-push" di HANDOFF & antrean sebelum menutup sesi.**
 
@@ -134,14 +136,95 @@
 
 ---
 
-## 2026-11-30 (ke-6) — 🎬 Naskah video dokumentasi versi LAYARINDO (permintaan atasan owner)
+## 2026-12-01 — 🛑 Kerja Cloudflare R2 DIBATALKAN owner; pohon kerja bersih lagi
 
-> **Status: NASKAH SELESAI & terukur. Berkas `.mp4`-nya BELUM ada — perekaman giliran manusia.**
-> Nol berkas repo disentuh (selain catatan ini). Nol kode, nol rilis.
+**Owner:** *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload
+dari mitra playly."*
+
+### Yang dibatalkan: CARANYA, bukan masalahnya
+
+Rencana R2 lahir dari permintaan owner 2026-11-30: *"tolong kamu sambungkan drama china biar tetap
+online seperti nomor 2 walaupun PC saya mati"*. **Masalah itu nyata dan tetap berlaku** — video
+drama mati begitu PC owner mati.
+
+Yang berubah adalah jalan keluarnya: bukan lagi Cloudflare R2, melainkan **seluruh video
+di-upload lewat mitra Playly**, sehingga penyimpanan ada di sisi mitra dan PC owner tidak lagi
+jadi syarat video bisa ditonton.
+
+### 📦 Kodenya TIDAK dihapus — diarsipkan
+
+Branch **`arsip/r2-dibatalkan-2026-12-01`** (commit `7ec8352`), **tidak digabung ke `main`**:
+
+| Berkas | |
+|---|---|
+| `lib/r2.ts` | baru — klien S3 + presigned URL |
+| `lib/video-sumber.ts` | baru — memilih sumber video: tunnel PC atau R2 |
+| `pc-backup-agent/unggah-ke-r2.ps1` | baru — pengunggah dari PC owner |
+| `tests/video-sumber.test.ts` | baru |
+| 3 route API + `lib/video.ts` | disambungkan ke pemilih sumber |
+| `package.json` | `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` |
+
+Total 10 berkas / 1.234 baris. Dipanggil kembali hanya atas keputusan baru owner.
+
+Diperiksa sebelum diarsipkan: seluruh perubahan di 4 berkas lama memang **murni perancah R2** —
+termasuk pemisahan `namaBerkasVideo()` di `lib/video.ts`, yang lahir supaya tunnel dan R2 memakai
+aturan penamaan berkas yang sama. **Nol perbaikan lain yang ikut terbawa.**
+
+### 🚩 Dua dokumen R2 yang SUDAH ter-commit diberi penanda DIBATALKAN
+
+`docs/lintasai/rencana/2026-11-30-video-drama-ke-cloudflare-r2.md` dan `docs/panduan-r2-owner.md`
+sudah masuk repo lewat `c152534`. Tanpa penanda, keduanya terbaca sebagai rencana yang masih
+berlaku — persis "catatan yang berbohong" yang sudah mahal di repo ini.
+
+Yang paling mendesak: **panduan itu menyuruh owner membuat akun Cloudflare, bucket R2, dan kunci
+API.** Mengikutinya berarti membuat kredensial untuk layanan yang tidak jadi dipakai — dan
+kredensial menganggur adalah risiko keamanan yang tidak dibayar manfaat apa pun.
+
+Isi lamanya **tidak dihapus** (+22/−0 dan +18/−0): pengukuran & alasannya masih berharga kalau
+topik "video mati saat PC mati" muncul lagi.
+
+### ⚠️ Hampir salah buang — ini pelajarannya
+
+Pohon kerja memuat 11 berkas menggantung, dan sekilas semuanya terlihat "kerja R2 sesi lain".
+**Ternyata tidak.** Perubahan `HANDOFF.md` di antaranya sama sekali bukan soal R2 — isinya catatan
+**video dokumentasi Layarindo yang sudah JADI** (12:48 · 1920×1080 · 92 MB), lengkap dengan
+buktinya, dan di situ tertulis sendiri *"Nol berkas repo disentuh selain catatan ini"*.
+
+Kalau pohon kerja disapu dengan satu perintah (`git checkout -- .` / `git clean -fd`), **rekaman
+kerja selesai itu ikut hilang** tanpa satu pun peringatan.
+
+> ⭐ **ATURAN: sebelum membuang perubahan yang belum di-commit, PERIKSA ISI tiap berkas satu per
+> satu.** Di repo yang dipakai beberapa sesi sekaligus, berkas yang "menggantung bersama" sering
+> milik pekerjaan yang BERBEDA. Yang dipakai di sini: baca `git diff` tiap berkas, hitung berapa
+> barisnya menyebut topik yang dibatalkan, dan baca sendiri yang tidak menyebutnya.
+
+Catatan video itu ikut di-commit bersama seksi ini supaya tidak hilang — **isinya milik sesi
+lain**, saya hanya menyelamatkannya.
+
+### Bukti sesudah dibersihkan
+
+- nol berkas R2 di disk (`lib/r2.ts`, `lib/video-sumber.ts`, `tests/video-sumber.test.ts`,
+  `pc-backup-agent/unggah-ke-r2.ps1` — keempatnya hilang dari `main`)
+- nol rujukan `aws-sdk` / `videoSumber` / `R2_BUCKET` di kode yang ter-commit
+- pohon kerja `main` bersih
+
+---
+
+## 2026-11-30 (ke-6) — 🎬 VIDEO DOKUMENTASI LAYARINDO **JADI** (12:48) · kini menunggu suara ElevenLabs
+
+> **Status: `.mp4` SUDAH ADA dan sudah ditonton owner.** Dipotong 3 bagian untuk ganti suara di
+> ElevenLabs; penyatunya sudah dibuat & diuji. **Nol berkas repo disentuh** selain catatan ini —
+> nol kode, nol rilis, nol SQL. Seluruh pekerjaan video hidup di luar repo
+> (`D:\Users\user18\dramaku-video` + `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO`).
+>
+> ⚠️ **Baca seksi ini dari BAWAH kalau buru-buru** — urutannya kronologis, dan tiga blok pertama
+> ditulis saat videonya masih berupa naskah. Yang berlaku: *"✅ VIDEONYA JADI"* ke bawah.
 
 **Pemicu:** owner — *"video tutorial yang kemarin bisa kamu update karena atasan saya minta"* →
 *"sekarang kan dramaku sudah berubah jadi layarindo jadi kamu update video tutorialnya"*, lalu
-mengirim tangkapan layar aturan dari atasannya.
+mengirim tangkapan layar aturan dari atasannya, lalu *"coba kamu pelajari video rekan saya, saya
+maunya kamu buat seperti itu jadi begitu admin lain buka layarindo mereka langsung paham dimana
+add drama dimana cek imdb"*.
 
 ### Di mana video lama itu (jangan dicari ulang)
 
@@ -164,16 +247,18 @@ How (problem solving)** · babak 3 **Teknis** (boleh screenshot di babak 2 & 3) 
 menjelaskan product ini kepada client"* · *"sama seperti dokumentasi sebelumnya, cuma yang ini
 ada tambahan teknis (lebih detail)"* · **Reset Password DICORET = tidak usah dibahas**.
 
-### Hasil
+### Hasil tahap 1 — naskah tulis (SUDAH DIGANTIKAN naskah mesin, lihat di bawah)
 
-**`D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\NASKAH.md`** — satu naskah 14:30, 50 adegan,
-tiap adegan punya narasi + teks layar, plus 3 lampiran (daftar 11 screenshot · catatan
-perekaman · tabel beda-dengan-dokumentasi-lama).
+**`3-VIDEO-DOKUMENTASI-LAYARINDO\NASKAH.md`** — naskah 14:30, 50 adegan, 3 lampiran.
+⚠️ **Ini versi bergaya presentasi investor.** Sesudah owner mengirim video rekan, bentuknya digeser
+jadi **onboarding admin**, dan naskah yang BENAR-BENAR direkam adalah
+`dramaku-video/naskah-layarindo.json` (+ `NASKAH-BERWAKTU.md` hasil mesin). Berkas `NASKAH.md`
+ditahan sebagai riwayat, **jangan dipakai sebagai acuan**.
 
-### Bukti
+### Bukti tahap 1
 
-- ✅ **Durasi terukur, bukan ditebak:** 1.850 kata narasi → **12,3–14,2 menit** (130–150 kata/menit)
-  — masuk batas 10–15 menit. Babak 1 = 458 kata ≈ **3,3 menit** (target atasan 3 menit).
+- ✅ **Durasi terukur, bukan ditebak:** 1.850 kata narasi → **12,3–14,2 menit** (130–150 kata/menit).
+  Perkiraan ini terbukti akurat: video jadinya **12:48**.
 - ✅ **Nol cap waktu mundur · nol narasi tanpa teks layar** (diperiksa skrip, 50 adegan).
 - ✅ Tiap klaim naskah punya blok *Sumber klaim* (`berkas:baris` atau hasil ukur produksi).
 
@@ -227,17 +312,154 @@ terekam), bukan dari salinan basi.
 Narasi TTS 44,3 detik, **cocok dengan perkiraan naskah (0:45)** — jadi estimasi 130–150 kata/menit
 itu terbukti akurat, bukan tebakan.
 
-### Sisa pekerjaan video
+### ✅ VIDEONYA JADI — `layarindo-documentation-30-nov-2026.mp4`
 
-- **Babak 1 (panel admin) belum direkam** — butuh `zz-salinan-app` disegarkan dari repo + dijalankan
-  di port lokal. 🪤 Di mesin ini port bisa dipegang penyewa lain, jadi WAJIB diverifikasi servernya
-  benar milik kita sebelum merekam.
-- 🪤 Kalau salinan dipakai, **`data/dramas.json` harus disegarkan dari `/api/dramas`** dulu — kalau
-  tidak, dashboard di layar menunjukkan 34 judul sementara narasi menyebut 40. Katalog produksi
-  sudah tersimpan saat sesi ini.
-- Babak 2, 3, dan Penutup bisa langsung dari produksi (tanpa login).
-- Ganti nama folder Drive **"dramaku tutorial" → "layarindo tutorial"**; putuskan nasib 9 video lama
-  (arsip atau dibuang).
+Owner mengirim video rekan (ManageDay, 14:52) sebagai contoh gaya + aturan atasan, lalu minta:
+*"begitu admin lain buka layarindo mereka langsung paham dimana add drama dimana cek imdb"*.
+
+**Hasil di `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\`:**
+`layarindo-documentation-30-nov-2026.mp4` (**12:48 · 1920×1080 · H.264 25fps · audio AAC** · 92 MB)
++ `.srt`-nya + 5 berkas per-bagian + `NASKAH-BERWAKTU.md`.
+
+**Gaya meniru video rekan (dibedah dari 45 frame, bukan ditebak):** babak 1 = rekaman layar +
+caption bawah + **bingkai kuning** pada tombol yang dibicarakan; babak 2 & 3 = **kartu slide gelap**
+(Why merah · How hijau · Teknis biru, badge bernomor, chip tech-stack, diagram kotak-berpanah).
+Kartu slide dibuat sendiri di `dramaku-video/zz-slide/` (HTML + server mungil) lalu direkam seperti
+halaman biasa.
+
+**Bukti:** perekaman exit 0 dengan *"Semua langkah tutorial berjalan"* (nol selector meleset dari
+21 target) · penggabungan *"Semua narasi masuk utuh"* · jumlah bagian **768,4s = berkas utuh 768,4s**
+(nol yang hilang) · subtitle terakhir berakhir 12:47,57 di video 12:48,38 · lembar kontak video final
+diperiksa dengan mata: Dashboard menampilkan **40 / 2494 / 40:40** sesuai narasi, dan tarikan IMDb
+benar-benar memulangkan data *Furiosa*.
+
+### 🪤 Empat jebakan mahal yang ditemukan hari ini
+
+1. **`next dev` + `node_modules` junction = halaman TIDAK PERNAH hydrate.** Panel admin berhenti di
+   *"Memeriksa akses…"* selamanya; nol error JS, server balas 200 — jadi terlihat seperti naskah yang
+   salah. Dibuktikan dengan memeriksa properti `__react` pada elemen DOM (nol = React tak hidup).
+   **Obatnya: `next build --webpack` lalu `next start`.** Turbopack TIDAK BISA (menolak menyeberangi
+   junction, bahkan sesudah `turbopack.root` ditunjuk) — webpack bisa.
+2. **Mode berkas di produksi butuh `ALLOW_FILE_MODE=1`** (`lib/supabase.ts:102`), kalau tidak
+   `next start` mati saat start dengan pesan setelan Supabase.
+3. **Satu video Playly tanpa judul = halaman depan 500.** `slugJudul` (`lib/tonton.ts:45`) tidak
+   punya penjaga untuk judul kosong, dan `rakitIndeksSaran` (`lib/saran-cari.ts:82`) mengopernya apa
+   adanya. Diukur: **0 dari 625** video produksi tanpa judul, jadi ini **lubang yang menunggu**, bukan
+   bug yang sedang terjadi. Penjaga 1 baris akan menutupnya — **belum dikerjakan, menunggu owner.**
+4. **Jalan masuk admin SUDAH BERUBAH.** Tombol "Admin" kuning di halaman depan **tidak ada lagi** —
+   diukur: nol tautan `/admin` di `/` maupun `/beranda`. Sekarang lewat **halaman Profil**. Tautan
+   login di halaman depan pun berbunyi **"Masuk sebagai pengelola"**, bukan "Masuk". Dokumentasi lama
+   salah soal ini, dan video baru sudah memakai yang benar.
+
+### 🎙️ Tahap lanjutan: suara mesin diganti di ElevenLabs (owner, 30 Nov sore)
+
+Owner menonton videonya lalu memutuskan menggantinya dengan suara ElevenLabs —
+**batas unggah di sana 5 menit**, sementara video 12:48. Maka dipotong **3 bagian**:
+`potongan-untuk-elevenlabs/potongan-0{1,2,3}-dari-3.mp4` (**4:21 · 4:21 · 4:07**).
+
+🔑 **Potongannya di JEDA ANTAR KALIMAT, bukan per angka bulat.** Titik potong hanya boleh di awal
+sebuah adegan (dibaca dari `zz-rekaman-layarindo/*.penanda.json`), lalu digeser **0,35 detik lebih
+awal** supaya potongan berikutnya punya jeda pembuka. Diukur `volumedetect`: ketiga sambungan
+**-91 dB = senyap total**. Total potongan **768,4s = asli 768,4s**.
+
+🪤 **Dua jebakan pengukuran yang sempat menipu di sini** — keduanya salah UKUR, bukan salah potong:
+(a) `ffmpeg -af volumedetect` menulis hasil ke **stderr lalu keluar dengan kode 0**, jadi menangkap
+stderr hanya di blok `catch` memulangkan kosong dan semuanya terbaca "ada suara";
+(b) jendela ukur 0,6 detik lebih panjang dari jeda 0,35 detik yang sengaja dipasang, jadi suara
+kalimat pertama ikut terukur. Sesudah dibetulkan: ✅ ketiganya senyap.
+
+**Penyatu sudah ada DAN sudah diuji:** `zz-skrip/satukan-suara-baru.mjs`. Menerima kiriman berupa
+video (hasil Dubbing) maupun suara saja (hasil Voice Changer) — dideteksi dari ekstensi, dicocokkan
+lewat **nomor di nama berkas** (bukan urutan abjad). Beda panjang ditangani: suara pendek di-`apad`,
+suara panjang membuat gambar diperpanjang dengan `tpad` frame beku. **Diuji end-to-end** dengan
+tiruan kiriman (2 mp3 + 1 mp4) → hasil **768,5s** vs asli 768,4s; berkas uji sudah dibersihkan.
+
+Petunjuk untuk owner ada di `potongan-untuk-elevenlabs/BACA-DULU.txt`; hasil unduhan ditaruh di
+`potongan-untuk-elevenlabs/suara-baru/`. Hasil akhir ditulis sebagai berkas BARU
+(`layarindo-documentation-SUARA-BARU.mp4`) — video lama tidak ditimpa.
+
+### 🔴 TABRAKAN JADWAL: domain dirilis saat video sedang direkam
+
+Sesi LAIN di folder yang sama merilis **3 commit** selama sesi video ini berjalan — ketahuan dari
+`git status` yang menyusut sendiri, bukan dari pemberitahuan apa pun:
+`464a0ae` (catatan rilis tombol unduh) · **`c152534` feat(domain): layarindo.online jadi alamat
+resmi, .com dialihkan 308** · `658e00f` (catatan rilisnya).
+
+Diukur sesudahnya: `https://layarindo.com/` → **308** → `https://layarindo.online/` (200).
+Penonton tetap sampai, jadi ini **bukan kerusakan**.
+
+**Dampak ke video:** dua tempat menyebut alamat lama —
+(1) pembuka adegan 3, teks layar *"dramaapp.vercel.app → layarindo.com"*;
+(2) penutup adegan 2, narasi *"bisa dibuka di layarindo titik com"* + teks layarnya.
+✅ **URL bar tidak ikut terekam** (Playwright merekam viewport saja), jadi tidak ada alamat lama
+yang tergambar di layar selain dua teks di atas.
+
+✅ **KEPUTUSAN OWNER 30 Nov: DIBIARKAN, tidak direkam ulang** (*"Biarkan, langsung unggah"*).
+Alasan yang diterima: `.com` tetap mengantar penonton lewat 308, jadi isinya tidak salah — hanya
+menyebut alamat lama. **JANGAN merekam ulang dua adegan itu atas inisiatif sendiri di sesi
+berikutnya.** Kalau nanti owner berubah pikiran, perbaikannya murah: keduanya ber-`basis: utama`
+(direkam dari produksi), jadi cukup buat ulang suara 2 adegan itu → rekam ulang
+`bagian-0-pembuka` + `bagian-4-penutup` → gabung → satukan → potong ulang; nol server lokal.
+
+🪤 **Pelajaran prosedur:** di folder yang dipakai beberapa sesi sekaligus, fakta produksi yang
+diukur di awal pekerjaan bisa **basi sebelum pekerjaan selesai**. Untuk pekerjaan panjang
+(perekaman 13 menit), ukur ulang fakta yang dinarasikan **tepat sebelum merekam**, bukan di awal
+sesi.
+
+### ✅ 1 Des 2026 — SUARA ELEVENLABS SUDAH MASUK, video utuh dirakit ulang
+
+Owner mengirim **3 berkas `.mp3`** ke `suara-baru/` → disatukan jadi
+**`layarindo-documentation-SUARA-BARU.mp4`** (**12:48,46** · 1920×1080 · H.264 25fps · AAC · 45 MB)
++ `layarindo-documentation-SUARA-BARU.srt` (40 cue, cue terakhir tutup di 12:46,27).
+Video bersuara mesin yang lama **tetap ada** dan tidak ditimpa.
+
+**Bukti suaranya benar-benar berganti** (bukan sekadar berkas baru): jendela 20 detik yang sama
+diukur di kedua berkas → mean **-20,0 dB → -16,0 dB**, puncak **-0,5 → -1,1 dB**.
+
+**Kesejajaran suara-gambar diukur, bukan diasumsikan:** tiap awal kalimat di suara baru mendarat
+**rata-rata 0,49–0,65 detik** dari posisi aslinya, **terburuk 1,51 detik** di ekor potongan 3 —
+sebatas selisih panjang berkasnya sendiri (−0,74 / −0,79 / −2,23 detik), jadi **tidak menumpuk**.
+Subtitle disesuaikan: **34 dari 40 cue dilekatkan ke awal kalimat sungguhan** di suara baru
+(`silencedetect`), 6 sisanya lewat penskalaan linear; pergeseran terbesar 1,73 detik.
+
+### 🪤 Dua kesalahan UKUR di tahap ini — jangan diulang
+
+1. **Membandingkan kalimat ke-i lama dengan kalimat ke-i baru itu SALAH** begitu jumlah jeda yang
+   terdeteksi berbeda (54 vs 35, karena jeda di suara baru lebih pendek dari ambang 0,45 dtk).
+   Hasilnya "suara lari 80 detik" — padahal yang dibandingkan dua kalimat yang berlainan.
+   **Cara yang sah: tetangga terdekat**, bukan nomor urut. Sesudah dibetulkan: selisih ≤1,5 detik.
+   Pelajaran umum: kalau sebuah pengukuran memulangkan angka yang mustahil besar, curigai
+   ALAT UKURNYA dulu sebelum menyimpulkan barangnya rusak.
+2. **Pencocok nama berkas kena nama berkasnya sendiri.** Pola angka sederhana membuat
+   `potongan-01-dari-3.mp3` ikut terbaca sebagai calon potongan **ke-3** (angka 3 di akhiran
+   "dari-3"), sehingga ketiganya cocok untuk nomor 3. Diperbaiki: cocokkan nama persis dulu, dan
+   buang akhiran `dari-\d+` sebelum mencari angka.
+
+### Sisa yang menunggu owner
+
+- **Tonton `layarindo-documentation-SUARA-BARU.mp4`** (versi ElevenLabs — INI yang dikirim ke
+  atasan), lalu unggah ke Drive bersama `.srt`-nya. Versi `…30-nov-2026.mp4` bersuara mesin =
+  arsip, jangan ikut dikirim.
+- Ganti nama folder Drive **"dramaku tutorial" → "layarindo tutorial"**; putuskan nasib 9 video lama.
+- Putuskan apakah penjaga judul-kosong (jebakan 3) dikerjakan.
+- ⚠️ Babak 1 jadi **4:50**, sementara atasan menulis "Tutorial penggunaan tools (3 menit)". Total
+  12:48 tetap di dalam batas 10–15 menit. Dipanjangkan sengaja karena permintaan owner justru
+  menonjolkan Tambah Drama + IMDb.
+
+### Cara merekam ulang (kalau naskah diubah)
+
+```
+# 1. salinan app: sudah ada di dramaku-video/zz-salinan-layarindo (build produksi)
+node node_modules/next/dist/bin/next start -p 3191      # dari folder salinan
+node zz-slide/server.mjs                                 # server kartu slide (3192)
+# 2. dari D:\Users\user18\dramaku-video
+powershell -File zz-skrip/buat-suara-episode.ps1 -Naskah naskah-layarindo.json -FolderSuara zz-suara-layarindo -Keluaran durasi-layarindo.json -PersenCepat 30
+DRAMAKU_BASIS=https://layarindo.com DRAMAKU_BASIS_SALINAN=http://127.0.0.1:3191 DRAMAKU_BASIS_SLIDE=http://127.0.0.1:3192 node zz-skrip/cek-selector-layarindo.mjs naskah-layarindo.json
+#    ^ jalankan INI dulu; perekaman penuh makan ~13 menit, selector salah baru ketahuan di ujung
+DRAMAKU_BASIS=... node zz-skrip/rekam-layarindo.mjs semua naskah-layarindo.json
+node zz-skrip/gabung-layarindo.mjs && node zz-skrip/gabung-penuh-layarindo.mjs
+node zz-skrip/buat-dokumen-layarindo.mjs && node zz-skrip/gabung-subtitle-layarindo.mjs
+```
 
 ---
 

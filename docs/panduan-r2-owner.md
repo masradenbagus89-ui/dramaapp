@@ -1,3 +1,21 @@
+> # 🛑 DIBATALKAN OWNER — 2026-12-01. JANGAN DIIKUTI LANGKAHNYA.
+>
+> Owner: *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload
+> dari mitra playly."*
+>
+> Panduan di bawah menyuruh owner **membuat akun Cloudflare, bucket R2, dan kunci API**. Semua
+> langkah itu **tidak perlu dikerjakan** — mengikutinya berarti membuat kredensial baru untuk
+> layanan yang tidak jadi dipakai, dan kredensial yang menganggur adalah risiko keamanan yang
+> tidak dibayar manfaat apa pun.
+>
+> Jalan yang dipilih sekarang: **seluruh video di-upload lewat mitra Playly**, jadi penyimpanan
+> ada di sisi mitra dan PC owner tidak lagi jadi syarat video bisa ditonton.
+>
+> Kodenya diarsipkan di branch `arsip/r2-dibatalkan-2026-12-01` (`7ec8352`), tidak digabung ke
+> `main`.
+
+---
+
 # Panduan owner — pindahkan video drama ke Cloudflare R2
 
 > Supaya drama China tetap bisa ditonton **walau PC kamu mati**.

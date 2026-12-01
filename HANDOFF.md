@@ -136,6 +136,92 @@
 
 ---
 
+## 2026-12-01 (ke-3) — 🔞 Film 18+ MATI karena gerbang usia Playly, bukan karena berkasnya hilang · ⏸️ BELUM di-commit
+
+**Keluhan owner:** *"sebagian film tidak bisa di play di layarindo tapi di playly bisa contohnya film mission imposoble"*.
+Layarindo menampilkan *"Gagal menghubungi server. Cek koneksi lalu coba lagi."*; dashboard Playly memutar
+film yang sama (status **Siap**, 915,2 MB, berjalan di menit 31:52).
+
+### ❌ KOREKSI: kesimpulan lama di `antrean-deploy.md:64` KELIRU
+
+Di sana tertulis *"~8% film Playly mati karena videonya sudah tidak ada di sisi mitra — bukan kerusakan kita"*.
+**Salah.** Berkasnya ada dan bisa diunduh sekarang juga. Yang terjadi: **Playly MENAHAN alamat berkas film
+bertanda dewasa sampai peminta menyatakan usianya** lewat header `X-Playly-Usia` — dan kode kita tidak pernah
+menyatakannya (nol kemunculan `perluUsia`/`ratingUsia`/`dewasa` di seluruh repo sebelum hari ini).
+
+### 📊 Angka nyata — SELURUH 663 film dipindai (bukan sampel)
+
+| | jumlah |
+|---|---|
+| alamat video ADA (normal) | **599** |
+| alamat video KOSONG | **64** |
+| ├─ karena gerbang usia 18+ | **63** |
+| ├─ karena gerbang usia 21+ | 0 |
+| └─ benar-benar tak punya berkas | **1** — `1793174736266` *Alien: Rubicon (2024)* |
+
+Jadi perbaikan ini memulihkan **63 dari 64** film mati. Yang satu itu memang kosong di sisi Playly
+(dugaan lama benar untuk 1 film, bukan ~50).
+
+### 🔬 Bukti yang dipakai (diukur, bukan ditebak)
+
+- `/api/public-video?id=1794971306244` tanpa header → `videoUrl: null`, `variants: []`, `perluUsia: true`, `dewasa: true`, `ratingUsia: 18`
+- permintaan sama + `X-Playly-Usia: 18` → `videoUrl` terisi, `perluUsia: false`
+- alamat itu diuji unduh: **`206` · `video/mp4` · 1.048.576 byte masuk**
+- nama header **bukan tebakan** — dibaca dari skrip Playly sendiri `legacy/gerbang-usia.min.js`:
+  `header(){ return usia>0 ? {"X-Playly-Usia": String(usia)} : {} }`
+- rumus usianya juga dari situ: `dewasa===true ? (ratingUsia===21 ? 21 : 18) : 0`
+
+### 🪤 Masalah KEDUA: pesannya menuduh koneksi penonton yang sehat
+
+Rantainya: Playly balas `videoUrl: null` → route kita balas **502** + pesan jelas → **Cloudflare MEMBUANG
+badan balasan 5xx** dan menggantinya teks polos `error code: 502` → `res.json()` di browser melempar →
+masuk `catch` → tampil *"cek koneksi"*. Dibuktikan dengan pembanding: balasan **404** route yang sama lolos
+utuh sebagai JSON, hanya 5xx yang dibuang.
+
+⭐ **ATURAN YANG LAHIR: jangan pakai status 5xx untuk kegagalan yang pesannya ingin sampai ke penonton** —
+di produksi badannya tidak akan pernah tiba. Pakai 4xx, atau siapkan pesan cadangan dari status-nya.
+
+### 🔧 Yang dikerjakan (keputusan owner lewat popup: *"Tanya penonton dulu"*)
+
+| Berkas | Isi |
+|---|---|
+| `lib/gerbang-usia.ts` (**baru**) | Aturan murni: `usiaDiperlukanDari` (cermin rumus Playly), `bacaUsiaDinyatakan` (daftar TERTUTUP 18/21, digit polos, **tanpa `trim`**), `cukupUmur`, `teksGerbang` |
+| `lib/playly.ts` | `fetchPlaylyVideoUrl` → **`ambilBerkasVideoPlayly`**, pulang `{videoUrl, usiaDiperlukan}`. Header dikirim HANYA saat usia dinyatakan |
+| `app/api/playly/video/route.ts` | Baca `?usia=` di boundary → film 18+ tanpa pernyataan = **403** + `{perluUsia:18}`. Gerbang anti-IDOR **tidak disentuh** |
+| `app/components/player/PlaylyPlayer.tsx` | Layar gerbang + tombol "Saya 18+, putar film"; konfirmasi disimpan `sessionStorage` (sekali per sesi, bukan per film). Pesan gagal dipisah: `fetch` gagal ≠ server menjawab tapi badannya bukan JSON |
+
+⭐ **PRE-MORTEM yang menyelamatkan fitur ini:** permintaan ber-usia WAJIB `cache: "no-store"`. Kalau ikut
+`next: { revalidate: 300 }`, balasan pertama (tanpa header, `videoUrl` null) dipakai ulang **5 menit**,
+sehingga tombol "Saya 18+" tidak melakukan apa-apa — gerbang yang terlihat jalan tapi mati.
+
+### ✅ Bukti
+
+- **219 berkas / 3.088 tes LOLOS** · build ✓ · `tsc` **0 error** · nol berkas rahasia
+- **22 penjaga baru** (`tests/gerbang-usia.test.ts` 15 + 7 di `tests/playly-video-route.test.ts`)
+- **Uji-balik 3 titik, semuanya MERAH lalu dipulihkan identik:** (1) gerbang di route dilumpuhkan → 4 merah ·
+  (2) rumus bersandar `perluUsia` bukan `dewasa` → 3 merah · (3) penjaga digit dicabut → 2 merah
+- 🪤 `npm run gerbang` memberi **exit 127 PALSU** di langkah 4 (npm bersarang). Build & `tsc` benar lolos;
+  tesnya dijalankan ulang langsung lewat `npx vitest run` — **jangan baca 127 itu sebagai hijau**
+
+### ⚠️ Batas yang harus tetap jujur
+
+Gerbang usia = **PERNYATAAN**, bukan pembuktian. Penonton tinggal mengklik, dan siapa pun bisa memanggil
+`/api/playly/video?id=…&usia=18` langsung. Itu **sama kuatnya** dengan gerbang Playly sendiri (header yang
+juga diisi browser) — kita mengikuti pengaman mitra, tidak melemahkannya. Satu tes sengaja **merah kalau ada
+yang menulis kata "verifikasi"** di teks gerbang.
+
+### 🔴 Sisa untuk owner
+
+1. **Belum di-commit, belum di-push, belum tayang** — izin rilis milik owner (§5.5).
+2. **Sebagian film 18+ kemungkinan SALAH LABEL di sisi Playly** — *Mission Impossible*, *Ashiap Man (2022)*,
+   *Transformers Battle in Jakarta* bukan film dewasa. Label itu milik Playly; minta mereka membetulkannya
+   kalau tak ingin penonton dikedipi gerbang untuk film biasa.
+3. `1793174736266` *Alien: Rubicon (2024)* tetap mati — berkasnya memang tidak ada di Playly.
+
+Rincian: `docs/lintasai/rencana/2026-12-01-gerbang-usia-film-playly.md`.
+
+---
+
 ## 2026-12-01 (ke-2) — 🔴 Tembok "500 video" di panel IMDb KETEMU & diperbaiki · ⏸️ BELUM di-push
 
 **Keluhan owner:** *"dari awal film yang ada tetap 500 padahal sudah banyak yang diupload dari playly"*.
@@ -240,15 +326,26 @@ lain**, saya hanya menyelamatkannya.
 
 ---
 
-## 2026-11-30 (ke-6) — 🎬 VIDEO DOKUMENTASI LAYARINDO **JADI** (12:48) · kini menunggu suara ElevenLabs
+## 2026-11-30 → 01-12 — 🎬 VIDEO DOKUMENTASI LAYARINDO **SELESAI** · versi 3, 13:22, tajam
 
-> **Status: `.mp4` SUDAH ADA dan sudah ditonton owner.** Dipotong 3 bagian untuk ganti suara di
-> ElevenLabs; penyatunya sudah dibuat & diuji. **Nol berkas repo disentuh** selain catatan ini —
-> nol kode, nol rilis, nol SQL. Seluruh pekerjaan video hidup di luar repo
-> (`D:\Users\user18\dramaku-video` + `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO`).
+> ### 📌 KEADAAN AKHIR (baca ini saja kalau buru-buru)
+> **BERKAS YANG DIKIRIM KE ATASAN:** `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\`
+> **`layarindo-documentation-SUARA-BARU.mp4`** — **13:22 · 1920×1080 · 12 fps · SUARA ELEVENLABS**,
+> plus `.srt`-nya (41 cue, sudah diselaraskan ke suara baru).
+> Berkas `layarindo-documentation-01-des-2026.mp4` = versi SUARA MESIN, simpan sebagai pembanding.
+> Seluruh versi lama ada di `arsip-v1/`, **jangan ikut diunggah**.
 >
-> ⚠️ **Baca seksi ini dari BAWAH kalau buru-buru** — urutannya kronologis, dan tiga blok pertama
-> ditulis saat videonya masih berupa naskah. Yang berlaku: *"✅ VIDEONYA JADI"* ke bawah.
+> **Isinya:** katalog drama 3:57 · **Video Playly 2:48** · Why/How 3:34 · Teknis 2:39 · penutup 0:36.
+> Tanpa pembuka, tanpa adegan login — keduanya dibuang atas permintaan owner.
+>
+> **Yang masih di tangan owner:** unggah ke Drive + ganti nama folder Drive
+> "dramaku tutorial" → "layarindo tutorial".
+>
+> **Nol berkas repo disentuh** selain catatan ini — nol kode, nol rilis, nol SQL. Seluruh pekerjaan
+> video hidup di luar repo (`D:\Users\user18\dramaku-video` + folder hasil di atas).
+>
+> ⚠️ **Sisa seksi ini KRONOLOGIS** — angka di blok-blok awal (12:48, 14:10) sudah kedaluwarsa dan
+> ditahan sebagai riwayat. Yang berlaku hanya kotak ini dan blok *"VERSI 3"*.
 
 **Pemicu:** owner — *"video tutorial yang kemarin bisa kamu update karena atasan saya minta"* →
 *"sekarang kan dramaku sudah berubah jadi layarindo jadi kamu update video tutorialnya"*, lalu
@@ -452,6 +549,120 @@ sebatas selisih panjang berkasnya sendiri (−0,74 / −0,79 / −2,23 detik), j
 Subtitle disesuaikan: **34 dari 40 cue dilekatkan ke awal kalimat sungguhan** di suara baru
 (`silencedetect`), 6 sisanya lewat penskalaan linear; pergeseran terbesar 1,73 detik.
 
+### ✅ 1 Des 2026 (ke-2) — VERSI 2: login dibuang, Video Playly jadi babak sendiri
+
+Owner: *"bagian ini bisa diskip tidak karena terlalu lama dan kamu fokus jelaskan bagian admin
+terutama video playly"* (mengirim tangkapan layar halaman login + grup Video Playly dikotaki merah).
+Dua keputusan owner: **buang adegan login saja** (pembuka tetap), dan **rekam Video Playly dari
+panel PRODUKSI**.
+
+**Hasil: `layarindo-documentation-01-des-2026.mp4` — 14:10.** Versi lama dipindah ke
+`arsip-v1/` supaya tidak tertukar.
+
+| Bagian | v1 | v2 |
+|---|---|---|
+| Pembuka | 0:49 | 0:49 |
+| Panel admin — katalog drama | 5:12 (termasuk 3 adegan login) | **3:57** (login dibuang) |
+| **Video Playly** | 20 detik, 1 adegan | **2:37, 8 adegan** |
+| Why/How · Teknis · Penutup | 3:34 · 2:39 · 0:33 | sama |
+| **TOTAL** | 12:48 | **14:10** |
+
+⚠️ **Totalnya NAIK, bukan turun** — potongan login menghemat 42 detik, Video Playly menambah 2:17.
+Masih di dalam batas 10–15 menit atasan. Kalau nanti harus dipendekkan, yang paling aman dipangkas
+bagian Why/How (3:34), bukan Video Playly.
+
+### ✅ 1 Des 2026 (ke-3) — VERSI 3: pembuka dibuang + TULISAN TIDAK BURAM LAGI
+
+Dua permintaan owner: *"kita mulai dari bagian ini saja karena yang sebelum menu ini sepertinya
+tidak perlu"* (pembuka dibuang) dan *"perbaiki juga hasil videonya karena tulisannya blur tidak
+jelas"*.
+
+**Hasil: `layarindo-documentation-01-des-2026.mp4` — 13:22** (dari 14:10). Versi buram dipindah ke
+`arsip-v1/`. Pembuka **tidak dihapus** — naskahnya disimpan di `meta.pembuka_dikeluarkan` pada
+`naskah-layarindo.json`, jadi memasangnya kembali tidak perlu merekam ulang.
+
+### ✅ 1 Des 2026 (ke-4, PENUTUP) — suara ElevenLabs versi 3 masuk, video SELESAI
+
+Owner menaruh 3 `.mp3` di `suara-baru/` → disatukan jadi
+**`layarindo-documentation-SUARA-BARU.mp4`** (13:22 · **12 fps dipertahankan** · audio AAC).
+Bukti suara berganti: jendela 20 detik yang sama diukur di kedua berkas → mean **-19,4 → -15,7 dB**.
+Subtitle: 41 cue, **32 dilekatkan ke awal kalimat sungguhan** di suara baru, pergeseran terbesar
+1,85 detik. Kesejajaran suara-gambar: rata-rata **0,09–0,65 detik**, terburuk 1,57 detik di ekor
+potongan 3 — sebatas selisih panjang berkasnya sendiri, tidak menumpuk.
+
+🪤 **Cacat yang nyaris menghapus hasil kerja ketajaman.** Versi pertama `satukan-suara-baru.mjs`
+meng-encode ulang gambar dengan `-c:v libx264 -crf 23 -r 25` untuk SEMUA potongan — padahal
+mengganti suara **tidak mengubah satu piksel pun**. Itu menggerus hasil perekam tajam DAN memaksa
+12 fps jadi 25 fps (frame kembar, berkas membengkak, nol manfaat). Diperbaiki: `-c:v copy` kalau
+gambar tidak perlu disentuh, dan `crf 18 preset slow` hanya saat frame memang harus dibekukan
+(suara baru lebih panjang dari gambarnya). **Pelajaran: sebelum menempelkan audio, tanya dulu —
+apakah gambarnya benar-benar perlu di-encode ulang?**
+
+### 🔑 AKAR MASALAH BURAM — perekam bawaan Playwright, bukan encoding akhir
+
+Diukur, bukan ditebak: rekaman mentah **614–889 kb/s** untuk 1080p penuh tulisan kecil (patokan
+teks 1080p tajam: 3.000–8.000 kb/s), dan frame dari rekaman mentah sama buramnya dengan hasil akhir
+— jadi penggabung (`crf 18 preset slow`) **bukan** penyebabnya. Sesi 4 Okt sudah pernah
+menyimpulkan hal yang sama di `zz-skrip/uji-ketajaman2.mjs` baris 1: *"Metode A (recordVideo
+bawaan) sudah terbukti rendah"*.
+
+**Obatnya: `zz-skrip/rekam-layarindo-tajam.mjs`** — menangkap screenshot JPEG q90 berurutan lalu
+dialirkan ke ffmpeg (`-f image2pipe` → x264 crf 18). Sumber naik ke **2.290 kb/s**. Bedanya paling
+kelihatan **saat layar menggulir**: pada versi lama wajah di poster dan teks jadi lembek, pada versi
+baru tetap tajam (dibandingkan berdampingan, diperbesar 2×).
+
+⚖️ **Harga yang dibayar:** gerakan jadi **12 fps** (sebelumnya 25). Untuk video dokumentasi yang
+dibaca, teks tajam lebih berharga daripada gulir mulus. **Perekam lama tidak dihapus** — kalau suatu
+saat gerak mulus lebih penting, `rekam-layarindo.mjs` masih ada dan `gabung-layarindo.mjs`
+mendahulukan `.mp4` (tajam) kalau ada, jatuh ke `.webm` (lama) kalau tidak.
+
+### 🪤 BUG YANG HAMPIR LOLOS: adegan pertama HILANG dari video
+
+Versi pertama perekam tajam menangkap dan menulis frame di SATU loop. `page.screenshot()` menunggu
+halaman tenang, dan di halaman katalog yang berat satu panggilan menggantung belasan detik → nol
+frame ditulis → lalu seluruh jeda diisi MUNDUR memakai frame yang baru tertangkap, yang isinya sudah
+adegan BERIKUTNYA. Akibatnya **adegan 1 (14 detik) lenyap**, dan narasinya berjalan di atas gambar
+adegan 2.
+
+🔴 **Yang membuatnya berbahaya: jumlah frame totalnya BENAR** (2843 frame = 236,9 dtk untuk episode
+237 dtk), jadi nol tanda di log. Ketahuan hanya karena frame video diperiksa dengan mata di
+beberapa cap waktu. **Pelajaran: untuk perekaman, "panjangnya pas" BUKAN bukti isinya benar — ambil
+frame di beberapa detik dan baca caption-nya.**
+
+Perbaikan: penangkap dan penulis dipisah jadi dua loop; penulis mengikuti jam dinding dan selalu
+punya frame; screenshot diberi `timeout: 4000` + `animations: "disabled"`.
+
+### 🔴 Kenapa Video Playly WAJIB dari produksi (jangan coba dari salinan lagi)
+
+Daftar filmnya **tidak disimpan di situs kita** — diambil dari layanan Playly memakai kunci API.
+Di salinan lokal yang tampil cuma *"Kunci API Playly belum dipasang"* dan *"Belum ada video di akun
+Playly kita"*. Kuncinya **tidak ada di database** (65 entri `app_data` disapu, nol cocok) dan
+**tidak ada di `.env.local`** — halaman Kunci menyebut sendiri tempatnya: **Environment Variable
+`PLAYLY_API_KEY` di server**, jadi hanya ada di panel Railway.
+
+**Pagar yang dipegang saat merekam produksi** (owner mengizinkan 1 Des 2026): hanya grup Video
+Playly + Webhook + Kunci yang dibuka · **Kelola Admin dan Laporan & Chat TIDAK disentuh** (data
+pribadi) · nol tombol Simpan/Hapus/Uji ditekan · disapu otomatis: **nol email tergambar** di 4 dari
+5 halaman. Halaman Kunci memang memuat baris *"Masuk sebagai admin@dramaku.com"* → **diburamkan**
+lewat field `samar` yang baru ditambahkan ke perekam (pola yang sama dipakai video rekan).
+Kunci API-nya sendiri sudah tersensor oleh panel (`plyk_••••••••4zhl`), aman direkam.
+
+### 🪤 Tiga jebakan BARU di tahap ini
+
+1. **`String.replace` dengan regex tanpa flag `g` cuma mengganti yang PERTAMA.** Tambalan sandi
+   mengenai 1 dari 2 tempat; perekaman mati di episode 1 dengan `sandi is not defined` — sesudah
+   menunggu 80 detik. Periksa SEMUA kemunculan sesudah menambal, jangan cuma yang pertama.
+2. **Penanda peran di browser harus bernilai `admin`, bukan nama kunci akun.** Akun produksi
+   dinamai `adminProd`, dan nilai itu ikut masuk ke `localStorage` → aplikasi membacanya sebagai
+   penonton dan menggambar **bilah merah "sesinya masih penonton"** di sepanjang babak. Tidak
+   terlihat dari log mana pun; ketahuan hanya karena frame video diperiksa dengan mata. Sekarang
+   AKUN punya field `peran` tersendiri.
+3. **Panel Video Playly MENGGANTI bagian yang tampil tiap menu sidebar diklik.** Judul *"Video yang
+   tampil di halaman penonton"* ada di bagian bawaan (IMDb), BUKAN di bagian "Daftar video Playly" —
+   jadi menyorotnya sesudah pindah menu pasti gagal. Urutan adegan harus mengikuti bagian mana yang
+   sedang tampil. Diukur, bukan ditebak: sesudah klik Daftar, yang tampak hanya "Video dari Playly",
+   "Daftar video Playly", "Video yang sudah terpasang di Layarindo".
+
 ### 🪤 Dua kesalahan UKUR di tahap ini — jangan diulang
 
 1. **Membandingkan kalimat ke-i lama dengan kalimat ke-i baru itu SALAH** begitu jumlah jeda yang
@@ -467,14 +678,18 @@ Subtitle disesuaikan: **34 dari 40 cue dilekatkan ke awal kalimat sungguhan** di
 
 ### Sisa yang menunggu owner
 
-- **Tonton `layarindo-documentation-SUARA-BARU.mp4`** (versi ElevenLabs — INI yang dikirim ke
-  atasan), lalu unggah ke Drive bersama `.srt`-nya. Versi `…30-nov-2026.mp4` bersuara mesin =
-  arsip, jangan ikut dikirim.
+- ⬅️ **TITIK LANJUT:** tonton **`layarindo-documentation-SUARA-BARU.mp4`** (13:22, suara
+  ElevenLabs) — INI yang dikirim ke atasan. Lalu unggah ke Drive bersama `.srt`-nya.
+- ✅ Tahap ElevenLabs **SUDAH SELESAI** (owner menaruh 3 mp3 di `suara-baru/` pada 1 Des 12:01,
+  langsung disatukan). Tidak ada yang perlu diunggah ulang ke ElevenLabs.
+- Seluruh versi lama ada di `arsip-v1/` — jangan ikut diunggah ke Drive. Berkas
+  `layarindo-documentation-01-des-2026.mp4` = versi suara mesin, simpan sebagai pembanding.
 - Ganti nama folder Drive **"dramaku tutorial" → "layarindo tutorial"**; putuskan nasib 9 video lama.
 - Putuskan apakah penjaga judul-kosong (jebakan 3) dikerjakan.
-- ⚠️ Babak 1 jadi **4:50**, sementara atasan menulis "Tutorial penggunaan tools (3 menit)". Total
-  12:48 tetap di dalam batas 10–15 menit. Dipanjangkan sengaja karena permintaan owner justru
-  menonjolkan Tambah Drama + IMDb.
+- ℹ️ Porsi babak sekarang: katalog drama **3:57** · Video Playly **2:48** · Why/How **3:34** ·
+  Teknis **2:39** · penutup **0:36**. Atasan menulis "Tutorial penggunaan tools (3 menit)";
+  gabungan dua babak panel jadi 6:45 karena owner minta Tambah Drama, IMDb, dan Video Playly
+  ditonjolkan. Kalau harus dipendekkan, pangkas Why/How — bukan Video Playly.
 
 ### Cara merekam ulang (kalau naskah diubah)
 

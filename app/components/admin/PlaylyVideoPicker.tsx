@@ -41,11 +41,22 @@ import type { PlaylyEmbed } from "@/lib/store";
 type Status = "loading" | "error" | "empty" | "ready";
 
 /**
- * Plafon halaman yang diminta browser.
- * Angkanya sama dengan PLAYLY_MAKS_HALAMAN di lib/playly.ts. Berkas itu
- * tidak diimpor ke sini: isinya jalan di server dan membawa kunci Playly.
+ * Plafon VIDEO yang dikumpulkan browser, menyalin PLAYLY_MAKS_VIDEO di
+ * lib/playly.ts. Berkas itu tidak diimpor ke sini: isinya jalan di server dan
+ * membawa kunci Playly.
+ *
+ * 🪤 Satuannya VIDEO, bukan halaman — dan itu disengaja. Plafon "10 halaman"
+ * yang dipakai sampai 2026-12-01 memotong daftar tepat di 500, karena Playly
+ * cuma melayani 50 video per panggilan di jalur mitra (diukur hari itu: mereka
+ * punya 697). Alasan lengkapnya ada di komentar PLAYLY_MAKS_VIDEO.
  */
-const MAKS_HALAMAN_DAFTAR = 10;
+const MAKS_VIDEO_DAFTAR = 5_000;
+
+/**
+ * Pengaman kedua, menyalin PLAYLY_MAKS_PANGGILAN: menjaga browser tidak
+ * memanggil tanpa henti kalau tiap halaman isinya kelewat sedikit.
+ */
+const MAKS_PANGGILAN_DAFTAR = 150;
 type Pesan = { type: "ok" | "error"; text: string };
 
 export type PilihanDrama = { id: string; title: string; episodes: number };
@@ -160,9 +171,10 @@ export default function PlaylyVideoPicker({
         }
         setStatus("ready");
         if (!lanjut) return;
-        if (halaman >= MAKS_HALAMAN_DAFTAR) {
+        if (kumpulan.length >= MAKS_VIDEO_DAFTAR || halaman >= MAKS_PANGGILAN_DAFTAR) {
           setPeringatanSisa(
-            "Sebagian film sudah tampil. Batas halaman tercapai — tekan Muat ulang kalau masih kurang.",
+            `Batas pengaman tercapai di ${kumpulan.length} film — sisanya belum dimuat. ` +
+              "Tekan Muat ulang kalau masih kurang.",
           );
           return;
         }

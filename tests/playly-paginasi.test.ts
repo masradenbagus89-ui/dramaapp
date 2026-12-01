@@ -238,10 +238,8 @@ describe("pengaman paginasi", () => {
     expect(hasil.error).toBeNull();
   });
 
-  it("Playly yang TAK PERNAH habis dihentikan di batas 10 halaman", async () => {
-    // Pengaman kedua: kalau tiap halaman terus memberi video baru sambil bilang
-    // masih ada lagi, tanpa batas ini server kita berputar tanpa henti dan
-    // halaman penonton menggantung. Batasnya PLAYLY_MAKS_HALAMAN = 10.
+  /** Playly yang tak pernah mengaku habis, dengan ukuran halaman yang diatur. */
+  function pasangPlaylyTakHabis(perHalaman: number) {
     const diminta: string[] = [];
     vi.stubGlobal("fetch", async (url: string | URL) => {
       diminta.push(String(url));
@@ -249,22 +247,87 @@ describe("pengaman paginasi", () => {
       return new Response(
         JSON.stringify({
           ok: true,
-          count: 20,
+          count: perHalaman,
           total: 999999,
           offset,
           hasMore: true, // selamanya
-          videos: Array.from({ length: 20 }, (_, i) => videoPalsu(offset + i + 1)),
+          videos: Array.from({ length: perHalaman }, (_, i) => videoPalsu(offset + i + 1)),
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     });
+    return diminta;
+  }
+
+  it("Playly yang TAK PERNAH habis dihentikan di plafon 5.000 video", async () => {
+    // Pengaman utama: kalau tiap halaman terus memberi video baru sambil bilang
+    // masih ada lagi, tanpa batas ini server kita berputar tanpa henti dan
+    // halaman penonton menggantung. Halaman 100-an: plafon VIDEO yang menggigit
+    // duluan (50 panggilan x 100), bukan plafon panggilan.
+    const diminta = pasangPlaylyTakHabis(100);
     pakaiKunci(true);
 
     const hasil = await fetchPlaylyVideosKita(CONFIG);
 
-    expect(diminta).toHaveLength(10);
-    expect(hasil.videos).toHaveLength(200); // 10 halaman x 20
+    expect(hasil.videos).toHaveLength(5_000);
+    expect(diminta).toHaveLength(50);
     expect(hasil.error).toBeNull();
+  });
+
+  it("halaman kelewat kecil dihentikan di plafon 150 panggilan, bukan menggantung", async () => {
+    // Pengaman kedua. Plafon video tidak cukup sendirian: 1 video per halaman
+    // berarti 5.000 panggilan HTTP sebelum plafon itu tersentuh.
+    const diminta = pasangPlaylyTakHabis(1);
+    pakaiKunci(true);
+
+    const hasil = await fetchPlaylyVideosKita(CONFIG);
+
+    expect(diminta).toHaveLength(150);
+    expect(hasil.videos).toHaveLength(150);
+    expect(hasil.error).toBeNull();
+  });
+
+  // ---- PENJAGA BUG 500 (owner melaporkannya 2026-12-01) -------------------
+  //
+  // Panel admin IMDb berhenti di "Total video 500" walau video terus diunggah.
+  // Sebabnya pengaman dulu dihitung per-HALAMAN (10), sementara /api/videos
+  // melayani 50 per panggilan — 10 x 50 = tembok 500 yang tak pernah bergerak.
+  // Angka di tes ini bukan karangan: diukur langsung ke Playly hari itu dengan
+  // kunci mitra sungguhan (mereka punya 697, melayani 50 walau diminta 100).
+  //
+  // Tes ini MERAH kalau ada yang mengembalikan pengaman ke satuan halaman.
+  it("697 video yang dilayani 50-per-halaman terambil SEMUA, bukan berhenti di 500", async () => {
+    const semua = Array.from({ length: 697 }, (_, i) => videoPalsu(i + 1));
+    const diminta = pasangPlaylyPalsu(semua, { batasServer: 50 });
+    pakaiKunci(true);
+
+    const hasil = await fetchPlaylyVideosKita(CONFIG);
+
+    expect(hasil.videos).toHaveLength(697);
+    expect(diminta).toHaveLength(14); // 13 x 50 + 47
+    // Yang PALING BARU duduk di halaman terakhir — persis yang dulu hilang.
+    expect(hasil.videos.at(-1)?.title).toBe("Video ke-697");
+    // Dan video ke-501 (anak pertama di balik tembok lama) juga ikut.
+    expect(hasil.videos.some((v) => v.title === "Video ke-501")).toBe(true);
+  });
+
+  it("plafonnya tidak lagi bergantung ukuran halaman Playly", async () => {
+    // Inti perbaikannya: 600 video yang sama harus utuh baik saat Playly
+    // melayani 50 per panggilan maupun 100. Dengan pengaman per-halaman, yang
+    // 50 berhenti di 500 dan yang 100 lolos — beda hasil untuk data yang sama.
+    const semua = Array.from({ length: 600 }, (_, i) => videoPalsu(i + 1));
+
+    pasangPlaylyPalsu(semua, { batasServer: 50 });
+    pakaiKunci(true);
+    const kecil = await fetchPlaylyVideosKita(CONFIG);
+
+    vi.unstubAllGlobals();
+    pasangPlaylyPalsu(semua, { batasServer: 100 });
+    pakaiKunci(true);
+    const besar = await fetchPlaylyVideosKita(CONFIG);
+
+    expect(kecil.videos).toHaveLength(600);
+    expect(besar.videos).toHaveLength(600);
   });
 
   it("video yang sama muncul di dua halaman TIDAK digandakan", async () => {

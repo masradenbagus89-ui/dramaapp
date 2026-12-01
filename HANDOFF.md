@@ -136,6 +136,32 @@
 
 ---
 
+## 2026-12-01 (ke-2) — 🔴 Tembok "500 video" di panel IMDb KETEMU & diperbaiki · ⏸️ BELUM di-push
+
+**Keluhan owner:** *"dari awal film yang ada tetap 500 padahal sudah banyak yang diupload dari playly"*.
+
+**Sebabnya — diukur langsung ke Playly, bukan ditebak** (skrip sekali-pakai, kunci mitra dari `.env.railway.local`):
+
+| Endpoint | Playly punya | Dilayani per panggilan | Pengaman lama | Terambil |
+|---|---|---|---|---|
+| `/api/videos` (panel IMDb + halaman penonton) | **697** | **50** (walau diminta `limit=100`) | 10 **halaman** | **500** 🔴 |
+| `/api/catalog` | 1.997 | 100 | 10 halaman | 1.000 |
+
+`PLAYLY_MAKS_HALAMAN = 10` dikalikan 50 = tembok **500** yang tak pernah bergerak. **197 video hilang** — dan karena Playly mengurut **terlama dulu**, yang hilang justru yang **baru diunggah**. Bukan cuma di admin: `fetchPlaylyVideosKita` yang sama dipakai halaman penonton, jadi 197 video itu **tidak tayang ke siapa pun**.
+
+**Perbaikannya** — satuan pengaman diganti dari HALAMAN → VIDEO (akar masalahnya: isi tiap halaman ditentukan Playly, bukan kita):
+- `lib/playly.ts` — `PLAYLY_MAKS_VIDEO = 5.000` + `PLAYLY_MAKS_PANGGILAN = 150` (pengaman kedua: halaman kelewat kecil tak boleh bikin server menggantung).
+- `app/components/admin/PlaylyVideoPicker.tsx` — plafon kembar di sisi browser (10 halaman di sana = tembok 500 yang sama).
+- `tests/playly-paginasi.test.ts` — **4 tes penjaga**, merah kalau satuannya dikembalikan ke halaman.
+
+**Gerbang pra-rilis: LOLOS** (dijalankan langkah-demi-langkah, bukan `npm run gerbang` — lihat jebakan di bawah). `.next` dihapus → `next build` **exit 0** → `tsc --noEmit` **0 error** → **3.062 tes / 218 berkas LOLOS** → nol berkas env ter-stage. Berubah: 3 berkas kode + 2 berkas catatan.
+
+⏸️ **BELUM di-commit & BELUM di-push** — menunggu izin owner (push ke `origin main` = tombol rilis). Setelah tayang, angka panel harus jadi **697**, bukan 500.
+
+🪤 **Jebakan baru yang terbukti hari ini: `npm run gerbang` keluar dengan exit 127 PALSU** walau dijalankan di foreground tanpa pipa (output terputus di tengah `next build` yang sebenarnya sukses). Ini perluasan catatan lama "npm bersarang exit 127 palsu" — ternyata **bukan cuma di pipa dan di latar**. Jalan keluarnya: jalankan keempat langkahnya langsung (`rm -rf .next`, `npx next build`, `npx tsc --noEmit`, `npx vitest run`), urutan **build sebelum tsc** tetap wajib.
+
+---
+
 ## 2026-12-01 — 🛑 Kerja Cloudflare R2 DIBATALKAN owner; pohon kerja bersih lagi
 
 **Owner:** *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload

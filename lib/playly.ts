@@ -1067,13 +1067,44 @@ function lemparKalauBadanGagal(data: unknown): void {
 const PLAYLY_LIMIT_PER_HALAMAN = 100;
 
 /**
- * Pengaman: berapa halaman paling banyak yang diikuti.
+ * Pengaman UTAMA: sebanyak-banyaknya VIDEO yang dikumpulkan sekali telusur.
  *
- * Ada supaya `hasMore` yang keliru selalu-true di sisi Playly tidak membuat
- * server kita berputar tanpa henti. 10 halaman x 100 = 1.000 video — jauh di
- * atas kebutuhan sekarang (42 milik mitra, 291 di katalog publik).
+ * 🪤 DULU pengaman ini dihitung dalam satuan HALAMAN (`PLAYLY_MAKS_HALAMAN = 10`),
+ * dan itulah bug yang memotong daftar admin tepat di 500 — ditemukan 2026-12-01
+ * dari keluhan owner "film tetap 500 padahal sudah banyak yang diupload".
+ *
+ * Sebabnya: berapa video per halaman ditentukan PLAYLY, bukan kita. Diukur
+ * langsung ke mereka hari itu dengan kunci mitra sungguhan:
+ *   /api/videos  : melayani **50** per panggilan walau kita minta limit=100,
+ *                  total yang mereka punya **697**.
+ *   /api/catalog : melayani 100 per panggilan, total **1.997**.
+ * Jadi "10 halaman" diam-diam berarti plafon **500** di jalur mitra tapi 1.000
+ * di jalur katalog. Begitu video mitra tumbuh melewati 500, video ke-501 dan
+ * seterusnya tidak pernah terambil — dan karena Playly mengurut TERLAMA DULU,
+ * yang hilang justru yang baru diunggah. Tidak ada error yang muncul; panelnya
+ * cuma berhenti di angka bulat yang terlihat seperti jumlah sebenarnya.
+ *
+ * Satuan VIDEO membuat plafonnya berarti sama di kedua jalur dan bisa dibaca
+ * apa adanya: angka di bawah INILAH batasnya, tak perlu dikalikan apa pun.
+ *
+ * 5.000 dipilih dengan ukuran nyata di tangan (697 dan 1.997 di atas), jadi
+ * ±7x ruang tumbuh — bukan angka tebakan.
  */
-const PLAYLY_MAKS_HALAMAN = 10;
+const PLAYLY_MAKS_VIDEO = 5_000;
+
+/**
+ * Pengaman KEDUA: sebanyak-banyaknya panggilan HTTP sekali telusur.
+ *
+ * Plafon video di atas tidak cukup sendirian. Playly yang membalas sedikit
+ * video per halaman sambil terus bilang `hasMore` akan membuat server kita
+ * memanggil ratusan kali sebelum plafon video tersentuh, dan halaman yang
+ * menunggunya menggantung. Inilah yang menjaga hal itu.
+ *
+ * 150 x 50 (ukuran halaman mitra terukur) = 7.500, di atas plafon video — jadi
+ * dalam keadaan wajar pengaman VIDEO yang bicara duluan, dan angka ini hanya
+ * bekerja saat balasan Playly tidak masuk akal.
+ */
+const PLAYLY_MAKS_PANGGILAN = 150;
 
 /** Tempel limit & offset ke alamat, tanpa merusak query yang mungkin sudah ada. */
 function urlHalamanPlayly(baseUrl: string, offset: number): string {
@@ -1169,7 +1200,7 @@ async function ambilSemuaHalamanPlayly(
   const sudahAda = new Set<string>();
   let offset = 0;
 
-  for (let halaman = 1; halaman <= PLAYLY_MAKS_HALAMAN; halaman++) {
+  for (let panggilan = 1; panggilan <= PLAYLY_MAKS_PANGGILAN; panggilan++) {
     const hasil = await ambilSatuHalamanPlayly(
       baseUrl,
       headers,
@@ -1185,14 +1216,24 @@ async function ambilSemuaHalamanPlayly(
     }
     rejected.push(...hasil.rejected);
     if (hasil.offsetBerikutnya == null) return { videos, rejected };
+
+    // Plafon video diperiksa SESUDAH halaman ini masuk: yang sudah terlanjur
+    // diambil tetap dipakai, yang dihentikan cuma permintaan berikutnya.
+    if (videos.length >= PLAYLY_MAKS_VIDEO) {
+      console.warn(
+        `[playly] berhenti di plafon ${PLAYLY_MAKS_VIDEO} video (${videos.length} terambil); ` +
+          "Playly masih menyatakan ada lagi. Naikkan PLAYLY_MAKS_VIDEO kalau ini bukan kekeliruan.",
+      );
+      return { videos, rejected };
+    }
     offset = hasil.offsetBerikutnya;
   }
 
   // Sampai di sini artinya batas pengaman yang menghentikan, bukan Playly.
   // Dicatat supaya pemotongan ini tidak pernah terjadi diam-diam.
   console.warn(
-    `[playly] berhenti di ${PLAYLY_MAKS_HALAMAN} halaman (${videos.length} video terambil); ` +
-      "Playly masih menyatakan ada lagi. Naikkan PLAYLY_MAKS_HALAMAN kalau ini bukan kekeliruan.",
+    `[playly] berhenti di ${PLAYLY_MAKS_PANGGILAN} panggilan (${videos.length} video terambil); ` +
+      "Playly membalas halaman yang terlalu kecil sambil terus bilang masih ada lagi.",
   );
   return { videos, rejected };
 }

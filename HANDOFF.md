@@ -136,7 +136,7 @@
 
 ---
 
-## 2026-12-01 (ke-3) — 🔞 Film 18+ MATI karena gerbang usia Playly, bukan karena berkasnya hilang · ⏸️ BELUM di-commit
+## 2026-12-01 (ke-3) — 🔞 Film 18+ MATI karena gerbang usia Playly, bukan karena berkasnya hilang · ✅ TAYANG `2fade7b`
 
 **Keluhan owner:** *"sebagian film tidak bisa di play di layarindo tapi di playly bisa contohnya film mission imposoble"*.
 Layarindo menampilkan *"Gagal menghubungi server. Cek koneksi lalu coba lagi."*; dashboard Playly memutar
@@ -212,7 +212,7 @@ yang menulis kata "verifikasi"** di teks gerbang.
 
 ### 🔴 Sisa untuk owner
 
-1. **Belum di-commit, belum di-push, belum tayang** — izin rilis milik owner (§5.5).
+1. ✅ **SUDAH TAYANG** — owner memberi izin *"sekarang commit lalu push bro"*; urutan ditaati: gerbang → `dramaku` (cermin) → `origin` (rilis) → verifikasi di situs sungguhan. `8433fbe..3e078bd`, fast-forward kedua remote. Deploy mendarat ditandai berubahnya `mulai` di `/api/health` (`02:53:24` → `13:16:10`). Diverifikasi dengan Chrome yang MENGKLIK tombolnya di `layarindo.online`: gerbang muncul → sebelum klik video nol alamat → sesudah klik `<video>` `readyState=4` durasi **7.416 detik (2:03:36)** · film 18+ kedua langsung jalan tanpa ditanya lagi · `usia=17`/`usia=18.0` tetap **403** · 7 alamat penonton **200**. **Rollback 1 baris:** `git revert 2fade7b && git push origin main`.
 2. **Sebagian film 18+ kemungkinan SALAH LABEL di sisi Playly** — *Mission Impossible*, *Ashiap Man (2022)*,
    *Transformers Battle in Jakarta* bukan film dewasa. Label itu milik Playly; minta mereka membetulkannya
    kalau tak ingin penonton dikedipi gerbang untuk film biasa.

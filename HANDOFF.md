@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-12-01 — 🛑 **KERJA CLOUDFLARE R2 DIBATALKAN OWNER; pohon kerja bersih lagi.** Owner: *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload dari mitra playly."* ⭐ **Yang dibatalkan CARA KERJANYA, bukan masalahnya** — masalah aslinya nyata dan tetap berlaku (video drama mati begitu PC owner mati, permintaan owner 2026-11-30 *"biar tetap online walaupun PC saya mati"*); yang berubah: jalan keluarnya bukan lagi R2 melainkan **seluruh video di-upload lewat mitra Playly**, jadi penyimpanan pindah ke sisi mitra. 📦 **KODENYA TIDAK DIHAPUS — diarsipkan di branch `arsip/r2-dibatalkan-2026-12-01` (`7ec8352`)**: 10 berkas / 1.234 baris (`lib/r2.ts`, `lib/video-sumber.ts`, `pc-backup-agent/unggah-ke-r2.ps1`, `tests/video-sumber.test.ts`, sambungan ke 3 route API + `lib/video.ts`, dan `@aws-sdk/client-s3` + `s3-request-presigner` di `package.json`). Branch itu **tidak digabung ke main** dan hanya dipanggil kembali atas keputusan baru owner. 🚩 **Dua dokumen R2 yang SUDAH ter-commit (`c152534`) diberi penanda DIBATALKAN di kepalanya** — `docs/lintasai/rencana/2026-11-30-video-drama-ke-cloudflare-r2.md` & `docs/panduan-r2-owner.md`. Penting karena panduan itu menyuruh owner **membuat akun Cloudflare + bucket + kunci API**: mengikutinya berarti membuat kredensial untuk layanan yang tidak jadi dipakai, dan kredensial menganggur itu risiko keamanan tanpa manfaat. Isi lamanya **tidak dihapus** (+22/−0 dan +18/−0) — pengukurannya masih berharga kalau topik "video mati saat PC mati" muncul lagi. ⚠️ **HAMPIR SALAH BUANG, dan ini pelajarannya:** perubahan `HANDOFF.md` di pohon kerja ternyata **BUKAN soal R2** — isinya catatan **video dokumentasi Layarindo yang sudah JADI** (12:48, milik sesi lain, nol berkas repo disentuh). Kalau saya menyapu pohon kerja dengan satu perintah, rekaman kerja selesai itu ikut hilang. ⭐ **ATURAN: sebelum membuang perubahan yang belum di-commit, PERIKSA ISI tiap berkas satu per satu — di repo yang dipakai beberapa sesi, berkas yang "kelihatan menggantung bersama" sering milik pekerjaan yang BERBEDA.** Catatan video itu ikut di-commit di sini supaya tidak hilang. ✅ Diperiksa sesudah dibersihkan: nol berkas R2 di disk, nol rujukan `aws-sdk`/`videoSumber` di kode ter-commit, pohon kerja `main` bersih.
+**Terakhir diisi:** 2026-12-02 — ✅ **RILIS `f0b57da` TAYANG, antrean KOSONG** (`main` = `origin` = `dramaku` = `f0b57da`). Owner: *"tarik brand yang yusup kerjakan"* — "brand" = cara owner menyebut **branch** (pola sama di baris 109 & 1183 berkas ini). Branch rekan **`fix/cek-berkas-gerbang-usia`** ditarik fast-forward, **1 baris kode + 3 tes**: `punyaFileVideo` kini mengenal tanda `perluUsia`, jadi panel admin berhenti mencap 63 film 18+ sebagai "upload putus". ❌ **KOREKSI — catatan rekan DAN komentar kode yang baru tayang salah menyebut film itu "disembunyikan dari penonton".** Rantainya berhenti di admin: `idVideoBelumSiap` cuma dipakai `POST /api/admin/playly/belum-siap` + penghitung di `PlaylyVisibilityManager.tsx:852`; grid `/film` & `/discover` menyaring **hanya** dari daftar sembunyi admin (`lib/playly-publik.ts:207`). 🎯 Dibuktikan dengan pengukuran, bukan pembacaan: HTML `/film` diambil **SEBELUM** deploy ternyata **sudah** memuat *Mission Impossible - The Reckoning (2025)* + id `1794971306244`. Perbaikannya tetap sah — cuma kalimat dampaknya yang dibesarkan. Gerbang **LOLOS 5/5** (219 berkas / **3091** tes — rekan menulis 3092, keliru 1), **uji-balik dikerjakan sendiri** → 1 tes merah saat baris perbaikannya dicabut. Tayang terbukti: `/api/health` `mulai` **07:03:36Z → 11:22:03Z**, 7 alamat penonton **200**, gerbang usia utuh (403 `perluUsia:18` / `usia=18` → 200 + alamat R2), admin **401**. **Nol SQL, nol env.** 🔴 Sisa owner: buka `/admin/videos/playly` → **Perlu dicek**, angkanya harus turun jauh. ⏸️ Owner memutuskan label "dibatasi pemilik" untuk film `pemutarWajib` **tidak** dikerjakan dulu. ⬇️ Rincian di seksi `## 2026-12-02`.
+
+**Sebelumnya:** 2026-12-01 — 🛑 **KERJA CLOUDFLARE R2 DIBATALKAN OWNER; pohon kerja bersih lagi.** Owner: *"kerja R2 itu tidak perlu karena kedepannya semua penyimpanan video akan di upload dari mitra playly."* ⭐ **Yang dibatalkan CARA KERJANYA, bukan masalahnya** — masalah aslinya nyata dan tetap berlaku (video drama mati begitu PC owner mati, permintaan owner 2026-11-30 *"biar tetap online walaupun PC saya mati"*); yang berubah: jalan keluarnya bukan lagi R2 melainkan **seluruh video di-upload lewat mitra Playly**, jadi penyimpanan pindah ke sisi mitra. 📦 **KODENYA TIDAK DIHAPUS — diarsipkan di branch `arsip/r2-dibatalkan-2026-12-01` (`7ec8352`)**: 10 berkas / 1.234 baris (`lib/r2.ts`, `lib/video-sumber.ts`, `pc-backup-agent/unggah-ke-r2.ps1`, `tests/video-sumber.test.ts`, sambungan ke 3 route API + `lib/video.ts`, dan `@aws-sdk/client-s3` + `s3-request-presigner` di `package.json`). Branch itu **tidak digabung ke main** dan hanya dipanggil kembali atas keputusan baru owner. 🚩 **Dua dokumen R2 yang SUDAH ter-commit (`c152534`) diberi penanda DIBATALKAN di kepalanya** — `docs/lintasai/rencana/2026-11-30-video-drama-ke-cloudflare-r2.md` & `docs/panduan-r2-owner.md`. Penting karena panduan itu menyuruh owner **membuat akun Cloudflare + bucket + kunci API**: mengikutinya berarti membuat kredensial untuk layanan yang tidak jadi dipakai, dan kredensial menganggur itu risiko keamanan tanpa manfaat. Isi lamanya **tidak dihapus** (+22/−0 dan +18/−0) — pengukurannya masih berharga kalau topik "video mati saat PC mati" muncul lagi. ⚠️ **HAMPIR SALAH BUANG, dan ini pelajarannya:** perubahan `HANDOFF.md` di pohon kerja ternyata **BUKAN soal R2** — isinya catatan **video dokumentasi Layarindo yang sudah JADI** (12:48, milik sesi lain, nol berkas repo disentuh). Kalau saya menyapu pohon kerja dengan satu perintah, rekaman kerja selesai itu ikut hilang. ⭐ **ATURAN: sebelum membuang perubahan yang belum di-commit, PERIKSA ISI tiap berkas satu per satu — di repo yang dipakai beberapa sesi, berkas yang "kelihatan menggantung bersama" sering milik pekerjaan yang BERBEDA.** Catatan video itu ikut di-commit di sini supaya tidak hilang. ✅ Diperiksa sesudah dibersihkan: nol berkas R2 di disk, nol rujukan `aws-sdk`/`videoSumber` di kode ter-commit, pohon kerja `main` bersih.
 
 **Sebelumnya:** 2026-11-29 (malam, ke-2) — 🔗 **BRANCH REKAN `fix/tombol-unduh-tab-diblokir` (`05e14ec`) SUDAH DITARIK & DIPERIKSA, tergabung dan ✅ SUDAH TAYANG (rilis `e32004c`, 2026-11-29 malam).** Isinya: tombol provider unduhan (Google Share · Telegram · Mega · Playly) tetap jalan saat browser **memblokir tab baru**. Penonton melapor tak satu pun tombol terbuka di Chrome/Edge, hanya muncul notifikasi *"Pop-up diblokir"* — kodenya **tidak rusak**, browser penonton itu menolak SEMUA tab baru dari layarindo.com. Perbaikannya `lib/buka-tautan-luar.ts` (baru): coba tab baru, kalau ditolak buka **di tab yang sama** (navigasi di tab sendiri tak pernah diblokir pemblokir pop-up). ✅ **GERBANG MANUAL SAYA KERJAKAN SENDIRI** — robot `ai-review.yml` memang **tidak jalan** untuk kerja rekan: (a) branch berbasis `e6a3578` (rilis hari ini) jadi **tidak tertinggal jauh**, nol bentrok saat merge; (b) ada `docs/serah-terima/2026-11-29-tombol-unduh-tab-diblokir.md` sesuai AGENTS.local.md #1; (c) **keamanan diperiksa, bukan diterima begitu saja**: jalan cadangan memakai `location.assign`, dan alamat provider sudah WAJIB `https://` + menolak `javascript:`/`data:` di `lib/playly-unduhan.ts:145`, jadi **nol lubang baru**; (d) `opener` diputus manual sesudah tab dibuka → tabnabbing tetap tertutup; (e) hanya klik kiri tanpa modifier yang diambil alih — Ctrl+klik, klik tengah, klik kanan "buka di tab baru" tetap perilaku bawaan, dan `href`/`target`/`rel` tetap dipasang sehingga tanpa JavaScript pun tombolnya berfungsi. ✅ **Gerbang LOLOS 5/5** di komputer owner (build · `tsc` 0 error · **3026 tes / 214 berkas** · nol berkas rahasia). **Hitungan tes klop: 3021 (main kita) + 5 tes baru rekan = 3026** — nol tes hilang. ⚠️ Rekan melaporkan **3029** di komputernya; selisih 3 itu dari folder `app/coba-pemutar/` yang belum di-commit di sana dan memang tidak ikut branch ini — bukan tes yang hilang. ✅ **Uji-balik 2 titik**: pemutus `opener` dimatikan → **2 tes merah**; `window.open` dipaksa gagal → **2 tes merah**; berkas dipulihkan & dibandingkan **identik**. 🔴 **TEMUAN REKAN YANG BELUM SAYA VERIFIKASI SENDIRI — jangan diteruskan sebagai fakta:** ia melaporkan **323 dari 324 link Google Drive di katalog TERKUNCI** (penonton dibawa ke halaman login Google). Saya coba membuktikannya lewat jalur publik dan **gagal**: `/api/playly/unduh` cuma memulangkan link Playly sendiri (bukan link provider), dan halaman `/tonton` yang saya ambil nol link Drive. Membuktikannya butuh menelusuri simpanan `playly:link-unduhan` dari sisi admin. **Status: BELUM TERVERIFIKASI**, bukan salah dan bukan benar. ❓ Rekan juga minta owner cek **Google Search Console → Abusive Experience Report** untuk layarindo.com: dugaannya Chrome menandai situs ini karena iklan pop-up (`NEXT_PUBLIC_AD_BANNER_HTML` pernah disiapkan untuk Adsterra/Monetag). Kalau benar ditandai, perbaikan ini **menambal gejalanya**, tapi penandaannya sendiri hanya hilang lewat peninjauan ulang di sana — ini pekerjaan owner, bukan kode. ⚠️ **TIDAK disentuh: `DownloadModal` (popup unduhan DRAMA).** Polanya sama (`target="_blank"`), jadi kemungkinan besar kena masalah yang sama — rekan sengaja menahannya menunggu keputusan owner. 🪤 Identitas git branch ini **masih ber-author `masradenbagus89-ui`**, bukan rekan — masalah yang sudah tercatat di AGENTS.local.md #7, jadi riwayat git tetap tak bisa menjawab "siapa mengerjakan ini". ✅ **DIVERIFIKASI TAYANG 2026-11-30 dini hari** — bukan sekadar "deploy sukses": berkas statis produksi berubah (tanda build baru), delapan alamat **200** (`/` `/beranda` `/film` `/discover` `/katalog` `/api/dramas` `/tonton/…`), dan **jalan cadangannya dibaca langsung di bundel yang dikirim ke penonton** — `/_next/static/chunks/0bg4ecttdzeef.js` memuat `0!==e.button||e.ctrlKey||…||(e.preventDefault(),(e,t)=>{let a=t.open(e,"_blank");if(a){try{a.opener=null}catch{}return}t.location.assign(e)})`. Ketiga bagiannya terbukti ada: penjaga tombol modifier · pemutus `opener` · cadangan `location.assign`. 🪤 Nama fungsinya HILANG saat dipadatkan, jadi memverifikasi lewat nama (`bukaTautanLuar`) akan **selalu gagal dan terbaca seperti fitur tak tayang** — cari BENTUK kodenya, bukan namanya.
 
@@ -133,6 +135,49 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-12-02 — ✅ TAYANG `f0b57da`: pengecek berkas kenal gerbang usia · ❌ koreksi "disembunyikan dari penonton"
+
+**Perintah owner:** *"Commit: f0b57da — fix(playly): film 18+ tidak lagi dicap 'video belum siap' · Push: branch fix/cek-berkas-gerbang-usia tarik brand yang yusup kerjakan"*. **"brand" = "branch"** — pola yang sama sudah tercatat di baris 109 & 1183 berkas ini, jadi jangan lagi dicari sebagai pekerjaan merek/logo.
+
+**Ini kerja REKAN (Yusup), bukan kerja owner**, walau `git log` menunjukkan nama owner. Tiga sidik jarinya: (a) ter-push **hanya** ke `dramaku` — rekan tak punya akses tulis ke `origin`; (b) author memakai identitas owner, jebakan yang sudah tertulis di `AGENTS.local.md` #7; (c) membawa `docs/serah-terima/2026-12-02-cek-berkas-gerbang-usia.md`, berkas yang memang wajib dibuat rekan. Ditarik **fast-forward** dari `10072b2` → nol commit tertinggal, nol bentrok, **1 baris kode + 3 tes**.
+
+**Isi perbaikannya.** `punyaFileVideo` (`lib/playly.ts:1587`) adalah pengecek "berkas video film ini masih ada, atau upload-nya putus". Ia belum mengenal tanda `perluUsia`, jadi film 18+ yang berkasnya ADA ikut dicap rusak. Sekarang `perluUsia === true` dibaca sebagai "berkas ada tapi alamatnya sedang ditahan gerbang usia".
+
+### ❌ KOREKSI PENTING — dampaknya jauh lebih kecil dari yang ditulis
+
+Catatan serah-terima rekan §2 menyebut perubahan ini mengenai *"(b) penyaring video yang tampil ke penonton (`lib/playly-publik.ts:274`, grid /film & /discover)"*, dan komentar yang **kini sudah tayang** di `lib/playly.ts:1591` menulis *"63 film yang berkasnya ADA dicap 'upload putus' lalu disembunyikan dari penonton"*. **Keduanya KELIRU.** Rantai sebenarnya berhenti di admin:
+
+`punyaFileVideo` → `punyaFile` → `bolehTampilKePenonton` (`lib/playly-publik.ts:273`) → `idVideoBelumSiap` → **hanya** `POST /api/admin/playly/belum-siap` + penghitung `jumlahTampil` di `app/components/admin/PlaylyVisibilityManager.tsx:852`.
+
+Halaman penonton menyaring **cuma** pakai daftar sembunyi yang diatur admin: `lib/playly-publik.ts:207` → `videosMitra.filter((v) => !disembunyikan.has(v.id))`. Nol kemunculan `punyaFile` di jalur publik.
+
+🎯 **Dibuktikan dengan pengukuran, bukan pembacaan kode saja:** HTML `/film` diambil dari produksi **SEBELUM** deploy ini → *Mission Impossible - The Reckoning (2025)* dan id `1794971306244` **sudah ada di dalamnya**. Film itu tidak pernah hilang dari grid penonton.
+
+**Yang benar-benar diperbaiki:** panel admin berhenti menuduh 63 film rusak. Kerusakan yang penonton rasakan ada di **pemutar**, dan itu sudah dibereskan `2fade7b` sehari sebelumnya. **Perbaikan ini tetap sah dan layak tayang** — hanya kalimat dampaknya yang dibesarkan.
+
+⭐ **Pelajaran yang berlaku umum: klaim "fitur X menyembunyikan dari penonton" wajib dilacak sampai pemanggil TERAKHIR.** Di sini tiga lapisan fungsi terlihat seperti penyaring publik, padahal pemakainya cuma satu endpoint admin.
+
+### Dua koreksi fakta lain
+- Catatan rekan menulis **3092 tes**; terukur **3091** (3088 pada `2fade7b` + 3 tes baru = klop).
+- *Alien: Rubicon* (`1793174736266`) **bukan** "satu-satunya film yang benar-benar tanpa berkas" seperti tertulis di seksi `## 2026-12-01 (ke-3)` dan `antrean-deploy.md`. Berkasnya ADA; tandanya `pemutarWajib: true` — pemiliknya melarang video disematkan di luar Playly. Sengaja **tetap** dianggap tak bisa diputar, sebab pemutar kita butuh `videoUrl` dan embed pun dilarang: menampilkannya = film yang pasti gagal saat diklik.
+
+### Bukti
+- **Gerbang pra-rilis LOLOS 5/5** — wajib dikerjakan manual karena robot `ai-review.yml` memang dilewati untuk kerja rekan (`AGENTS.local.md` #6): build ✓ · `tsc` **0 error** · **219 berkas / 3091 tes** · 3 berkas di antrean, **nol berkas rahasia**.
+- **Uji-balik dikerjakan SENDIRI**, bukan dipercaya dari catatan rekan: baris `if (rec.perluUsia === true) return true;` dicabut → **1 tes MERAH** (*"film 18+ yang alamatnya DITAHAN gerbang usia"*, `expected false to be true`); dipulihkan → **46 tes hijau**.
+- Berkas pulih **identik**: 79.682 byte − 1.853 CR = **77.829** = ukuran persis blob di commit, dan `git diff` kosong.
+- 🪤 **JEBAKAN BARU — jangan membandingkan `md5sum` berkas kerja dengan `git show …|md5sum` di Windows.** Keduanya **selalu** beda (CRLF di pohon kerja vs LF di dalam repo) dan itu terbaca seperti pemulihan yang gagal. Cara sahih: `git diff` kosong, atau bandingkan `ukuran byte − jumlah CR` dengan `git cat-file -s`.
+- **Tayang diverifikasi di situs sungguhan:** `/api/health` `mulai` **07:03:36Z → 11:22:03Z** — endpoint ini sengaja **tidak** memuat SHA commit (alasan keamanannya di `app/api/health/route.ts:28`), jadi penanda mendaratnya adalah waktu proses berganti. 7 alamat penonton **200** (`/` `/beranda` `/film` `/discover` `/katalog` `/api/dramas` `/tonton/1794971306244`). Gerbang usia utuh: tanpa usia **403** `{"perluUsia":18}`, `usia=18` **200** + alamat R2 bertanda tangan. `POST /api/admin/playly/belum-siap` tanpa sesi **401**.
+
+**Nol SQL migrasi, nol env baru** (diperiksa: 3 berkas di antrean, nol `.sql`/`.env`). **Rollback 1 baris:** `git revert f0b57da && git push origin main`.
+
+🔴 **Sisa milik owner — tidak bisa dibuktikan dari terminal karena butuh sesi admin:** buka `/admin/videos/playly` → klik **Perlu dicek**; angka "N video belum siap" harus turun jauh dan *Mission Impossible - The Reckoning* tidak boleh ada di daftar itu (penandanya disegarkan paling lambat 5 menit).
+
+⏸️ **Keputusan owner 2026-12-02:** label terpisah **"dibatasi pemilik"** untuk film `pemutarWajib` **TIDAK dikerjakan** (owner memilih *"biarkan dulu"*). Akibat yang diterima sadar: panel admin masih menyebut "upload putus" untuk film yang sebenarnya dilarang pemiliknya — menyesatkan saat dibaca, tapi keputusan menyembunyikannya dari penonton tetap **benar**.
+
+ℹ️ Catatan video dokumentasi Layarindo (4 video terpisah, milik sesi lain) ikut di-commit bersama catatan ini supaya tidak hilang — pola yang sama dengan `## 2026-12-01`.
 
 ---
 
@@ -328,7 +373,26 @@ lain**, saya hanya menyelamatkannya.
 
 ## 2026-11-30 → 01-12 — 🎬 VIDEO DOKUMENTASI LAYARINDO **SELESAI** · versi 3, 13:22, tajam
 
-> ### 📌 KEADAAN AKHIR (baca ini saja kalau buru-buru)
+> ### 📌 KEADAAN AKHIR — 2 Des 2026: EMPAT VIDEO TERPISAH (baca ini saja kalau buru-buru)
+> Susunan SATU-VIDEO sudah **digantikan**. Owner (2 Des): *"video kamu buat per 5 menit dan setiap
+> kamu menjelaskan fitur kamu sertakan juga teknisnya (jadi jangan dibuat akhir video) semua video
+> ke pointnya langsung"* + contoh dokumentasi rekan (folder Drive **"sosmed auto post"**).
+>
+> **Yang berlaku, di `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\`:**
+> `Dokumentasi Dashboard - 2 Desember 2026.mp4` **2:00** ·
+> `Dokumentasi Tambah Drama & IMDb - …` **2:18** ·
+> `Dokumentasi Video Playly - …` **2:36** ·
+> `Dokumentasi Pemutaran & Unduhan - …` **2:24** — masing-masing + `.srt`.
+> Semua 1920×1080 · 12 fps · suara mesin. Versi satu-video ada di `arsip-satu-video/`.
+>
+> **Tiap video: kartu judul (Tutorial · Why · How+Teknis) → isi.** Teknisnya **menyatu di tiap
+> fitur**, tidak lagi ditumpuk di akhir. **Kursor peraga** digambar dan digerakkan ke tombol
+> sebelum diklik (perekam tidak bisa menangkap kursor Windows).
+>
+> 🆕 **Potongan ElevenLabs TIDAK diperlukan lagi** — tiap video sudah di bawah 5 menit, jadi bisa
+> diunggah langsung satu per satu. Folder `potongan-untuk-elevenlabs/` ikut diarsipkan.
+>
+> ### 📌 Catatan tahap sebelumnya (susunan satu-video, sudah digantikan)
 > **BERKAS YANG DIKIRIM KE ATASAN:** `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\`
 > **`layarindo-documentation-SUARA-BARU.mp4`** — **13:22 · 1920×1080 · 12 fps · SUARA ELEVENLABS**,
 > plus `.srt`-nya (41 cue, sudah diselaraskan ke suara baru).
@@ -581,7 +645,31 @@ jelas"*.
 `arsip-v1/`. Pembuka **tidak dihapus** — naskahnya disimpan di `meta.pembuka_dikeluarkan` pada
 `naskah-layarindo.json`, jadi memasangnya kembali tidak perlu merekam ulang.
 
-### ✅ 1 Des 2026 (ke-4, PENUTUP) — suara ElevenLabs versi 3 masuk, video SELESAI
+### ✅ 2 Des 2026 — DIROMBAK: empat video per fitur, teknis menyatu, ada kursor
+
+Owner mengirim folder contoh **"sosmed auto post"** (Drive). Dibedah: isinya **satu video pendek
+per fitur** dalam folder bernomor (`1. Overview`, `2. Notifikasi Masalah`, …), tiap berkas bernama
+`Dokumentasi <Fitur> - <tanggal>.mp4`, contoh Overview **5:18 · 1600×900**. Ciri khasnya: **kartu
+judul** di awal dengan tiga chip bernomor (Tutorial · Why (issue) · How (problem solving)),
+**kursor terlihat** bergerak ke tombol, bingkai kuning, caption satu baris. Teknis **tidak ada** di
+contoh — justru itu yang owner minta ditambahkan, dan disisipkan di tiap fitur.
+
+**Yang dibangun untuk ini:**
+1. **Kursor peraga** (`rekam-layarindo-tajam.mjs`): panah digambar DI DALAM halaman lewat
+   `addInitScript` (supaya ikut tertanam tiap halaman baru), lalu digeser ke tengah elemen sasaran
+   sebelum langkahnya jalan; klik memunculkan lingkaran denyut. **Kursor Windows asli mustahil
+   ditangkap** — screenshot tidak memuatnya.
+2. **Kartu judul** (`zz-slide/`, `jenis: "judul"`): label kecil, judul besar, tiga chip bernomor.
+3. **Alamat dasar per ADEGAN** (`adegan.basis`): satu video kini bisa memuat kartu judul (server
+   slide) + isi (panel admin/produksi) tanpa dipecah jadi dua episode lalu disambung.
+
+**Hasil:** 4 video, 2:00 · 2:18 · 2:36 · 2:24 (total 9:18 — dari 13:22, karena pengulangan dibuang
+dan tiap video langsung ke inti). Semua di bawah batas 5 menit.
+
+⚠️ **Konsekuensi:** suara ElevenLabs lama **tidak bisa dipakai** — isi dan pembagiannya berubah
+total. Tapi sekarang **tidak perlu dipotong lagi**: tiap video langsung muat di ElevenLabs.
+
+### ✅ 1 Des 2026 (ke-4) — suara ElevenLabs versi 3 masuk (susunan satu-video, sudah digantikan)
 
 Owner menaruh 3 `.mp3` di `suara-baru/` → disatukan jadi
 **`layarindo-documentation-SUARA-BARU.mp4`** (13:22 · **12 fps dipertahankan** · audio AAC).
@@ -678,12 +766,14 @@ Kunci API-nya sendiri sudah tersensor oleh panel (`plyk_••••••••
 
 ### Sisa yang menunggu owner
 
-- ⬅️ **TITIK LANJUT:** tonton **`layarindo-documentation-SUARA-BARU.mp4`** (13:22, suara
-  ElevenLabs) — INI yang dikirim ke atasan. Lalu unggah ke Drive bersama `.srt`-nya.
-- ✅ Tahap ElevenLabs **SUDAH SELESAI** (owner menaruh 3 mp3 di `suara-baru/` pada 1 Des 12:01,
-  langsung disatukan). Tidak ada yang perlu diunggah ulang ke ElevenLabs.
-- Seluruh versi lama ada di `arsip-v1/` — jangan ikut diunggah ke Drive. Berkas
-  `layarindo-documentation-01-des-2026.mp4` = versi suara mesin, simpan sebagai pembanding.
+- ⬅️ **TITIK LANJUT:** tonton **keempat video 2 Desember** (suara mesin). Kalau susunannya sudah
+  pas, kirim **satu per satu** ke ElevenLabs — tidak perlu dipotong, semuanya di bawah 5 menit.
+  Hasilnya ditaruh di `suara-baru/`, lalu `node zz-skrip/satukan-suara-baru.mjs`.
+  ⚠️ Penyatu itu masih mengharapkan susunan POTONGAN; untuk 4 video terpisah lebih sederhana:
+  tempel audio per video (`-c:v copy`), tidak perlu manifes.
+- Seluruh berkas susunan lama ada di `arsip-satu-video/` dan `arsip-v1/` — **jangan** ikut
+  diunggah ke Drive.
+- Di Drive, tiru susunan rekan: satu folder bernomor per fitur, berkasnya di dalamnya.
 - Ganti nama folder Drive **"dramaku tutorial" → "layarindo tutorial"**; putuskan nasib 9 video lama.
 - Putuskan apakah penjaga judul-kosong (jebakan 3) dikerjakan.
 - ℹ️ Porsi babak sekarang: katalog drama **3:57** · Video Playly **2:48** · Why/How **3:34** ·

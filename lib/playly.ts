@@ -1588,8 +1588,15 @@ export function punyaFileVideo(rec: Record<string, unknown>): boolean {
   if (pickString(rec, FILE_PRESENCE_KEYS)) return true;
   // Film 18+ (2026-12-02): Playly MENAHAN alamat berkasnya — videoUrl null,
   // variants kosong — sampai peminta menyatakan usia lewat X-Playly-Usia.
-  // Tanpa baris ini 63 film yang berkasnya ADA dicap "upload putus" lalu
-  // disembunyikan dari penonton. Diukur ke Playly: Mission Impossible
+  // Tanpa baris ini 63 film yang berkasnya ADA dicap "upload putus" di PANEL
+  // ADMIN (/admin/videos/playly → "Perlu dicek").
+  // ❗ RALAT 2026-12-02: versi pertama komentar ini menulis film-film itu "lalu
+  // disembunyikan dari penonton" — KELIRU. Penyaring penonton berbasis
+  // `punyaFile` sudah dihapus SENGAJA pada 676ad0d (2026-10-06, pilihan owner:
+  // 172 panggilan serentak ke /api/public-video justru mengosongkan seluruh
+  // poster). Sejak itu daftar penonton menyaring HANYA dari daftar sembunyi
+  // admin (lib/playly-publik.ts, `disembunyikan`), jadi nilai ini tidak pernah
+  // menghilangkan film dari /film maupun /discover. Diukur ke Playly: Mission Impossible
   // (1794971306244) tanpa header = perluUsia:true, dengan header = videoUrl
   // terisi. Bersandar pada `perluUsia` (jawaban untuk permintaan INI), bukan
   // `dewasa`: kalau suatu saat pemanggil mengirim header usia dan videoUrl

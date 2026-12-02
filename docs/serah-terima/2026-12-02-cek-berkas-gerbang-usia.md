@@ -1,5 +1,42 @@
 # 2026-12-02 — Film 18+ tidak lagi dicap "video belum siap"
 
+> ## ❗ RALAT owner 2026-12-02 (sesudah branch ini ditarik & dirilis `f0b57da`)
+>
+> **Perbaikan kodenya BENAR dan sudah tayang. Yang keliru hanya DAMPAKNYA.**
+> Dua kalimat di bawah ini salah dan **sengaja tidak dihapus** supaya jelas apa
+> yang diralat:
+>
+> - §1: *"lalu menyembunyikannya dari penonton"*
+> - §2: *"(b) penyaring video yang tampil ke penonton (`lib/playly-publik.ts:274`,
+>   grid /film & /discover)"*
+>
+> **Kenyataannya rantai ini berhenti di admin.** `punyaFileVideo` → `punyaFile` →
+> `bolehTampilKePenonton` → `idVideoBelumSiap` → **hanya**
+> `POST /api/admin/playly/belum-siap` + penghitung `jumlahTampil` di
+> `app/components/admin/PlaylyVisibilityManager.tsx`. Daftar penonton menyaring
+> **cuma** dari daftar sembunyi admin (`lib/playly-publik.ts`, `disembunyikan`).
+>
+> **Kenapa namanya menipu:** `bolehTampilKePenonton` DULU memang penyaring
+> penonton, sampai **`676ad0d` (2026-10-06)** menghapusnya dari jalur publik
+> **atas pilihan owner** — halaman penonton memanggil `/api/public-video` 172
+> kali serentak hanya demi status ini, dan panggilan itulah yang mengosongkan
+> seluruh poster. Nama + docblock-nya tertinggal basi; keduanya sudah diralat.
+>
+> 🎯 **Dibuktikan dengan pengukuran, bukan pembacaan kode:** HTML `/film` diambil
+> dari produksi **SEBELUM** rilis ini sudah memuat *Mission Impossible - The
+> Reckoning (2025)* beserta id `1794971306244`. Film itu tidak pernah hilang dari
+> grid penonton.
+>
+> **Jadi yang benar-benar diperbaiki:** panel admin berhenti menuduh 63 film
+> rusak. Kerusakan yang penonton rasakan sudah dibereskan `2fade7b` sehari
+> sebelumnya.
+>
+> Koreksi angka: §5 menulis **3092** tes; terukur **3091**.
+>
+> Koreksi fakta: *Alien: Rubicon* (`1793174736266`) memang BUKAN "tanpa berkas" —
+> §1 di bawah sudah benar soal ini, dan ralatnya ikut dibawa ke
+> `antrean-deploy.md` yang sebelumnya salah.
+
 ## 1. Apa yang berubah + kenapa
 Panel admin Video Playly (Perlu dicek) menandai ~78 film sebagai "video belum siap / upload putus",
 lalu menyembunyikannya dari penonton. Sebagian besar keliru: Playly MENAHAN alamat berkas film

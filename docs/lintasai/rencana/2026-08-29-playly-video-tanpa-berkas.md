@@ -1,6 +1,18 @@
 # Video Playly yang berkasnya tidak pernah sampai — jangan tampilkan ke penonton
 
 > 2026-08-29 · dilaporkan owner dari layar nyata · bobot SEDANG · **SELESAI & TERBUKTI**
+>
+> ⚠️ **SEBAGIAN SUDAH TIDAK BERLAKU sejak 2026-10-06 — baca ini dulu.** Dokumen
+> ini benar saat ditulis, tapi bagian **"video dengan `punyaFile === false`
+> dibuang dari halaman penonton"** (dan kalimat *"Hanya `false` yang
+> menyembunyikan video"* di bawah) **sudah dicabut** oleh `676ad0d` **atas
+> pilihan owner**: halaman penonton memanggil `/api/public-video` 172 kali
+> serentak hanya demi status ini, dan panggilan itulah yang justru mengosongkan
+> SELURUH poster. Sejak itu `punyaFile` hanya menyalakan penanda **"Perlu dicek"
+> di panel admin**; daftar penonton menyaring **cuma** dari daftar sembunyi
+> admin. Isi dokumen **tidak dihapus** — pengukuran & pre-mortem di dalamnya
+> masih berharga. Penanda ini dipasang 2026-12-02 karena kalimat lama itu
+> menyesatkan satu sesi sampai menulis klaim dampak yang salah ke catatan rilis.
 
 ## Keluhan
 

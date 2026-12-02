@@ -258,17 +258,32 @@ export function rakitVideoPublik(
 }
 
 /**
- * Video ini boleh ditampilkan ke penonton?
+ * Video ini punya berkas yang bisa diputar? — dipakai PANEL ADMIN, bukan penonton.
+ *
+ * ⚠️ NAMANYA SUDAH TIDAK AKURAT lagi (belum diganti supaya ralat ini bisa tayang
+ * dengan nol perubahan kode berjalan). Satu-satunya pemakainya:
+ * `lib/playly-berkas-siap.ts` → `POST /api/admin/playly/belum-siap`, yaitu
+ * penanda "Perlu dicek" + penghitung "N tampil" di `/admin/videos/playly`.
+ * Daftar penonton TIDAK memakai fungsi ini.
  *
  * Perhatikan tandanya: HANYA `false` (Playly menjawab, dan jawabannya "tidak ada
- * berkas") yang membuat video disembunyikan. `null` berarti pertanyaannya TIDAK
- * TERJAWAB -- Playly mati, timeout, atau bentuk balasannya berubah. Di keadaan
- * itu video tetap ditampilkan: satu gangguan jaringan sesaat tidak boleh
- * mengosongkan seluruh halaman video.
+ * berkas") yang membuat video ditandai belum siap. `null` berarti pertanyaannya
+ * TIDAK TERJAWAB -- Playly mati, timeout, atau bentuk balasannya berubah. Di
+ * keadaan itu video dianggap aman: satu gangguan jaringan sesaat tidak boleh
+ * membanjiri panel admin dengan tuduhan palsu.
  *
- * Sengaja dipisah jadi fungsi bernama walau isinya satu baris: inilah aturan
- * yang menentukan sebuah video hilang atau tidak dari situs, jadi ia butuh
- * tempat yang bisa diuji langsung.
+ * ❗ RALAT 2026-12-02 — kalimat lama di sini berbunyi *"inilah aturan yang
+ * menentukan sebuah video hilang atau tidak dari situs"*. Itu BENAR sampai
+ * 2026-10-06, lalu `676ad0d` menghapus penyaring ini dari jalur publik ATAS
+ * PILIHAN OWNER: halaman penonton memanggil `/api/public-video` 172 kali
+ * serentak hanya demi status ini, dan justru panggilan itu yang mengosongkan
+ * seluruh poster. Komentar basi itu menyesatkan sesi 2026-12-02 sampai menulis
+ * klaim dampak yang salah ke catatan rilis. Menjadikannya penyaring penonton
+ * lagi = mengembalikan masalah 172 panggilan, jadi itu keputusan owner, bukan
+ * perapian komentar.
+ *
+ * Sengaja dipisah jadi fungsi bernama walau isinya satu baris: aturan sepenting
+ * ini butuh tempat yang bisa diuji langsung.
  */
 export function bolehTampilKePenonton(detail: PlaylyDetailPublik | undefined): boolean {
   return detail?.punyaFile !== false;

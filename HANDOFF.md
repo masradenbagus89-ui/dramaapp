@@ -177,6 +177,25 @@ Halaman penonton menyaring **cuma** pakai daftar sembunyi yang diatur admin: `li
 
 ⏸️ **Keputusan owner 2026-12-02:** label terpisah **"dibatasi pemilik"** untuk film `pemutarWajib` **TIDAK dikerjakan** (owner memilih *"biarkan dulu"*). Akibat yang diterima sadar: panel admin masih menyebut "upload putus" untuk film yang sebenarnya dilarang pemiliknya — menyesatkan saat dibaca, tapi keputusan menyembunyikannya dari penonton tetap **benar**.
 
+### ✅ Putaran 2 (owner: *"rilis"*) — ralat klaim itu dikerjakan di 4 berkas, nol kode berjalan berubah
+
+Owner menyetujui tawaran membetulkan komentar yang keliru. Sisiran `grep` menemukan **4** tempat, bukan 2 seperti yang sempat saya perkirakan:
+
+| Berkas | Yang diralat |
+|---|---|
+| `lib/playly.ts` | komentar `perluUsia` milik rekan — *"disembunyikan dari penonton"* → diganti "dicap upload putus di PANEL ADMIN" + rujukan `676ad0d` |
+| `lib/playly-publik.ts` | docblock `bolehTampilKePenonton`: kalimat *"inilah aturan yang menentukan sebuah video hilang atau tidak dari situs"* + peringatan **namanya sudah tidak akurat** |
+| `docs/serah-terima/2026-12-02-cek-berkas-gerbang-usia.md` | blok ralat di kepala; **kalimat asli rekan TIDAK dihapus** supaya jelas apa yang diralat |
+| `docs/lintasai/rencana/2026-08-29-playly-video-tanpa-berkas.md` | penanda "sebagian sudah tidak berlaku sejak 2026-10-06" |
+
+⭐ **AKAR MASALAHNYA KETEMU, dan ternyata bukan rekan yang ngawur — komentarnya BASI.** `bolehTampilKePenonton` **dulu memang** penyaring penonton (rencana 2026-08-29 + commit `c2da792`). Lalu **`676ad0d` (2026-10-06) mencabutnya dari jalur publik ATAS PILIHAN OWNER**, dan pesan commit-nya menuliskannya terang-terangan: *"KONSEKUENSI YANG DISENGAJA (pilihan owner 2026-10-06): penyaring 'berkas video belum ada' hilang dari daftar penonton… Penandanya tetap ada di halaman admin."* Sebabnya halaman penonton memanggil `/api/public-video` **172 kali serentak** hanya demi status ini, dan panggilan itulah yang justru **mengosongkan seluruh poster**. Nama fungsi + docblock-nya tertinggal basi selama ~2 bulan, lalu menyesatkan sesi ini.
+
+⭐ **PELAJARAN: nama fungsi yang menjanjikan lebih dari yang ia kerjakan adalah bug dokumentasi yang menular.** `bolehTampilKePenonton` sudah dibaca sebagai penyaring penonton oleh (a) rekan, (b) sesi ini. Nol error, nol tes merah — kerusakannya cuma di kepala orang yang membacanya. Karena itu peringatan dipasang **di docblock-nya**, bukan hanya di catatan rilis.
+
+**Bukti:** nol kode berjalan berubah — dibuktikan mesin, bukan diklaim: seluruh baris `+`/`−` di kedua berkas `.ts` disaring, dan **nol** di antaranya baris non-komentar. Gerbang **LOLOS 5/5**, **219 berkas / 3091 tes** — angka **sama persis** seperti sebelum ralat, sesuai harapan. 🪤 Gerbang dijalankan **dua kali** dengan sengaja: putaran pertama dikerjakan sebelum commit sehingga langkah 5 cuma melihat "0 berkas di antrean" (hijau tanpa memeriksa apa pun — jebakan yang sudah tercatat di seksi `## 2026-11-30 (ke-3)`); diulang sesudah commit supaya langkah itu benar-benar menyisir berkasnya.
+
+❓ **Sisa yang SENGAJA tidak dikerjakan (butuh keputusan owner):** mengganti nama `bolehTampilKePenonton` jadi nama yang jujur (mis. `punyaBerkasSiapDiputar`). Itu perubahan **kode**, menyentuh 2 berkas lib + 4 berkas tes, nol perubahan perilaku. Ditahan supaya rilis ralat ini tetap nol risiko.
+
 ℹ️ Catatan video dokumentasi Layarindo (4 video terpisah, milik sesi lain) ikut di-commit bersama catatan ini supaya tidak hilang — pola yang sama dengan `## 2026-12-01`.
 
 ---

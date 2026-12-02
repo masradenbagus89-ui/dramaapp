@@ -1586,6 +1586,15 @@ const VARIANT_KEYS = ["variants", "qualities", "renditions", "sources"];
  */
 export function punyaFileVideo(rec: Record<string, unknown>): boolean {
   if (pickString(rec, FILE_PRESENCE_KEYS)) return true;
+  // Film 18+ (2026-12-02): Playly MENAHAN alamat berkasnya — videoUrl null,
+  // variants kosong — sampai peminta menyatakan usia lewat X-Playly-Usia.
+  // Tanpa baris ini 63 film yang berkasnya ADA dicap "upload putus" lalu
+  // disembunyikan dari penonton. Diukur ke Playly: Mission Impossible
+  // (1794971306244) tanpa header = perluUsia:true, dengan header = videoUrl
+  // terisi. Bersandar pada `perluUsia` (jawaban untuk permintaan INI), bukan
+  // `dewasa`: kalau suatu saat pemanggil mengirim header usia dan videoUrl
+  // TETAP kosong, perluUsia jadi false dan berkasnya memang tidak ada.
+  if (rec.perluUsia === true) return true;
   // Versi hasil olahan saja sudah cukup untuk diputar, jadi berkas aslinya
   // tidak wajib ikut disebut di balasan.
   for (const k of VARIANT_KEYS) {

@@ -414,6 +414,25 @@ describe("punyaFileVideo — catatan video ada, tapi berkasnya belum tentu", () 
     expect(punyaFileVideo({ ...BALASAN_TANPA_BERKAS, videoUrl: "   " })).toBe(false);
     expect(punyaFileVideo({ ...BALASAN_TANPA_BERKAS, variants: { "480p": "" } })).toBe(false);
   });
+
+  // Bentuk diukur 2026-12-02 dari /api/public-video?id=1794971306244 TANPA
+  // header usia: berkasnya ada, Playly hanya menahan alamatnya.
+  it("film 18+ yang alamatnya DITAHAN gerbang usia -> tetap punya berkas", () => {
+    const film18 = { ...BALASAN_TANPA_BERKAS, dewasa: true, ratingUsia: 18, perluUsia: true };
+    expect(punyaFileVideo(film18)).toBe(true);
+    expect(punyaFileVideo({ ...film18, ratingUsia: 21 })).toBe(true);
+  });
+
+  it("film 18+ yang gerbangnya SUDAH terbuka tapi alamat tetap kosong -> memang tak berkas", () => {
+    // perluUsia:false = usia sudah dinyatakan; kosong di sini bukan lagi tahanan.
+    const film18 = { ...BALASAN_TANPA_BERKAS, dewasa: true, ratingUsia: 18, perluUsia: false };
+    expect(punyaFileVideo(film18)).toBe(false);
+  });
+
+  it("perluUsia harus boolean true, bukan sekadar truthy", () => {
+    expect(punyaFileVideo({ ...BALASAN_TANPA_BERKAS, perluUsia: "true" })).toBe(false);
+    expect(punyaFileVideo({ ...BALASAN_TANPA_BERKAS, perluUsia: 18 })).toBe(false);
+  });
 });
 
 describe("fetchPlaylyDetailPublik — 'tidak tahu' TIDAK BOLEH sama dengan 'tidak ada'", () => {

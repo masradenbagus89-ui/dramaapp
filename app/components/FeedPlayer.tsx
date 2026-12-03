@@ -23,6 +23,7 @@ import EpisodePaywall from "./player/EpisodePaywall";
 import CommentsDrawer from "./player/CommentsDrawer";
 import PlayerControls from "./player/PlayerControls";
 import PlayerSettings from "./player/PlayerSettings";
+import TandaAirLayarindo from "./player/TandaAirLayarindo";
 import { posisiSesudahLoncat } from "./player/PlaylyPlayer";
 import { labelServer } from "@/lib/laporan-video";
 
@@ -859,6 +860,28 @@ export default function FeedPlayer({
         >
           <ChevronLeft className="h-5 w-5" />
         </Link>
+
+        {/* Tanda air Layarindo (permintaan owner 2026-12-03).
+            Sudut kiri atas di sini SUDAH ditempati tombol Kembali di atas, jadi
+            owner memilih logo digeser ke kanannya, bukan tombolnya yang pindah
+            — fitur yang sudah tayang tidak diubah hanya demi memberi tempat.
+            `left-14` = 56px: tombol Kembali berakhir di 48px (12px + 36px),
+            menyisakan jarak 8px. `flex h-9 items-center` memusatkan logo sejajar
+            tombol itu BERAPA PUN tingginya nanti — kalau tingginya dipatok,
+            mengubah lebar logo diam-diam membuat keduanya tak lagi sebaris.
+            WAJIB di dalam panggung: di luar sini ia menempel ke tepi LAYAR, dan
+            di laptop video tegak menyusut jadi kolom di tengah sehingga logonya
+            mendarat di pita hitam — persis bug yang sudah pernah tayang
+            2026-10-01. Dijaga tests/tanda-air-pemutar.test.ts.
+            🪤 Ditulis sebagai KOMPONEN bernama kapital, bukan sebuah div:
+            pencacah kedalaman di tests/pemutar-panggung.test.ts mencari batas
+            panggung dengan menghitung tag div pembuka lawan penutup di teks
+            mentah berkas ini. Sebuah div menutup-sendiri di sini menaikkan
+            hitungan tanpa penutup, dan penutup panggung jadi terbaca di tempat
+            yang salah. Berlaku juga untuk KOMENTAR: menyebut tag div secara
+            harfiah di sini pun ikut dihitung — itu yang membuat tes ini merah
+            saat komentar ini pertama kali ditulis. */}
+        <TandaAirLayarindo className="left-14 top-3 z-20 flex h-9 items-center" />
 
         <ActionRail
           dramaId={dramaId}

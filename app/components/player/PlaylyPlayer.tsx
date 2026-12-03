@@ -46,6 +46,7 @@ import {
   teksGerbang,
 } from "@/lib/gerbang-usia";
 import PlayerMenu, { type OpsiMenu } from "./PlayerMenu";
+import TandaAirLayarindo from "./TandaAirLayarindo";
 import { daftarKualitas } from "@/lib/kualitas-pemutar";
 import { isiPenuhLayak, orientasiKunci } from "@/lib/layar-penuh-pemutar";
 
@@ -623,6 +624,18 @@ export default function PlaylyPlayer({
           </span>
         </button>
       )}
+
+      {/* Tanda air Layarindo — sudut kiri atas (permintaan owner 2026-12-03).
+          `left-4 top-4` = 16px dari kiri & atas, tepat di tengah rentang 15-20px
+          yang diminta. Sudut ini memang kosong di pemutar film, jadi tak ada
+          tombol yang perlu digeser.
+          z-10 DIPILIH, bukan kebetulan: cukup untuk berada di atas video dan di
+          atas lapisan tombol putar yang transparan, tapi tetap DI BAWAH panel
+          "Coba lagi" (z-20) dan gerbang usia (z-30) — kalau lebih tinggi, logo
+          akan melayang di atas pesan error, seolah video masih berjalan.
+          Ikut dirender saat video sedang dijeda: watermark yang hilang waktu
+          jeda tak lagi menjadi cap kepemilikan (permintaan owner poin 5). */}
+      {videoUrl && <TandaAirLayarindo className="left-4 top-4 z-10" />}
 
       {videoUrl && (
         <div

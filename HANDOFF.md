@@ -208,7 +208,11 @@ Negasi persis untuk **semua** nilai termasuk `undefined`, jadi **nol perubahan p
 
 **Nol SQL migrasi, nol env baru.** **Rollback:** `git revert 195b73c` (+ `git push origin main` kalau sudah dirilis).
 
-🔴 **Sisa milik owner dari sesi sebelumnya, belum tertutup:** (a) buka `/admin/videos/playly` → **Perlu dicek**: angka "N video belum siap" harus turun jauh & *Mission Impossible* tidak boleh ada di daftar itu; (b) minta mitra Playly membetulkan film yang **salah label 18+** (*Mission Impossible*, *Ashiap Man*, *Transformers Battle in Jakarta*).
+✅ **DITUTUP 2026-12-03 — panel admin diperiksa owner, hasilnya SESUAI.** Owner membuka `/admin/videos/playly` → **Perlu dicek** dan menjawab *"sesuai dan beres"*: angka "N video belum siap" turun & *Mission Impossible* tidak ada lagi di daftar itu. Ini menutup butir yang menggantung sejak rilis `f0b57da` (2026-12-02) — satu-satunya bukti yang **mustahil** diambil dari terminal, sebab halamannya minta sesi admin dan sesi AI tidak punya akunnya.
+
+⚠️ **Dicatat sebagai KONFIRMASI OWNER, bukan pengukuran saya.** Saya tidak melihat layarnya sendiri; yang tercatat di sini adalah laporan owner. Jenis bukti ini sah untuk perubahan yang hanya terlihat di balik login (tabel jenis bukti: `skills/cek-permintaan/SKILL.md`), tapi jangan dikutip seolah hasil `curl`.
+
+🔴 **MASIH TERBUKA — bukan kode, milik owner:** minta mitra Playly membetulkan film yang **salah label 18+** (*Mission Impossible*, *Ashiap Man (2022)*, *Transformers Battle in Jakarta*). Selama belum dibetulkan di sisi mereka, penonton tetap dikedipi gerbang usia untuk film yang sebenarnya biasa — gerbangnya sendiri bekerja benar, datanya yang keliru.
 
 Rincian lengkap: `docs/lintasai/rencana/2026-12-03-rename-boleh-tampil-ke-penonton.md`.
 

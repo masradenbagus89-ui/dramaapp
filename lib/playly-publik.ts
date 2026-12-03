@@ -258,35 +258,36 @@ export function rakitVideoPublik(
 }
 
 /**
- * Video ini punya berkas yang bisa diputar? — dipakai PANEL ADMIN, bukan penonton.
+ * Playly MENJAWAB bahwa berkas video ini tidak ada? — dipakai PANEL ADMIN, bukan penonton.
  *
- * ⚠️ NAMANYA SUDAH TIDAK AKURAT lagi (belum diganti supaya ralat ini bisa tayang
- * dengan nol perubahan kode berjalan). Satu-satunya pemakainya:
- * `lib/playly-berkas-siap.ts` → `POST /api/admin/playly/belum-siap`, yaitu
- * penanda "Perlu dicek" + penghitung "N tampil" di `/admin/videos/playly`.
- * Daftar penonton TIDAK memakai fungsi ini.
+ * Satu-satunya pemakainya: `lib/playly-berkas-siap.ts` →
+ * `POST /api/admin/playly/belum-siap`, yaitu penanda "Perlu dicek" + penghitung
+ * "N tampil" di `/admin/videos/playly`. Daftar penonton TIDAK memakai fungsi ini.
  *
  * Perhatikan tandanya: HANYA `false` (Playly menjawab, dan jawabannya "tidak ada
  * berkas") yang membuat video ditandai belum siap. `null` berarti pertanyaannya
  * TIDAK TERJAWAB -- Playly mati, timeout, atau bentuk balasannya berubah. Di
  * keadaan itu video dianggap aman: satu gangguan jaringan sesaat tidak boleh
- * membanjiri panel admin dengan tuduhan palsu.
+ * membanjiri panel admin dengan tuduhan palsu. Itu sebabnya namanya
+ * "TERBUKTI hilang", bukan "tidak punya berkas": ketidaktahuan bukan tuduhan.
  *
- * ❗ RALAT 2026-12-02 — kalimat lama di sini berbunyi *"inilah aturan yang
- * menentukan sebuah video hilang atau tidak dari situs"*. Itu BENAR sampai
- * 2026-10-06, lalu `676ad0d` menghapus penyaring ini dari jalur publik ATAS
- * PILIHAN OWNER: halaman penonton memanggil `/api/public-video` 172 kali
+ * ❗ SEJARAH NAMA — jangan diulang. Fungsi ini dulu bernama
+ * `bolehTampilKePenonton`, dan sampai 2026-10-06 nama itu memang benar: ia
+ * penyaring daftar penonton. Lalu `676ad0d` mencabutnya dari jalur publik ATAS
+ * PILIHAN OWNER — halaman penonton memanggil `/api/public-video` 172 kali
  * serentak hanya demi status ini, dan justru panggilan itu yang mengosongkan
- * seluruh poster. Komentar basi itu menyesatkan sesi 2026-12-02 sampai menulis
- * klaim dampak yang salah ke catatan rilis. Menjadikannya penyaring penonton
- * lagi = mengembalikan masalah 172 panggilan, jadi itu keputusan owner, bukan
- * perapian komentar.
+ * seluruh poster. Namanya tertinggal basi ~2 bulan, lalu MENIPU dua pembaca
+ * berturut-turut (rekan, lalu sesi 2026-12-02) sampai menulis klaim dampak yang
+ * salah ke catatan rilis — nol error, nol tes merah. Diganti 2026-12-03 beserta
+ * arah jawabannya, supaya pemanggil tak perlu lagi menulis `!`.
+ * Menjadikannya penyaring penonton lagi = mengembalikan masalah 172 panggilan,
+ * jadi itu keputusan owner, bukan perapian komentar.
  *
  * Sengaja dipisah jadi fungsi bernama walau isinya satu baris: aturan sepenting
  * ini butuh tempat yang bisa diuji langsung.
  */
-export function bolehTampilKePenonton(detail: PlaylyDetailPublik | undefined): boolean {
-  return detail?.punyaFile !== false;
+export function berkasTerbuktiHilang(detail: PlaylyDetailPublik | undefined): boolean {
+  return detail?.punyaFile === false;
 }
 
 /**

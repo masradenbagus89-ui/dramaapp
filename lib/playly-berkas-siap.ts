@@ -45,7 +45,7 @@ import {
   readPlaylyConfig,
   type PlaylyConfig,
 } from "@/lib/playly";
-import { bolehTampilKePenonton } from "@/lib/playly-publik";
+import { berkasTerbuktiHilang } from "@/lib/playly-publik";
 import {
   getIngatanBerkasSiap,
   setIngatanBerkasSiap,
@@ -280,7 +280,7 @@ async function periksaSatu(
   const detail = await fetchPlaylyDetailPublik(id, konfigurasi, 0);
   if (detail.punyaFile === null) return;
   ingatan.set(id, {
-    belumSiap: !bolehTampilKePenonton(detail),
+    belumSiap: berkasTerbuktiHilang(detail),
     kedaluwarsa: sekarangMs + UMUR_INGATAN_MS,
   });
 }

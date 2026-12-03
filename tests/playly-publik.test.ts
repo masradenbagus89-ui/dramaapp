@@ -21,7 +21,7 @@ import {
   readPlaylyConfig,
   readPlaylyKeyFromEnv,
 } from "../lib/playly";
-import { bolehTampilKePenonton, rakitVideoPublik } from "../lib/playly-publik";
+import { berkasTerbuktiHilang, rakitVideoPublik } from "../lib/playly-publik";
 import type { PlaylyVideo } from "../lib/playly";
 
 function video(id: string, judul = `Video ${id}`, creator = "coklat"): PlaylyVideo {
@@ -479,17 +479,17 @@ describe("fetchPlaylyDetailPublik — 'tidak tahu' TIDAK BOLEH sama dengan 'tida
   });
 });
 
-describe("bolehTampilKePenonton — aturan yang menentukan video hilang atau tidak", () => {
-  it("punya berkas -> tampil", () => {
-    expect(bolehTampilKePenonton({ thumbnail: null, punyaFile: true })).toBe(true);
+describe("berkasTerbuktiHilang — penanda 'Perlu dicek' di panel admin, BUKAN penyaring penonton", () => {
+  it("punya berkas -> tidak ditandai", () => {
+    expect(berkasTerbuktiHilang({ thumbnail: null, punyaFile: true })).toBe(false);
   });
 
-  it("terbukti tidak punya berkas -> disembunyikan", () => {
-    expect(bolehTampilKePenonton({ thumbnail: null, punyaFile: false })).toBe(false);
+  it("Playly MENJAWAB tidak punya berkas -> ditandai belum siap", () => {
+    expect(berkasTerbuktiHilang({ thumbnail: null, punyaFile: false })).toBe(true);
   });
 
-  it("TIDAK TAHU -> tetap tampil (gagal ke sisi 'jangan hilangkan konten')", () => {
-    expect(bolehTampilKePenonton({ thumbnail: null, punyaFile: null })).toBe(true);
-    expect(bolehTampilKePenonton(undefined)).toBe(true);
+  it("TIDAK TAHU -> tidak ditandai (ketidaktahuan bukan tuduhan)", () => {
+    expect(berkasTerbuktiHilang({ thumbnail: null, punyaFile: null })).toBe(false);
+    expect(berkasTerbuktiHilang(undefined)).toBe(false);
   });
 });

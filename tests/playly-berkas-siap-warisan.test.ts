@@ -37,7 +37,9 @@ vi.mock("@/lib/playly", async () => {
 });
 
 vi.mock("@/lib/playly-publik", () => ({
-  bolehTampilKePenonton: (d: { punyaFile: boolean | null }) => d.punyaFile === true,
+  // Identik dengan aslinya — lihat catatan di tests/playly-berkas-siap.test.ts
+  // soal tiruan lama yang `=== true` padahal aslinya `!== false`.
+  berkasTerbuktiHilang: (d: { punyaFile: boolean | null }) => d.punyaFile === false,
 }));
 
 vi.mock("@/lib/store", () => ({

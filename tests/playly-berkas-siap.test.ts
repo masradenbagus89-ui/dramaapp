@@ -42,9 +42,12 @@ vi.mock("@/lib/playly", async () => {
 });
 
 vi.mock("@/lib/playly-publik", () => ({
-  // "Boleh tampil" di sini disederhanakan jadi "berkasnya ada" — aturan
-  // lengkapnya sudah punya tes sendiri di tests/playly-publik.test.ts.
-  bolehTampilKePenonton: (d: { punyaFile: boolean | null }) => d.punyaFile === true,
+  // Tiruan ini IDENTIK dengan aslinya (`lib/playly-publik.ts`), bukan versi
+  // sederhana. Sebelum rename 2026-12-03 ia berbunyi `punyaFile === true` untuk
+  // `bolehTampilKePenonton` yang aslinya `!== false` — beda di kasus `null`,
+  // jadi tiruannya diam-diam membohongi tes. Aturan lengkapnya tetap punya tes
+  // sendiri di tests/playly-publik.test.ts.
+  berkasTerbuktiHilang: (d: { punyaFile: boolean | null }) => d.punyaFile === false,
 }));
 
 const {

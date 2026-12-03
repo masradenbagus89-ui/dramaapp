@@ -138,6 +138,73 @@
 
 ---
 
+## 2026-12-03 — 🏷️ `bolehTampilKePenonton` → `berkasTerbuktiHilang` (`195b73c`) · ⏸️ MENUNGGU IZIN RILIS · 🔴 `layarindo.com` kini 404
+
+**Perintah owner:** *"lanjut dari handoff"*, lalu lewat popup memilih **"Ya, kerjakan sekarang"** untuk rename fungsi, dan **"Biarkan dulu — memang mau jadi shortlink"** untuk `layarindo.com`.
+
+⏸️ **STATUS RILIS: `195b73c` sudah di cermin `dramaku`, BELUM di `origin`.** Gerbang LOLOS 5/5 (dua kali), tapi push ke `origin main` = tombol rilis yang izinnya milik owner (AGENTS.md §5.5) dan owner belum menyebut "rilis". **Satu perintah yang tersisa:** `git push origin main`.
+
+### 🔴 TEMUAN BARU yang belum tercatat di mana pun: `layarindo.com` TIDAK LAGI MENJAWAB
+
+Catatan `## 2026-11-30 (ke-5)` menulis `.com` **308** (mengalihkan) ke `.online`. Diukur 2026-12-03:
+
+| Alamat | Hasil |
+|---|---|
+| `layarindo.com/` · `/film` · `/api/health` · `/api/webhooks/playly` | **404** `{"message":"Application not found"}` |
+| `www.layarindo.com/` | **404** |
+| `layarindo.online/` + 6 alamat penonton lain | **200** ✅ |
+| `layarindo.online/api/webhooks/playly` | **401** (menolak pengirim tak terverifikasi = sehat) |
+
+**Sebabnya, dibuktikan dari header balasan bukan ditebak:** `x-railway-fallback: true` + `x-railway-edge: sin1` → permintaan **sampai** ke Railway, tapi Railway **tidak lagi punya aplikasi terdaftar untuk nama `layarindo.com`. DNS-nya masih mengarah ke Cloudflare → Railway (`104.21.69.90`, `172.67.206.193`). Jadi bukan domain kedaluwarsa, bukan situs mati: **nama domainnya dilepas dari panel hosting** sementara DNS-nya belum dipindah ke mana pun.
+
+⚠️ **TIDAK diklaim siapa yang melakukannya** — tak ada bukti soal itu, cuma bukti keadaannya. Masuk akal kalau ini memang langkah menuju permintaan atasan 2026-11-30 (*"`layarindo.com` mau dijadikan shortlink"*).
+
+✅ **Keputusan owner 2026-12-03: BIARKAN.** Akibat yang diterima sadar: pengunjung yang masih pegang tautan/bookmark `.com` mendapat **404**, bukan dialihkan ke `.online`. Pengalihan 308 yang dulu bekerja **tidak bisa jalan lagi** — kodenya (`lib/pengalihan-domain.ts:46`) hanya aktif kalau permintaan sampai ke aplikasi, dan sekarang berhenti di pagar Railway. **Cara memulihkannya kalau suatu hari diinginkan:** owner tambahkan kembali `layarindo.com` + `www.layarindo.com` sebagai custom domain di panel Railway — nol kode, nol SQL, kodenya sudah ada.
+
+✅ **Peringatan lama "webhook + robot bisa mati senyap" TIDAK terjadi — diperiksa, bukan diasumsikan.** Keduanya memakai alamat Railway, bukan `.com`: `keep-db-awake.yml:107` memanggil `/api/dramas` di `dramaapp-production-9e88.up.railway.app` (**200** ✓) dan `pc-backup-agent` juga memakai alamat Railway. 🟡 **Satu-satunya yang tak bisa saya periksa dari sini:** alamat mana yang didaftarkan Playly untuk webhook-nya — itu di panel mereka. Kalau ternyata `.com`, webhook-nya sekarang mati tanpa gejala di sisi kita.
+
+✅ **SEO aman:** `sitemap.xml` di `.online` → **717 tautan, semuanya `.online`, nol `.com`**; `canonical` & `og:url` juga `.online`.
+
+### 🏷️ Rename `bolehTampilKePenonton` → `berkasTerbuktiHilang` (`195b73c`, 7 berkas)
+
+Ini menutup sisa terbuka yang ditinggalkan rilis `2bf0a19` dan ditandai di sana sebagai *"akar masalah yang sebenarnya"*.
+
+**Masalahnya.** Nama lama berbohong: sejak `676ad0d` (2026-10-06) fungsi itu **bukan** lagi penyaring daftar penonton, cuma penanda "Perlu dicek" di panel admin. Nama basi itu sudah menipu **dua** pembaca berturut-turut dengan nol error & nol tes merah — rekan (di berkas serah-terima) lalu sesi 2026-12-02 (klaim dampak salah di catatan rilis `f0b57da`). Rilis `2bf0a19` memasang **peringatan** di docblock-nya; itu menambal gejala, sebab pembaca yang cuma melihat nama fungsinya tak pernah membuka docblock.
+
+**Arahnya ikut DIBALIK, bukan cuma namanya diganti:**
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Definisi `lib/playly-publik.ts` | `detail?.punyaFile !== false` | `detail?.punyaFile === false` |
+| Pemanggil `lib/playly-berkas-siap.ts:283` | `belumSiap: !bolehTampilKePenonton(detail)` | `belumSiap: berkasTerbuktiHilang(detail)` |
+
+Negasi persis untuk **semua** nilai termasuk `undefined`, jadi **nol perubahan perilaku**. Dibalik supaya tanda `!` hilang dan namanya sejajar dengan field yang diisinya (`belumSiap`) — nama yang menjaga arah lama DAN jujur akan berbunyi `berkasTidakTerbuktiHilang`, negasi ganda yang lebih sulit dibaca daripada masalah yang kita berangkat perbaiki.
+
+❌ **Nama `punyaBerkasSiapDiputar` — yang SAYA SENDIRI usulkan ke owner di popup — DITOLAK karena akan berbohong lagi.** Fungsi ini menjawab "aman" juga saat pertanyaannya **TIDAK TERJAWAB** (`punyaFile === null`: Playly mati, timeout, bentuk balasan berubah), jadi "siap diputar" menjanjikan kepastian yang tak dimilikinya. **"TERBUKTI hilang"** jujur: `true` hanya muncul kalau Playly benar-benar MENJAWAB "tidak ada berkas" — **ketidaktahuan bukan tuduhan**.
+
+🪤 **TEMUAN SAMPINGAN — mock yang tidak setia pada aslinya adalah TES YANG BERBOHONG.** Dua berkas tes memalsukan fungsi ini sebagai `punyaFile === true` padahal aslinya `!== false` — **beda di kasus `null`**. Tak bergejala ~2 bulan hanya karena pemanggilnya (`periksaSatu`) keluar lebih awal saat `null`, jadi kasus itu tak pernah sampai ke fungsinya. Kini mock-nya `=== false` = **identik** dengan aslinya; ini bukan kerapian kosmetik, rantai bukti di bawah bergantung padanya.
+
+### Bukti
+- **Gerbang LOLOS 5/5, dijalankan DUA KALI dengan sengaja:** putaran pertama sebelum commit membuat langkah 5 cuma melihat *"0 berkas di antrean"* (hijau tanpa memeriksa apa pun — jebakan yang sudah tercatat di `## 2026-11-30 (ke-3)`); diulang sesudah commit → **7 berkas di antrean, nol berkas rahasia**. build ✓ · `tsc` **0 error** · **219 berkas / 3091 tes** — angka **sama persis** seperti sebelum rename, memang itu yang diharapkan (nol tes ditambah/dibuang).
+- ⭐ **CARA MEMBUKTIKAN RENAME YANG MEMBALIK ARAH TANPA TERTIPU TES SENDIRI.** Tes yang ikut dibalik ke arah yang SALAH akan tetap hijau — jadi "tes hijau" bukan bukti. Yang membuktikan: **tes yang menyebut hasil akhirnya dan TIDAK saya sentuh.** `tests/playly-berkas-siap.test.ts:73-77` menyebut id harapannya — `{a:true, b:false, c:true}` → daftar belum-siap harus **tepat `["b"]`**; tanda terbalik menghasilkan `["a","c"]` → MERAH. Tes itu tidak diubah sebaris pun dan tetap hijau.
+- **Uji-balik:** tanda di definisi dibalik → **3 tes MERAH** di `tests/playly-publik.test.ts`; dipulihkan → **46 hijau**.
+- ⚠️ **Batas jujur:** saat definisinya disabotase, tes ujung-ke-ujung di `playly-berkas-siap.test.ts` **TETAP HIJAU** — ia memalsukan `playly-publik`, jadi tak menyentuh fungsi aslinya. Rantai buktinya butuh **keduanya**: ujung-ke-ujung untuk pemanggilnya (tanpa `!`), unit untuk fungsinya — dan keduanya baru nyambung karena mock-nya kini identik.
+- **Akhir baris diperiksa, tidak dianggap beres:** kelima berkas `.ts` tetap **CRLF utuh** (CR = LF di tiap berkas), dan diff-nya kecil & terarah (**146 tambah / 32 hapus**), bukan penulisan ulang seluruh berkas.
+
+**Yang ikut tersenggol:** `POST /api/admin/playly/belum-siap` → penanda "Perlu dicek" + penghitung "N tampil" di `/admin/videos/playly`; penjaganya ada. **Halaman penonton: NOL** (sudah dibuktikan 2026-12-02 — nol kemunculan `punyaFile` di jalur publik).
+
+⭐ **PELAJARAN: peringatan di docblock TIDAK menyembuhkan nama fungsi yang berbohong — ganti namanya.** Pembaca yang cuma melihat nama tak pernah membuka docblock. Nama lama **sengaja ditahan sebagai teks** di docblock `lib/playly-publik.ts` + komentar `tests/playly-berkas-siap.test.ts`, supaya sesi berikutnya yang menemukannya di catatan lama tahu ke mana ia pergi dan kenapa.
+
+✏️ **Koreksi angka:** catatan `2bf0a19` memperkirakan rename ini menyentuh *"2 berkas lib + 4 berkas tes"*. Terukur **2 lib + 3 tes** (+ 2 docs) = 7 berkas.
+
+**Nol SQL migrasi, nol env baru.** **Rollback:** `git revert 195b73c` (+ `git push origin main` kalau sudah dirilis).
+
+🔴 **Sisa milik owner dari sesi sebelumnya, belum tertutup:** (a) buka `/admin/videos/playly` → **Perlu dicek**: angka "N video belum siap" harus turun jauh & *Mission Impossible* tidak boleh ada di daftar itu; (b) minta mitra Playly membetulkan film yang **salah label 18+** (*Mission Impossible*, *Ashiap Man*, *Transformers Battle in Jakarta*).
+
+Rincian lengkap: `docs/lintasai/rencana/2026-12-03-rename-boleh-tampil-ke-penonton.md`.
+
+---
+
 ## 2026-12-02 — ✅ TAYANG `f0b57da`: pengecek berkas kenal gerbang usia · ❌ koreksi "disembunyikan dari penonton"
 
 **Perintah owner:** *"Commit: f0b57da — fix(playly): film 18+ tidak lagi dicap 'video belum siap' · Push: branch fix/cek-berkas-gerbang-usia tarik brand yang yusup kerjakan"*. **"brand" = "branch"** — pola yang sama sudah tercatat di baris 109 & 1183 berkas ini, jadi jangan lagi dicari sebagai pekerjaan merek/logo.

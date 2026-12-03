@@ -138,11 +138,20 @@
 
 ---
 
-## 2026-12-03 — 🏷️ `bolehTampilKePenonton` → `berkasTerbuktiHilang` (`195b73c`) · ⏸️ MENUNGGU IZIN RILIS · 🔴 `layarindo.com` kini 404
+## 2026-12-03 — ✅ TAYANG `d921102`: `bolehTampilKePenonton` → `berkasTerbuktiHilang` · 🔴 `layarindo.com` kini 404
 
 **Perintah owner:** *"lanjut dari handoff"*, lalu lewat popup memilih **"Ya, kerjakan sekarang"** untuk rename fungsi, dan **"Biarkan dulu — memang mau jadi shortlink"** untuk `layarindo.com`.
 
-⏸️ **STATUS RILIS: `195b73c` sudah di cermin `dramaku`, BELUM di `origin`.** Gerbang LOLOS 5/5 (dua kali), tapi push ke `origin main` = tombol rilis yang izinnya milik owner (AGENTS.md §5.5) dan owner belum menyebut "rilis". **Satu perintah yang tersisa:** `git push origin main`.
+✅ **DIRILIS & TERBUKTI TAYANG — `d921102`** (owner: *"Rilis sekarang"*). Urutan ditaati: gerbang 5/5 → `git push dramaku main` (cermin, nol rilis) → `git push origin main` (tombol rilis). Ketiga titik sama: `main` = `origin/main` = `dramaku/main` = `d921102`, selisih **0 commit**, pohon kerja bersih.
+
+🎯 **Bukti tayang, diukur di situs sungguhan:**
+- **`/api/health` `mulai` → `2026-12-03T02:13:34.655Z`**, sedangkan push terjadi `02:11:52Z` → **102 detik**. Jebakan "penunggu deploy melaporkan mendarat untuk deploy SALAH" (tercatat di seksi `## 2026-12-02`) **dihindari dengan sengaja**: patokannya bukan "`mulai` berubah" melainkan "`mulai` LEBIH BARU dari waktu push kita". 11 percobaan pertama masih menunjukkan `mulai` lama `2026-12-02T12:12:16.843Z` dan **tidak** dilaporkan mendarat.
+- **7 alamat penonton 200**: `/` `/beranda` `/film` `/discover` `/katalog` `/api/dramas` `/my-list`.
+- **Pagar admin utuh:** `POST /api/admin/playly/belum-siap` tanpa sesi → **401**.
+- **Gerbang usia tetap gagal-mengunci:** tanpa usia **403** · `usia=17` **403** · `usia=18` **200**. (Diuji ulang karena rename ini bertetangga dengan jalur itu; kalau melonggar, justru di sinilah kelihatan.)
+- **Isi verifikasi dari commit di `origin`, bukan dari berkas lokal:** `lib/playly-publik.ts:289-290` di `origin/main` berbunyi `export function berkasTerbuktiHilang(...)` → `return detail?.punyaFile === false;`, dan `lib/playly-berkas-siap.ts:283` memanggilnya **tanpa tanda `!`**. Nama lama `bolehTampilKePenonton` tersisa **2 kemunculan dan dua-duanya baris KOMENTAR** (`lib/playly-publik.ts:275` docblock sejarah + `tests/playly-berkas-siap.test.ts:47`) — **nol** sebagai kode.
+
+⚠️ **Yang TIDAK dibuktikan oleh angka-angka di atas, dan memang tak bisa:** rename ini nol perubahan perilaku, jadi **tidak ada** yang berubah di layar penonton. Smoke test di atas membuktikan **tak ada yang rusak**, bukan "ada yang baru".
 
 ### 🔴 TEMUAN BARU yang belum tercatat di mana pun: `layarindo.com` TIDAK LAGI MENJAWAB
 

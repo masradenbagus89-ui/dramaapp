@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SendHorizontal } from "lucide-react";
-import { MAKS_PANJANG_PESAN, rapikanTeks, type PesanPublik } from "@/nobar-server/src/kontrak";
+import { MAKS_PANJANG_PESAN, mengandungLink, rapikanTeks, type PesanPublik } from "@/nobar-server/src/kontrak";
 
 const formatJam = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" });
 
@@ -35,7 +35,13 @@ export default function ChatNobar({
   }, [pesan]);
 
   const sisa = MAKS_PANJANG_PESAN - Array.from(draf).length;
-  const sah = rapikanTeks(draf, MAKS_PANJANG_PESAN) !== null;
+  // Diuji atas teks yang SUDAH dirapikan, persis urutan yang dipakai server
+  // (validasiChat lalu mengandungLink). Kalau cermin ini memeriksa teks mentah,
+  // ia bisa memberi jawaban berbeda dari server dan penonton melihat pesannya
+  // ditolak padahal tombolnya tadi menyala.
+  const rapi = rapikanTeks(draf, MAKS_PANJANG_PESAN);
+  const adaLink = rapi !== null && mengandungLink(rapi);
+  const sah = rapi !== null && !adaLink;
 
   const kirim = (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,10 +104,16 @@ export default function ChatNobar({
           <SendHorizontal className="size-4" />
         </button>
       </form>
-      {sisa < 30 && (
-        <p className={`-mt-2 px-4 pb-2 text-right text-[10px] ${sisa < 0 ? "text-rose-400" : "text-zinc-500"}`}>
-          {sisa < 0 ? `Kelebihan ${-sisa} huruf` : `Sisa ${sisa} huruf`}
+      {adaLink ? (
+        <p role="status" className="-mt-2 px-4 pb-2 text-[10px] text-amber-300">
+          Link tidak boleh dikirim di chat. Hapus alamatnya dulu.
         </p>
+      ) : (
+        sisa < 30 && (
+          <p className={`-mt-2 px-4 pb-2 text-right text-[10px] ${sisa < 0 ? "text-rose-400" : "text-zinc-500"}`}>
+            {sisa < 0 ? `Kelebihan ${-sisa} huruf` : `Sisa ${sisa} huruf`}
+          </p>
+        )
       )}
     </section>
   );

@@ -79,7 +79,7 @@ function FormGabung({ token, judul, onBerhasil }: { token: string; judul: string
 
   const kirim = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rapikanNama(nama)) return setGalat(`Isi nama 1-${MAKS_PANJANG_NAMA} huruf.`);
+    if (!rapikanNama(nama)) return setGalat(`Isi nama 1-${MAKS_PANJANG_NAMA} huruf, tanpa alamat web.`);
     setProses(true);
     setGalat(null);
     try {

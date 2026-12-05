@@ -32,7 +32,7 @@ export default function TombolNobar({ videoId }: { videoId: string }) {
 
   const buat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rapikanNama(nama)) return setGalat(`Isi nama 1-${MAKS_PANJANG_NAMA} huruf.`);
+    if (!rapikanNama(nama)) return setGalat(`Isi nama 1-${MAKS_PANJANG_NAMA} huruf, tanpa alamat web.`);
     setProses(true);
     setGalat(null);
     try {

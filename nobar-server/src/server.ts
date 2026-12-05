@@ -13,6 +13,7 @@ import { Server, type Socket } from "socket.io";
 import {
   EVENT,
   MAKS_PESERTA,
+  mengandungLink,
   RIWAYAT_PESAN,
   rapikanNama,
   rapikanTeks,
@@ -251,7 +252,7 @@ export function buatServerNobar(opsi: OpsiServer) {
       if (!ruang) return [404, { error: "Undangan tidak ditemukan." }];
       if (ruang.status !== "aktif") return [410, { error: "Room ini sudah berakhir." }];
       const nama = rapikanNama(b.nama);
-      if (!nama) return [400, { error: "Nama wajib diisi (1-24 huruf)." }];
+      if (!nama) return [400, { error: "Nama wajib diisi (1-24 huruf) dan tidak boleh memuat link." }];
 
       if (bentukRahasiaSah(b.kunci)) {
         const lama = await penyimpanan.pesertaDariKunci(hashRahasia(b.kunci));
@@ -387,6 +388,11 @@ export function buatServerNobar(opsi: OpsiServer) {
       if (!laju.chat.boleh(pesertaId)) return void tolak("Pelan-pelan — maksimal 5 pesan per 10 detik.");
       const teks = validasiChat(isi);
       if (!teks) return void tolak("Pesan kosong atau terlalu panjang (maks 300 huruf).");
+      // Penyaring link DITEGAKKAN DI SINI, bukan di browser (owner 2026-12-05).
+      // ChatNobar juga memeriksanya, tapi itu cuma kenyamanan: siapa pun bisa
+      // membuka DevTools dan memanggil socket.emit sendiri. Yang tidak lewat
+      // baris ini tidak pernah sampai ke penonton lain.
+      if (mengandungLink(teks)) return void tolak("Link tidak boleh dikirim di chat.");
       const sekarang = Date.now();
       const terakhir = pesanTerakhirDari.get(pesertaId);
       if (terakhir && terakhir.isi === teks && sekarang - terakhir.pada < JEDA_PESAN_KEMBAR_MS) {

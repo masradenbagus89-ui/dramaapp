@@ -180,6 +180,13 @@ describe("sinkron, izin Host, chat", () => {
     b.emit(EVENT.chat, { isi: "x".repeat(301) });
     assert.match((await panjang).alasan, /terlalu panjang/);
 
+    // Link ditolak SERVER (owner 2026-12-05) — bukan cuma dicegah tombol di
+    // browser. Dikirim lewat socket langsung, persis seperti yang bisa
+    // dilakukan siapa pun lewat DevTools, jadi inilah penegakan sungguhan.
+    const berlink = tunggu<{ alasan: string }>(b, EVENT.ditolak);
+    b.emit(EVENT.chat, { isi: "nonton gratis di situsku.com ya" });
+    assert.match((await berlink).alasan, /Link tidak boleh/);
+
     // Host menyerahkan peran ke Budi → kini Budi yang boleh mengatur video.
     const budiHost = tunggu<PesertaPublik[]>(a, EVENT.peserta, (d) => d.find((p) => p.nama === "Budi")?.peran === "host");
     host.emit(EVENT.serahkanHost, { pesertaId: snapA.saya.id });

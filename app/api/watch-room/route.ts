@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   const videoId = typeof badan?.videoId === "string" ? badan.videoId : "";
   const nama = rapikanNama(badan?.nama);
   if (!ID_RE.test(videoId)) return NextResponse.json({ error: "Video tidak valid." }, { status: 400 });
-  if (!nama) return NextResponse.json({ error: "Nama wajib diisi (1-24 huruf)." }, { status: 400 });
+  if (!nama) return NextResponse.json({ error: "Nama wajib diisi (1-24 huruf) dan tidak boleh memuat link." }, { status: 400 });
 
   // GERBANG (rak owasp — IDOR): Room hanya boleh dibuat untuk video yang ADA di
   // daftar kurasi yang sama dengan halaman /tonton. Tanpa ini, Room menjadi

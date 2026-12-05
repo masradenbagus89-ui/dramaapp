@@ -152,10 +152,109 @@ export function rapikanTeks(x: unknown, maks: number): string | null {
   return Array.from(bersih).length > maks ? null : bersih;
 }
 
-export const rapikanNama = (x: unknown) => rapikanTeks(x, MAKS_PANJANG_NAMA);
+/**
+ * Nama tampilan peserta. Menolak nama yang memuat alamat web.
+ *
+ * KENAPA nama ikut disaring, padahal owner memintanya untuk chat: nama
+ * pengirim tergambar DI SETIAP pesan chat dan di daftar penonton. Tanpa aturan
+ * ini, penyaring chat bisa dilewati seluruhnya hanya dengan masuk Room memakai
+ * nama "bit.ly/spam" — link-nya lalu terpampang berulang kali, justru lebih
+ * sering daripada satu pesan biasa.
+ *
+ * Diletakkan di `rapikanNama` sendiri (bukan ditambal di tiap pemanggil) supaya
+ * SEMUA jalur masuk ikut terjaga sekaligus: buat Room, gabung lewat undangan,
+ * dan kedua form di browser.
+ */
+export const rapikanNama = (x: unknown) => {
+  const nama = rapikanTeks(x, MAKS_PANJANG_NAMA);
+  return nama !== null && mengandungLink(nama) ? null : nama;
+};
 
 export function validasiChat(x: unknown): string | null {
   return rapikanTeks(objek(x)?.isi, MAKS_PANJANG_PESAN);
+}
+
+// ------------------------------------------------------- penyaring link ----
+// Owner 2026-12-05: "pastikan di live chat tidak ada yang bisa kirim link".
+// Berlaku untuk SEMUA peserta, Host sekali pun — tidak ada pengecualian.
+
+/**
+ * Akhiran domain yang dianggap link. Daftar ini TERTUTUP, bukan pola
+ * `[a-z]{2,}` generik — dan itu disengaja.
+ *
+ * Dengan pola generik, salah ketik tanpa spasi seperti "oke.nanti" atau
+ * "sip.lanjut" ikut diblokir, dan penonton tidak akan pernah tahu kenapa
+ * pesannya ditolak. Salah-tangkap di chat jauh lebih merusak daripada satu-dua
+ * domain aneh yang lolos: pesan wajar yang ditolak membuat orang berhenti
+ * memakai chat sama sekali.
+ *
+ * Isinya: akhiran paling umum + yang paling sering dipakai penyebar spam
+ * (pemendek tautan, domain murah). Tambahkan di sini kalau ada yang lolos.
+ */
+const AKHIRAN_DOMAIN = [
+  "com", "net", "org", "info", "biz", "pro", "asia", "co", "id", "my", "sg",
+  "io", "to", "cc", "tv", "me", "ly", "be", "gg", "gl", "app", "dev", "page",
+  "xyz", "top", "shop", "site", "online", "store", "link", "click", "live",
+  "vip", "win", "fun", "icu", "zip", "mov", "lol", "quest", "cfd", "sbs",
+  "rest", "bar", "cam", "work", "ru", "cn", "in", "uk", "us", "tk", "ml", "ga",
+  "space", "website", "fyi", "wiki", "blog", "life", "world", "today", "news",
+  "media", "host", "press", "agency", "digital", "tech", "cloud", "email",
+  "chat", "group", "team", "download", "stream", "review", "trade", "buzz",
+  "monster", "beauty", "one", "art", "ink",
+];
+
+/**
+ * Bentuk penyamaran yang lazim dipakai untuk menembus penyaring link:
+ * "google(dot)com", "google [titik] com", "bit dot ly".
+ *
+ * SENGAJA tidak menormalkan spasi di sekitar titik biasa (`"halo . dunia"`):
+ * kalimat normal berakhir titik lalu lanjut kata berikutnya, sehingga
+ * "Beres. Id kamu apa?" akan berubah jadi "beres.id" dan ikut terblokir.
+ */
+const PENYAMARAN: [RegExp, string][] = [
+  [/[(\[{]\s*(?:dot|titik|\.)\s*[)\]}]/gi, "."],
+  [/\s+(?:dot|titik)\s+/gi, "."],
+];
+
+const BERSKEMA = /[a-z][a-z0-9+.-]*:\/\//i;
+const BER_WWW = /\bwww\.[a-z0-9-]/i;
+/** Alamat IP mentah — di chat film, angka berbentuk begini praktis selalu link. */
+const BER_IP = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
+const BERDOMAIN = new RegExp(
+  `\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.(?:${AKHIRAN_DOMAIN.join("|")})\\b`,
+  "i",
+);
+/**
+ * Jaring kedua: domain berakhiran APA PUN yang diikuti garis miring — bentuk
+ * "situsku.apapun/promo". Daftar di atas mustahil memuat seluruh akhiran yang
+ * ada di dunia (ribuan, dan bertambah terus), tapi begitu seseorang menempelkan
+ * path, maksudnya sudah tidak mungkin salah baca.
+ *
+ * Aman dari salah-tangkap angka: akhirannya wajib HURUF, jadi "8.5/10" dan
+ * "jam 19.30/sesi" tidak tersentuh.
+ */
+const BERDOMAIN_BERPATH = /\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z]{2,}\//i;
+
+/**
+ * Apakah teks ini memuat alamat web? Dipakai DUA pihak: server (penegak) dan
+ * browser (cerminan, supaya penonton tahu sebelum menekan kirim).
+ *
+ * ⚠️ Batas jujur: ini TIDAK bisa — dan tidak berusaha — menangkap 100%. Orang
+ * yang bertekad selalu bisa menulis "g o o g l e titik c o m". Sasarannya
+ * menutup jalur yang mudah disalin-tempel, bukan menang lomba kucing-kucingan.
+ * Penjaga sesungguhnya tetap: chat menampilkan teks polos, tidak pernah
+ * mengubahnya jadi tautan yang bisa diklik.
+ */
+export function mengandungLink(teks: string): boolean {
+  let t = teks;
+  for (const [pola, ganti] of PENYAMARAN) t = t.replace(pola, ganti);
+  return (
+    BERSKEMA.test(t) ||
+    BER_WWW.test(t) ||
+    BER_IP.test(t) ||
+    BERDOMAIN.test(t) ||
+    BERDOMAIN_BERPATH.test(t)
+  );
 }
 
 // -------------------------------------------------------- hitungan sinkron ----

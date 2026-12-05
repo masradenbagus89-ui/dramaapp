@@ -138,6 +138,46 @@
 
 ---
 
+## 2026-12-05 (ke-2) — ✅ TAYANG `e84e2c7`: link DITOLAK di live chat DAN di nama peserta
+
+**Permintaan owner:** *"pastikan di live chatnya tidak ada yang bisa kirim link"*. **8 berkas, +284/−10.**
+
+⭐ **PENEGAKAN DI SERVER, BUKAN DI BROWSER.** Penyaring hidup di `nobar-server/src/server.ts` (handler `EVENT.chat`), dijalankan SEBELUM `simpanPesan`. `ChatNobar.tsx` juga memeriksa, tapi itu **cuma kenyamanan** — siapa pun bisa membuka DevTools dan memanggil `socket.emit` sendiri. Dibuktikan begitu: uji produksi mengirim pesan lewat **socket langsung**, melewati tombol browser sepenuhnya, dan tetap ditolak.
+
+🕳️ **CELAH YANG HAMPIR TERLEWAT — NAMA peserta.** Sesudah penyaring chat jadi, jalur lain diperiksa dan ternyata nama **tidak disaring sama sekali**. Padahal nama pengirim tergambar di **setiap pesan** chat dan di daftar penonton: masuk Room bernama `bit.ly/spam` melewati penyaring chat **seluruhnya**, dan link-nya terpampang berulang kali — lebih sering daripada satu pesan biasa. Ditutup **di akarnya** (`rapikanNama` di kontrak bersama) supaya keenam jalur masuk ikut terjaga sekaligus, bukan ditambal per-pemanggil.
+
+🔧 **Deteksi berlapis** (`mengandungLink` di `nobar-server/src/kontrak.ts`, satu berkas dipakai server + browser): skema (`http://`, `ftp://`) · awalan `www.` · alamat IP mentah · daftar akhiran domain **TERTUTUP** · jaring kedua berupa akhiran **apa pun** yang diikuti garis miring. Penyamaran lazim dinormalkan lebih dulu: `google(dot)com`, `situs [titik] com`, `bit dot ly`.
+
+⭐ **KENAPA DAFTAR AKHIRAN SENGAJA TERTUTUP, bukan pola `[a-z]{2,}` generik.** Dengan pola generik, salah ketik tanpa spasi seperti `oke.nanti` ikut diblokir dan penonton **tidak pernah tahu kenapa** pesannya ditolak. Salah-tangkap di chat lebih merusak daripada satu-dua domain aneh yang lolos: pesan wajar yang ditolak membuat orang berhenti memakai chat, **tanpa satu pun error** yang memberi tahu kita. SENGAJA tidak menormalkan spasi-titik biasa (`"halo . dunia"`) karena kalimat yang berakhir titik lalu lanjut kata (`"Beres. Id kamu apa?"`) akan ikut terblokir.
+
+🔬 **Tiga akhiran AWALNYA LOLOS — diukur, bukan ditebak.** `situsku.space`, `web.website`, `ini.fyi` lolos pada percobaan pertama. Daftarnya diperluas **dan** ditambah jaring kedua (akhiran apa pun + garis miring), lalu ketiganya dikunci jadi tes supaya tak diam-diam terbuka lagi.
+
+⚠️ **BATAS JUJUR, ditulis juga di komentar kode: ini TIDAK 100% dan tidak berusaha begitu.** `"g o o g l e titik c o m"` dan `"ketik google lalu com"` tetap lolos — sudah diuji. Menutupnya berarti memblokir kalimat biasa. **Penjaga sesungguhnya tetap: chat menampilkan teks polos dan tidak pernah membuat tautan yang bisa diklik**, jadi yang lolos pun harus disalin-tempel manual. Akhiran berangka (`aneh.tld123/x`) juga lolos — bukan domain sungguhan, jadi bukan celah praktis.
+
+✅ **Gerbang LOLOS 5/5** (build ✓ · `tsc` 0 error · **221 berkas / 3.136 tes** · 8 berkas antrean, nol berkas rahasia). Di luar gerbang: `npx tsc -p nobar-server` **exit 0** dan `node --test nobar-server/test` **6/6**.
+
+**Penjaga baru `tests/nobar-chat-tanpa-link.test.ts` (39 tes) + 1 tes integrasi socket.** DUA ARAH, dan **arah kedua yang lebih penting**: 12 kasus memastikan pesan wajar TIDAK ikut terblokir (`8.5/10`, `jam 19.30`, `Beres. Id kamu apa?`, `oke.nanti aku nyusul`, `wkwkwk...lucu`). **Uji-balik:** baris penyaring di server dicabut → tes integrasi socket **MERAH dalam 2,3 detik** (`fail 1`) + penjaga vitest merah (`expected -1 to be greater than -1`), dipulihkan → hijau.
+
+🎯 **Bukti tayang:** `/api/health` `mulai` → **`2026-12-05T10:49:48.935Z`** sedangkan push **`10:48:56Z`** → **52 detik sesudahnya** (3 percobaan pertama masih deploy lama dan tidak dilaporkan mendarat). **7 alamat penonton 200.**
+
+⭐ **DIUJI DI PRODUKSI SUNGGUHAN, dua service terpisah diperiksa SENDIRI-SENDIRI:**
+
+| Yang diuji | Hasil |
+|---|---|
+| `POST /api/watch-room` nama `bit.ly/spam` | **400** *"Nama wajib diisi (1-24 huruf) dan tidak boleh memuat link."* |
+| chat `nonton gratis di situsku.com` lewat **socket langsung** | **DITOLAK** *"Link tidak boleh dikirim di chat."* |
+| chat `halo, uji rilis penyaring link` | **DITERIMA** |
+
+Room uji **diakhiri lagi** sesudahnya — tidak ditinggalkan sebagai sampah di DB produksi.
+
+🪤 **PELAJARAN DEPLOY — `nobar-server` service Railway TERPISAH (Root Directory `nobar-server`), jadi "situs sudah tayang" BUKAN bukti penyaringnya aktif.** Situs bisa ter-update sementara service nobar masih memakai kode lama, dan gejalanya menipu: tombol di browser terlihat benar, tapi siapa pun yang melewatinya lewat DevTools tetap bisa mengirim link. **Diperiksa, dan ternyata Railway men-deploy KEDUANYA otomatis dari push yang sama** — kekhawatiran ini tidak terbukti. Tetap periksa terpisah tiap kali `nobar-server/` disentuh; `/health` nobar TIDAK memuat nomor versi, jadi satu-satunya bukti adalah **perilakunya**.
+
+🪤 **JEBAKAN SENDIRI YANG KENA HARI INI: `npx next build 2>&1 | head -5` MEMBUNUH build di tengah.** Begitu `head` berhenti membaca, pipa ditutup dan build ikut mati — `.next` jadi tidak lengkap, dan `next start` berikutnya gagal dengan `ENOENT: preview-props.json`. Gejalanya terbaca seperti kode rusak padahal perintah pemeriksanya yang merusak. **Jangan pernah menyalurkan `next build` ke `head`.**
+
+**Rollback 1 baris:** `git revert e84e2c7 && git push origin main` — nol SQL, nol env baru.
+
+---
+
 ## 2026-12-05 — ✅ DIRILIS `9572b99`: tombol ikon sambung ulang di Nonton Bareng · ⏸️ tanda air DITAHAN owner
 
 **Permintaan owner (2026-12-05):** *"di fitur nonton bareng bisa kamu tambahkan tombol refresh/reconnecting"*.

@@ -928,9 +928,15 @@ describe("tombol besar baris unggulan (owner 2026-11-27)", () => {
     ).not.toMatch(/>\s*Temukan tontonan favoritmu\s*</);
   });
 
-  it("menuju /film, dan tujuannya ditulis SEKALI", () => {
+  // ⚠️ DULU "/film" — diubah ke "/nonton-bareng" 2026-12-05 atas keputusan
+  // owner lewat popup. Sebabnya tombol ini bernama "Nonton Bareng" sejak
+  // 2026-11-27 tapi tujuannya tertinggal di daftar film biasa, dan owner
+  // sendiri akhirnya tertipu olehnya: *"terlalu panjang untuk sampai ke nonton
+  // bareng"*. Penjaga tujuannya TIDAK dilonggarkan — cuma nilainya yang
+  // diperbarui, jadi pergeseran berikutnya tetap tertangkap.
+  it("menuju /nonton-bareng, dan tujuannya ditulis SEKALI", () => {
     const sumber = readFileSync(BERKAS, "utf-8");
-    expect(sumber).toMatch(/export const HREF_TOMBOL_UTAMA = "\/film";/);
+    expect(sumber).toMatch(/export const HREF_TOMBOL_UTAMA = "\/nonton-bareng";/);
     // Halaman depan tidak boleh menulis tujuannya sendiri lagi: dua tulisan
     // untuk satu tombol = dua tujuan yang bisa menyimpang diam-diam.
     const halamanDepan = readFileSync("app/page.tsx", "utf-8");

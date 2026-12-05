@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { LoaderCircle, Users } from "lucide-react";
-import { readUser } from "@/lib/auth";
-import { MAKS_PANJANG_NAMA, rapikanNama } from "@/nobar-server/src/kontrak";
+import { MAKS_PANJANG_NAMA } from "@/nobar-server/src/kontrak";
+import { useBuatRoom } from "./useBuatRoom";
 
 /**
  * Tombol "Nonton Bareng" di halaman /tonton/[id]. Klik → isi nama → Room dibuat,
  * pembuatnya jadi Host, lalu pindah ke halaman Room. Formnya membuka di tempat
  * (bukan dialog) supaya tata letak halaman film yang sudah ada tidak bergeser.
+ *
+ * Urusan buat-Room-nya sendiri tinggal di `useBuatRoom` — dibagi dengan halaman
+ * /nonton-bareng supaya aturannya tidak ditulis dua kali.
  *
  * ⚠️ WARNANYA UNTUK LATAR GELAP (diubah 2026-11-30). Sejak tombol ini pindah
  * menempel di bawah pemutar, ia duduk di atas bingkai HITAM, bukan kotak putih
@@ -23,36 +25,8 @@ import { MAKS_PANJANG_NAMA, rapikanNama } from "@/nobar-server/src/kontrak";
  * dirawat. Dipakai lagi di latar terang nanti → baru bikin cabangnya.
  */
 export default function TombolNobar({ videoId }: { videoId: string }) {
-  const router = useRouter();
   const [terbuka, setTerbuka] = useState(false);
-  const [nama, setNama] = useState("");
-  const [galat, setGalat] = useState<string | null>(null);
-  const [proses, setProses] = useState(false);
-  useEffect(() => setNama((n) => n || (readUser()?.name ?? "").slice(0, MAKS_PANJANG_NAMA)), []);
-
-  const buat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!rapikanNama(nama)) return setGalat(`Isi nama 1-${MAKS_PANJANG_NAMA} huruf, tanpa alamat web.`);
-    setProses(true);
-    setGalat(null);
-    try {
-      const res = await fetch("/api/watch-room", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, nama }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
-      if (!res.ok || !data.token) {
-        setGalat(data.error ?? "Room gagal dibuat.");
-        setProses(false);
-        return;
-      }
-      router.push(`/watch-room/${data.token}`);
-    } catch {
-      setGalat("Gagal menghubungi server. Cek koneksi lalu coba lagi.");
-      setProses(false);
-    }
-  };
+  const { nama, setNama, galat, proses, buat } = useBuatRoom();
 
   if (!terbuka) {
     return (
@@ -68,7 +42,13 @@ export default function TombolNobar({ videoId }: { videoId: string }) {
   }
 
   return (
-    <form onSubmit={buat} className="max-w-sm rounded-xl border border-zinc-700 bg-zinc-900/90 p-4">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void buat(videoId);
+      }}
+      className="max-w-sm rounded-xl border border-zinc-700 bg-zinc-900/90 p-4"
+    >
       <p className="text-sm font-semibold text-white">Buat Room Nonton Bareng</p>
       <p className="mt-0.5 text-xs text-zinc-400">
         Kamu jadi Host: video teman-temanmu mengikuti play, jeda, dan geser yang kamu lakukan.

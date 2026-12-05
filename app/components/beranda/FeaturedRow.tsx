@@ -37,11 +37,25 @@ import { Button } from "@/components/ui/button";
  * menyimpang tanpa ada yang tahu, persis jenis kerusakan yang sudah terjadi
  * pada nama tab (lihat `judulDariLabel` di lib/tab-katalog.ts).
  *
- * `/film`, BUKAN `/discover`: baris poster DI ATAS tombol ini berisi film, dan
- * seksi-seksi film tepat di bawahnya juga menuju `/film`. Mengirim penonton ke
- * daftar drama sesudah ia melihat deretan film = janji yang tidak ditepati.
+ * `/nonton-bareng` sejak 2026-12-05 — tombolnya akhirnya menepati namanya.
+ *
+ * Sebelumnya `/film`, dan itu sumber keluhan owner: *"ketika klik nonton bareng
+ * di beranda loncat ke film dan video dan kita klik film munculnya seperti
+ * katalog lagi jadi terlalu panjang untuk sampai ke nonton bareng"*. Di `/film`
+ * klik kartu cuma memasang pemutar di tempat — nol jalan ke fitur Nonton
+ * Bareng, sehingga penonton harus menemukan "Detail film ›" dulu, pindah ke
+ * `/tonton/<id>`, baru melihat tombolnya. Empat langkah dengan jalan buntu di
+ * tengah. Di `/nonton-bareng` klik kartu LANGSUNG menanyakan nama lalu membuat
+ * Room.
+ *
+ * Owner memilih ini lewat popup dari tiga pilihan; rinciannya di
+ * docs/lintasai/rencana/2026-12-05-halaman-pilih-film-nonton-bareng.md.
+ *
+ * ⚠️ `/film` TIDAK ikut berubah — yang cuma mau menonton sendiri tetap ke sana
+ * lewat menu, dan perilaku klik-lalu-putar di `PlaylyVideoGrid` (dipakai 6
+ * berkas, termasuk panel admin) tidak disentuh sama sekali.
  */
-export const HREF_TOMBOL_UTAMA = "/film";
+export const HREF_TOMBOL_UTAMA = "/nonton-bareng";
 
 export default function FeaturedRow({
   dramas = [],
@@ -124,30 +138,22 @@ export default function FeaturedRow({
           panahSelalu={panahSelalu}
         />
 
-        {/* ⚠️ TULISANNYA "NONTON BARENG" sejak 2026-11-27 (owner: *"menu
-            temukan tontonan favoritmu jadikan menu nonton bareng"*), dan
-            tujuannya ikut berpindah ke `/film`.
+        {/* TULISANNYA "NONTON BARENG" sejak 2026-11-27 (owner: *"menu temukan
+            tontonan favoritmu jadikan menu nonton bareng"*).
 
-            Alasan tujuannya ikut pindah: saat itu "Nonton Bareng" JUGA nama
-            seksi tepat di bawah tombol ini, dan tombol SEMUA seksi itu menuju
-            `/film`; dua tombol bernama sama yang mendarat di daftar berbeda
-            menipu penonton.
-
-            ⚠️ Seksi senama itu SUDAH TIDAK ADA — owner mengganti namanya jadi
-            "Top Bulan Ini" 2026-11-28. Tujuan `/film` TETAP benar dengan
-            alasan yang lebih sederhana: seksi-seksi di bawah tombol ini
-            isinya film (lihat `SEKSI_BERISI_FILM` di lib/tab-katalog.ts),
-            sementara `/discover` berisi DRAMA. Tulisan tombolnya sendiri
-            tidak ikut diubah — owner tidak memintanya.
-
-            🪤 JANGAN membacanya sebagai pintu fitur Nonton Bareng (room
-            tonton bersama). Fitur itu dimulai dari dalam pemutar film, dan
-            owner sudah diberi tahu bedanya sebelum memilih nama ini.
+            ✅ SEJAK 2026-12-05 TOMBOL INI BENAR-BENAR PINTU FITUR NONTON
+            BARENG. Catatan lama di sini berbunyi *"JANGAN membacanya sebagai
+            pintu fitur Nonton Bareng"* — itu sudah TIDAK BENAR dan sengaja
+            dicabut, bukan sekadar ditinggalkan. Selama namanya "Nonton Bareng"
+            tapi tujuannya daftar film biasa, owner sendiri yang tertipu oleh
+            tombolnya (keluhan 2026-12-05), jadi yang diperbaiki tujuannya —
+            bukan dibiarkan dengan peringatan di komentar yang tak satu pun
+            penonton bisa baca.
 
             Riwayat yang digantikan: tulisan lama "Temukan tontonan favoritmu"
-            (owner 2026-10-31, dipertahankan 2026-11-17) sengaja memakai kata
-            "tontonan" karena tujuannya saat itu katalog campuran. Alasan itu
-            gugur begitu tujuannya jadi `/film`. */}
+            (owner 2026-10-31) menuju katalog campuran, lalu `/film`
+            (2026-11-27), kini `/nonton-bareng`. Alasan tiap pindahan ada di
+            docblock `HREF_TOMBOL_UTAMA` di atas. */}
         {!title && tombolBawah && (
           <div className="mt-4 flex justify-center">
             <Button

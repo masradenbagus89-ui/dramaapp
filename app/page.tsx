@@ -124,7 +124,9 @@ export default async function LandingPage() {
         /* `heroHref` SENGAJA tidak diisi lagi sejak 2026-11-27. Dulu halaman
            ini menulis "/discover" sendiri sementara /beranda memakai bawaan —
            dua tulisan untuk satu tombol yang sama. Tujuannya kini satu:
-           `HREF_TOMBOL_UTAMA` di FeaturedRow.tsx (= /film). */
+           `HREF_TOMBOL_UTAMA` di FeaturedRow.tsx (= /nonton-bareng sejak
+           2026-12-05; dulu /film). Jangan menuliskan alamatnya lagi di sini —
+           menyebut nilainya di dua berkas itu persis yang dibereskan. */
         /* Bar "Lanjutkan Menonton" = pintu akun TUNGGAL halaman ini (owner
            2026-10-09): tertutup dulu, terbuka saat diklik. Di /beranda slot yang
            sama diisi baris riwayat, karena di sana penontonnya sudah login. */

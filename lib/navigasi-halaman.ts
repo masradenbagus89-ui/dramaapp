@@ -79,6 +79,11 @@ export const AKAR_BERKEPALA_FILM = [
   // pemutar di tengah, keterangan di bawahnya — BUKAN layar pemutar penuh
   // seperti /watch & /feed, jadi kepala situs di atasnya tidak menutupi video.
   "/tonton",
+  // Halaman pilih film untuk Nonton Bareng (owner 2026-12-05). Ia tujuan tombol
+  // besar di BERANDA, jadi kepalanya wajib sama dengan yang baru saja
+  // ditinggalkan penonton — kepala yang tiba-tiba berganti rupa sesudah satu
+  // klik terbaca seperti berpindah ke situs lain.
+  "/nonton-bareng",
 ] as const;
 
 /**

@@ -138,6 +138,80 @@
 
 ---
 
+## 2026-12-05 — ✅ DIRILIS `9572b99`: tombol ikon sambung ulang di Nonton Bareng · ⏸️ tanda air DITAHAN owner
+
+**Permintaan owner (2026-12-05):** *"di fitur nonton bareng bisa kamu tambahkan tombol refresh/reconnecting"*.
+
+**Keadaan SEBELUM (terverifikasi di kode, bukan dugaan).** Sambung-ulang otomatis memang sudah ada sejak fitur ini lahir — `app/components/nobar/useNobar.ts` memakai *backoff*: jeda percobaan 1 detik → 2 → 4 → 8 → berhenti naik di **15 detik**. Yang tidak ada: cara penonton **memaksa** percobaan sekarang. Jadi saat putus, layar hanya menulis "Terputus — menyambung ulang…" dan penonton menunggu sampai 15 detik tanpa satu pun tombol untuk diklik.
+
+**Yang ditambahkan.**
+- `app/components/nobar/useNobar.ts` → fungsi baru `sambungUlang()`. Cara kerjanya: menaikkan state `putaran` yang kini ikut masuk dependency `useEffect`, sehingga React membongkar-pasang seluruh koneksi — socket lama diputus, hitungan backoff kembali nol, **tiket diambil baru** (tiket lama basi 60 detik, memakai yang lama = ditolak server).
+- `app/components/nobar/RuangNobar.tsx` → tombol **"Sambungkan ulang"** (ikon RotateCw) duduk tepat di sebelah lencana koneksi, satu baris dengan judul film. Tampil TERUS, bukan cuma saat terputus — keluhan yang justru sering terjadi adalah "lencananya hijau Tersambung tapi layarnya diam".
+- Rem anti-spam **3 detik** antar-klik (`JEDA_SAMBUNG_ULANG_MS`). KENAPA: tiap sambung ulang menukar satu tiket di `/api/watch-room/[token]/tiket`, dan route itu dibatasi **60 permintaan per 10 menit**. Tanpa rem, penonton yang panik menekan tombolnya belasan kali bisa menghabiskan jatahnya sendiri lalu terkunci di luar Room.
+
+**Putaran kedua — dijadikan IKON-SAJA (owner 2026-12-05, sesudah melihatnya di localhost).** Owner: *"sudah ada dan bisa kamu jadikan icon saja, buat sesuai standar UI/UX"*. Teks "Sambungkan ulang" dihapus, tersisa ikon panah melingkar dalam lingkaran. Tiga hal yang membuat bentuk ikon-saja ini tetap layak, bukan sekadar dipotong teksnya:
+- **`aria-label` wajib** — ikon tak punya teks terbaca, jadi tanpa label ini pembaca layar hanya menyebut "tombol". Penonton tunanetra kehilangan satu-satunya kendali koneksinya, dan **tidak ada gejala apa pun** di layar orang lain. Labelnya ikut berubah jadi "Sedang menyambung ulang" saat prosesnya berjalan.
+- **`title` = tooltip hover** — ikon panah melingkar gampang dikira "muat ulang halaman"; kalimat tooltip yang membedakannya.
+- **Lingkaran 36px (`size-9`) menyalin tombol kirim chat** di `app/components/nobar/ChatNobar.tsx:95` — pola yang sudah dipakai fitur ini, bukan ukuran karangan baru. Terbukti di HTML produksi lokal: kelas lingkaran yang sama muncul **2 kali** di satu halaman (tombol ini + tombol kirim chat). Area yang bisa diklik diperlebar jadi **44px** lewat `after:-inset-1` (lapisan tak terlihat di sekelilingnya) supaya memenuhi ambang jempol di HP **tanpa mengubah tampilannya sedikit pun**.
+
+Penjaga ikut ditambah: tes ke-6 di `tests/nobar-sambung-ulang.test.ts` memastikan `aria-label` + `title` + `aria-hidden` pada ikonnya tidak pernah hilang — persis jenis kemunduran yang tak punya gejala di layar.
+
+**Dua guna tombolnya, keduanya nyata:** (1) melewati jeda otomatis yang bisa 15 detik; (2) saat tersambung tapi layar terasa beku, sambung ulang menarik **snapshot penuh** dari server — chat, daftar penonton, dan posisi video yang terlanjur basi diganti yang benar.
+
+**Yang SENGAJA tidak dilakukan: tombol ini TIDAK menyentuh elemen `<video>`.** Kalau Host memuat ulang videonya, posisinya balik ke 0:00 dan **seluruh penonton ikut ditarik ke awal film**. Jadi tombolnya hanya mengurus koneksi Room. Kalau video yang macet, memuat ulang halaman tetap jalan keluarnya.
+
+**Bukti (dijalankan, bukan dibaca).**
+- `npx tsc --noEmit` → **exit 0**.
+- `npx vitest run` → **221 berkas, 3.102 tes, semua hijau, exit 0**.
+- `npx next build` → **exit 0**, "Compiled successfully", 23 halaman statis, nol warning.
+- Penjaga baru `tests/nobar-sambung-ulang.test.ts` (5 tes) — **sudah diuji-balik**: `putaran` dicabut sementara dari dependency `useEffect` → tes inti langsung **MERAH** ("expected vi.fn() to be called at least once"), lalu dikembalikan dan hijau lagi. Jadi tesnya benar-benar menjaga, bukan sekadar ikut hijau.
+
+✅ **STATUS: DIRILIS `9572b99`** — push `2026-12-05T09:32:12Z` ke **kedua** remote (`dramaku` lalu `origin`), keduanya fast-forward `50c9b20..9572b99`.
+
+**Gerbang LOLOS 5/5** (`npm run gerbang`, exit 0): `.next` dihapus ✓ · build ✓ · `tsc` 0 error ✓ · **220 berkas / 3.097 tes** ✓ · 3 berkas di antrean, **nol berkas rahasia** ✓.
+
+> 🪤 **Gerbang DIJALANKAN DUA KALI — yang pertama BOHONG.** Putaran pertama memakai `npm run gerbang > berkas 2>&1` dan berhenti dengan **exit 127**, output terpotong di **langkah 3/5** padahal sudah mencetak dua `✓ lolos`. Ini persis jebakan "npm bersarang → exit 127 palsu": gerbang memanggil `npm run build` + `npm test` di dalam dirinya, dan membungkus keseluruhannya dengan redirect memutus alirannya. **Kalau dua `✓ lolos` itu dipercaya, tesnya tidak pernah jalan sama sekali.** Obatnya: jalankan `npm run gerbang` **polos, tanpa redirect maupun pipa** — baru kelima langkahnya selesai dan exit 0.
+
+⏸️ **TANDA AIR `9feb95f` SENGAJA DITAHAN — keputusan owner 2026-12-05 lewat popup.** Commit *"tanda air logo Layarindo di atas video"* (6 berkas, dibuat 3 Des 18:37) belum pernah di-push dan tercatat **di mana pun**, padahal `antrean-deploy.md` menyatakan antrean kosong pada 3 Des. Saat ditanya, owner memilih **"Tombol saja — tahan tanda air"**.
+- Commitnya **AMAN di branch lokal `tanda-air-tertahan`** (belum ada di remote mana pun). Jangan hapus branch itu.
+- Cara mengeluarkannya dari jalur rilis: `git branch tanda-air-tertahan 9feb95f` → commit tombol → `git rebase --onto 50c9b20 9feb95f main`. Hasilnya `main` = `50c9b20` + commit tombol saja; nol konflik karena kedua commit tak menyentuh satu berkas pun yang sama.
+- **Merilisnya kelak:** `git merge tanda-air-tertahan` (atau `git cherry-pick 9feb95f`) → gerbang → push. Jangan lupa `docs/lintasai/INDEX.md` + rencana ikut di dalamnya.
+- 🔢 **Angka tes BERUBAH karena ini, bukan karena ada yang hilang:** 221 berkas / 3.103 tes (saat tanda air masih di pohon) → **220 / 3.097** sesudah dikeluarkan. Selisihnya tepat 1 berkas + 6 tes = `tests/tanda-air-pemutar.test.ts`. Kalau sesi berikutnya melihat angka 3.097 dan mengira ada tes yang raib, inilah sebabnya.
+
+**Rollback 1 baris:** `git revert 9572b99 && git push origin main` — nol SQL, nol env baru, nol perubahan skema.
+
+---
+
+## 2026-12-04 — ✅ NONTON BARENG PULIH: penyebabnya `NOBAR_ALLOWED_ORIGINS` ketinggalan saat domain pindah ke layarindo.online
+
+**Nol kode diubah · nol commit · nol push.** Perbaikannya **satu env di Railway**, dikerjakan owner.
+
+**Gejala owner:** buka `https://layarindo.online/watch-room/<token>`, halaman + pemutar tergambar normal, tapi badge kuning **"Terputus — menyambung ulang…"** menetap selamanya.
+
+**Akar masalah.** Server nobar (`athletic-unity`) menyaring **origin** — alamat situs asal yang meminta sambungan socket — di `nobar-server/src/server.ts:316` (`allowRequest`) dan `:315` (`cors`), anti pembajakan Room lintas-situs (CSWSH). Daftarnya diisi env `NOBAR_ALLOWED_ORIGINS`. Saat situs pindah domain dari `dramaapp-production-9e88.up.railway.app` ke **`layarindo.online`**, daftar itu **tidak ikut diperbarui** → server menolak situsnya sendiri sebagai orang asing. Browser lalu mencoba-ditolak-mencoba lagi tanpa henti (`app/components/nobar/useNobar.ts:120-125`).
+
+**Diukur dari luar SEBELUM perbaikan:**
+
+| Uji | Hasil | Arti |
+|---|---|---|
+| `GET <nobar>/health` | **200** `{"ok":true,"room":0}` | server HIDUP — bukan mati/down |
+| handshake Origin `https://layarindo.online` | **403** | 🔴 penyebabnya |
+| handshake Origin `https://dramaapp-production-9e88…` | **200** | daftar izin masih berisi alamat LAMA saja |
+| `POST https://layarindo.online/api/watch-room` | **400**, bukan 404 | env sisi SITUS (`NOBAR_SECRET` + `NOBAR_PUBLIC_URL`) sehat |
+| header CSP `connect-src` di produksi | memuat `https://` + `wss://` ke `athletic-unity…` | situs memang menunjuk server nobar yang benar |
+
+**Perbaikan (owner, di panel Railway service `athletic-unity` → Variables):** `NOBAR_ALLOWED_ORIGINS` = `https://layarindo.online,https://www.layarindo.online,https://dramaapp-production-9e88.up.railway.app` — dipisah koma, **tanpa garis miring di akhir** (kode mencocokkan teks persis). Situs TIDAK perlu di-redeploy; yang berubah cuma sisi server nobar, dan Railway me-restart service-nya sendiri.
+
+**Diukur SESUDAH perbaikan:** `layarindo.online` **200** · `www.layarindo.online` **200** · alamat Railway lama **200** · origin asing `situs-asing-contoh.com` tetap **403** (penjaganya tidak dilemahkan, cuma ditambah alamat sendiri). `/health` berubah `room:0` → **`room:1`** = bukti **end-to-end**, bukan sekadar handshake lolos: `ruangAktif` hanya terisi lewat `muatRuang()` (`nobar-server/src/server.ts:103`) yang dipanggil saat peserta benar-benar tersambung + tiketnya diterima.
+
+🪤 **JEBAKAN UNTUK SESI BERIKUTNYA — tiap kali domain situs berubah, DUA env ikut berubah, bukan satu:** `NOBAR_PUBLIC_URL` di service **situs** (alamat server nobar) **dan** `NOBAR_ALLOWED_ORIGINS` di service **nobar** (alamat situs). Yang kedua inilah yang terlupa, dan gejalanya **menipu**: situs sehat, server sehat, `/health` 200 — yang rusak cuma pasangannya. Jangan percaya `/health` sebagai bukti "nobar beres"; yang memisahkan adalah handshake `/socket.io/?EIO=4&transport=polling` dengan header `Origin:` domain situs sungguhan.
+
+⚠️ **Batas jujur:** yang terbukti = **koneksi masuk + Room termuat**. Sinkron video ±2 detik dan chat antar-HP **belum** diuji mata manusia sesi ini.
+
+🔵 **Terbuka (butuh rilis, menunggu izin owner):** badge `app/components/nobar/RuangNobar.tsx:253` menampilkan kalimat yang SAMA untuk "jaringan penonton putus" dan "server menolak karena setelan salah". Itulah yang membuat salah-setelan permanen ini terbaca seperti gangguan sinyal sementara.
+
+---
+
 ## 2026-12-03 — ✅ TAYANG `d921102`: `bolehTampilKePenonton` → `berkasTerbuktiHilang` · 🔴 `layarindo.com` kini 404
 
 **Perintah owner:** *"lanjut dari handoff"*, lalu lewat popup memilih **"Ya, kerjakan sekarang"** untuk rename fungsi, dan **"Biarkan dulu — memang mau jadi shortlink"** untuk `layarindo.com`.
@@ -476,7 +550,65 @@ lain**, saya hanya menyelamatkannya.
 
 ## 2026-11-30 → 01-12 — 🎬 VIDEO DOKUMENTASI LAYARINDO **SELESAI** · versi 3, 13:22, tajam
 
-> ### 📌 KEADAAN AKHIR — 2 Des 2026: EMPAT VIDEO TERPISAH (baca ini saja kalau buru-buru)
+> ### 📌 KEADAAN AKHIR — 4 Des 2026: EMPAT VIDEO SELESAI, SEMUA SUARA DILA
+> 📦 **Yang diunggah ke Drive ada di SATU folder bersih:
+> `D:\Users\user18\4-SIAP-UPLOAD-KE-DRIVE\`** — 4 video + 4 `.srt` + `BACA-DULU.txt`, 37 MB,
+> nol arsip & nol draft. Isinya SALINAN; aslinya tetap di folder sumber di bawah.
+>
+> Sumber (masih berisi enam folder `arsip-*`) — `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\`:
+> `Dokumentasi Dashboard - 4 Desember 2026.mp4` **2:16** ·
+> `Dokumentasi Tambah Drama & IMDb - 4 Desember 2026.mp4` **3:10** ·
+> `Dokumentasi Video Playly - 4 Desember 2026.mp4` **3:15** ·
+> `Dokumentasi Sisi Penonton - 4 Desember 2026.mp4` **2:54** (video penonton, sasaran tetap atasan).
+> Semua versi lama di enam folder `arsip-*` — **jangan ikut diunggah**.
+>
+> 🪤 **NAMA BERKAS DARI ELEVENLABS TIDAK BISA DIPERCAYA — COCOKKAN LEWAT DURASI.**
+> Putaran terakhir memulangkan **dua `.mp3`** yang KEDUANYA bernama *"…Tambah Drama & IMDb…"*,
+> padahal yang satu (2:53,64) sebenarnya **Sisi Penonton**. Kalau dipasang menurut nama, kedua
+> video salah suara dan nyaris mustahil ketahuan dari daftar berkas.
+> `zz-skrip/pasang-audio-ke-video.mjs` kini punya pagar: selisih durasi >3 detik → **berhenti**,
+> tidak menghasilkan berkas keliru.
+>
+> 🪤 **Owner tiga kali mengunggah berkas yang salah ke ElevenLabs** (yang sudah jadi, bukan draft).
+> Yang akhirnya menyelesaikannya: **menyalin draft langsung ke folder Downloads** dengan nama
+> berawalan `UNGGAH INI KE ELEVENLABS - `, bukan menyuruh membuka sub-folder. Kalau tahap ini
+> terulang, lakukan itu sejak awal.
+>
+> ### 🔴 RALAT ISI: sistem koin SEDANG DIMATIKAN — narasi lama keliru
+> `lib/saklar-fitur.ts` → **`PAYWALL_ENABLED = false`** dan **`ADS_ENABLED = false`** (keputusan
+> owner 28 Okt 2026). Komentar kodenya sendiri menyebut akibatnya: *"episode 4 ke atas drama premium
+> menjadi gratis untuk semua orang"*. **Diuji di produksi 4 Des: `/api/video-url?ep=25` TANPA login
+> → HTTP 200 + alamat video.** Jadi narasi *"episode berikutnya minta delapan koin"* salah untuk
+> keadaan sekarang. Saklar `premium` pada drama sengaja TIDAK dicabut supaya daftarnya siap saat
+> koin dinyalakan lagi — itu yang kini dinarasikan.
+> 🪤 **Pelajaran:** angka & aturan bisnis (harga, jatah gratis, iklan) WAJIB dicek ke
+> `lib/saklar-fitur.ts` dulu — ada di `lib/coins.ts` bukan berarti menyala.
+>
+> ### 📌 Catatan 4 Des (pagi) — tiga video, suara Dila
+> **Yang berlaku, di `D:\Users\user18\3-VIDEO-DOKUMENTASI-LAYARINDO\`:**
+> `Dokumentasi Dashboard - 4 Desember 2026.mp4` **2:16** ·
+> `Dokumentasi Tambah Drama & IMDb - 4 Desember 2026.mp4` **3:01** ·
+> `Dokumentasi Video Playly - 4 Desember 2026.mp4` **3:15** — masing-masing + `.srt`.
+> **Suara ElevenLabs "Dila — Indonesia Voice Over & Announcer".** Semua set lama di `arsip-*`.
+>
+> 🔑 **ElevenLabs memulangkan VIDEO utuh, bukan audio** — 1920×1080, 12 fps, durasi sama persis
+> sampai seperseratus detik. Jadi berkasnya **dipakai apa adanya**, tidak dirakit ulang: merakit
+> ulang hanya menambah satu lapis encode tanpa guna. Diperiksa sebelum dipakai: ketajaman tidak
+> tergerus (frame dibandingkan berdampingan), suara memang berganti (−19,9 → −16,1 dB), dan
+> kesejajaran suara-gambar **rata-rata 0,02–0,05 detik** (terburuk 0,65) — jauh lebih rapi daripada
+> putaran 1 Des yang meleset sampai 1,57 detik. Subtitle 3 Des tetap sah karena timeline-nya sama.
+>
+> 🪤 **Nama berkas kiriman ElevenLabs tidak menyebut video asalnya** (`ElevenLabs_<timestamp>_<nama
+> suara>…mp4`). Cocokkan lewat **durasi** — ketiganya kebetulan berbeda jelas (2:16 · 3:01 · 3:15).
+>
+> **Dua perubahan 3 Des (permintaan owner):**
+> 1. **Video "Pemutaran & Unduhan" DIBUBARKAN** — isinya terlalu banyak kartu slide tanpa rekaman.
+>    Ceritanya diselipkan ke video yang ada gambarnya: kebocoran episode berbayar → video Tambah
+>    Drama (di saklar berbayar); insiden 29,71 GB + dua sumber pasokan → video Video Playly (di
+>    Link download); perkakas & gerbang rilis → penutup video Dashboard.
+> 2. **Tulisan diperbesar 1,5×** — lihat blok "AKAR MASALAH TULISAN KECIL" di bawah.
+>
+> ### 📌 Catatan 2 Des (empat video — sudah digantikan)
 > Susunan SATU-VIDEO sudah **digantikan**. Owner (2 Des): *"video kamu buat per 5 menit dan setiap
 > kamu menjelaskan fitur kamu sertakan juga teknisnya (jadi jangan dibuat akhir video) semua video
 > ke pointnya langsung"* + contoh dokumentasi rekan (folder Drive **"sosmed auto post"**).
@@ -748,6 +880,25 @@ jelas"*.
 `arsip-v1/`. Pembuka **tidak dihapus** — naskahnya disimpan di `meta.pembuka_dikeluarkan` pada
 `naskah-layarindo.json`, jadi memasangnya kembali tidak perlu merekam ulang.
 
+### 🔑 AKAR MASALAH TULISAN KECIL (3 Des) — ukuran huruf, BUKAN bitrate
+
+Owner melaporkan lagi *"tulisan di video tidak jelas, videonya terlihat blur"* sambil mengirim dua
+tangkapan layar: **kartu slide TAJAM, panel admin BURAM** — padahal keduanya berkas yang sama
+dengan setelan encode yang sama. Itu yang membongkar penyebabnya: **bukan kompresi, melainkan
+ukuran huruf.** Panel admin memakai huruf 12–13 px; videonya 1920 px ditonton di jendela ~1.200 px,
+jadi hurufnya menyusut jadi ~8 px. Kartu slide tetap terbaca karena hurufnya memang besar.
+
+**Obatnya: viewport 1280×720 dengan `deviceScaleFactor: 1.5`** → gambar tetap 1920×1080, tapi
+seluruh UI 1,5× lebih besar. Dibuktikan berdampingan sebelum dipakai (`zz-skrip/uji-perbesar.mjs`):
+dua tangkapan halaman yang sama, dikecilkan ke 1.220 px — yang diperbesar masih terbaca, yang lama
+tidak.
+
+🪤 **Jangan ulangi kesalahan ini:** menaikkan bitrate / CRF **nol efek** untuk keluhan semacam ini.
+Kalau teks besar tajam tapi teks kecil buram di berkas yang SAMA, yang salah ukuran render — bukan
+encoding. Ikutannya: kartu slide (`zz-slide/index.html`) kini menskalakan kanvas 1920×1080-nya
+mengikuti lebar jendela, dan ukuran caption + kursor di perekam dikali 0,667 supaya tampilannya
+tetap sama.
+
 ### ✅ 2 Des 2026 — DIROMBAK: empat video per fitur, teknis menyatu, ada kursor
 
 Owner mengirim folder contoh **"sosmed auto post"** (Drive). Dibedah: isinya **satu video pendek
@@ -869,13 +1020,14 @@ Kunci API-nya sendiri sudah tersensor oleh panel (`plyk_••••••••
 
 ### Sisa yang menunggu owner
 
-- ⬅️ **TITIK LANJUT:** tonton **keempat video 2 Desember** (suara mesin). Kalau susunannya sudah
-  pas, kirim **satu per satu** ke ElevenLabs — tidak perlu dipotong, semuanya di bawah 5 menit.
-  Hasilnya ditaruh di `suara-baru/`, lalu `node zz-skrip/satukan-suara-baru.mjs`.
-  ⚠️ Penyatu itu masih mengharapkan susunan POTONGAN; untuk 4 video terpisah lebih sederhana:
-  tempel audio per video (`-c:v copy`), tidak perlu manifes.
-- Seluruh berkas susunan lama ada di `arsip-satu-video/` dan `arsip-v1/` — **jangan** ikut
-  diunggah ke Drive.
+- ⬅️ **TITIK LANJUT:** unggah **keempat video 4 Desember** + `.srt`-nya ke Drive. ✅ Tahap
+  ElevenLabs **SELESAI SELURUHNYA** — tidak ada lagi yang perlu didub.
+- ⚠️ **JANGAN unggah** isi folder `arsip-*`, khususnya
+  `arsip-ralat-koin/Dokumentasi Tambah Drama & IMDb - 4 Desember 2026.mp4` (kalimat koin keliru).
+- Di Downloads owner masih ada salinan `UNGGAH INI KE ELEVENLABS - *.mp4` dan beberapa berkas
+  `ElevenLabs_*` — sisa proses, boleh dihapus kapan saja.
+- Seluruh set lama ada di `arsip-suara-mesin-3des/`, `arsip-2-des-huruf-kecil/`,
+  `arsip-satu-video/`, `arsip-v1/` — **jangan** ikut diunggah ke Drive.
 - Di Drive, tiru susunan rekan: satu folder bernomor per fitur, berkasnya di dalamnya.
 - Ganti nama folder Drive **"dramaku tutorial" → "layarindo tutorial"**; putuskan nasib 9 video lama.
 - Putuskan apakah penjaga judul-kosong (jebakan 3) dikerjakan.

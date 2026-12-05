@@ -7,7 +7,7 @@
 // paling sering dipakai saat menonton) tak tenggelam di bawah kotak undangan.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Crown, LoaderCircle, Users, Volume2, Wifi, WifiOff } from "lucide-react";
+import { ChevronLeft, Crown, LoaderCircle, RotateCw, Users, Volume2, Wifi, WifiOff } from "lucide-react";
 import PlaylyPlayer from "@/app/components/player/PlaylyPlayer";
 import { readUser } from "@/lib/auth";
 import { MAKS_PANJANG_NAMA, rapikanNama, TOLERANSI_SELISIH_DETIK } from "@/nobar-server/src/kontrak";
@@ -19,6 +19,17 @@ import UndanganNobar from "./UndanganNobar";
 
 /** Peringatan dari server (rate limit, ditolak) hilang sendiri sesudah sekian ms. */
 const UMUR_PERINGATAN_MS = 5000;
+
+/**
+ * Jeda minimum antar-klik tombol "Sambungkan ulang".
+ *
+ * KENAPA ADA REM-nya: tiap sambung ulang menukar satu tiket lewat
+ * `/api/watch-room/[token]/tiket`, dan route itu dibatasi 60 permintaan per 10
+ * menit (`app/api/watch-room/[token]/tiket/route.ts:22`). Penonton yang panik
+ * menekan tombolnya belasan kali bisa menghabiskan jatahnya sendiri lalu
+ * terkunci di luar Room — persis kebalikan dari yang dia mau.
+ */
+const JEDA_SAMBUNG_ULANG_MS = 3000;
 
 type Props = {
   token: string;
@@ -183,6 +194,7 @@ function Room(props: Props) {
           <div className="flex flex-wrap items-center gap-2 px-4 md:px-0">
             <h1 className="mr-auto min-w-0 text-lg font-bold md:text-xl">{judul}</h1>
             <LencanaKoneksi koneksi={room.koneksi} />
+            <TombolSambungUlang koneksi={room.koneksi} onKlik={room.sambungUlang} />
             {sayaHost ? (
               <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
                 <Crown className="size-3.5" aria-hidden="true" />
@@ -252,6 +264,62 @@ function LencanaKoneksi({ koneksi }: { koneksi: Koneksi }) {
       {koneksi === "menyambung" ? <LoaderCircle className="size-3.5 animate-spin" /> : <WifiOff className="size-3.5" />}
       {koneksi === "menyambung" ? "Menyambung…" : "Terputus — menyambung ulang…"}
     </span>
+  );
+}
+
+/**
+ * Tombol "Sambungkan ulang" — satu-satunya kendali koneksi yang dipegang penonton.
+ *
+ * Sengaja TAMPIL TERUS, bukan cuma saat terputus: keluhan yang paling sering
+ * terjadi justru "lencananya hijau Tersambung tapi layarnya diam" (chat tak
+ * bertambah, daftar penonton tak berubah). Di keadaan itu penonton tak punya
+ * apa pun untuk diklik, dan satu-satunya jalan keluar adalah memuat ulang
+ * halaman — yang berarti video mulai dari nol lagi.
+ *
+ * BENTUK IKON-SAJA (owner 2026-12-05) — tiga hal yang membuatnya tetap layak:
+ *   • `aria-label` WAJIB. Ikon tak punya teks, jadi tanpa label ini pembaca
+ *     layar hanya menyebut "tombol" — penonton tunanetra kehilangan satu-satunya
+ *     kendali koneksinya, dan tak ada gejala apa pun di layar orang lain.
+ *   • `title` = tooltip saat kursor berhenti di atasnya. Ikon panah melingkar
+ *     mudah disalahartikan sebagai "muat ulang halaman"; kalimat ini yang
+ *     membedakannya.
+ *   • Lingkaran 36px (`size-9`) mengikuti tombol kirim chat di ChatNobar.tsx:95
+ *     — pola yang sudah dipakai fitur ini, bukan ukuran karangan baru. Area
+ *     yang bisa diklik diperlebar jadi 44px lewat `after:-inset-1` (lapisan tak
+ *     terlihat di sekeliling tombol) supaya memenuhi ambang jempol di HP tanpa
+ *     mengubah tampilannya sedikit pun.
+ */
+function TombolSambungUlang({ koneksi, onKlik }: { koneksi: Koneksi; onKlik: () => void }) {
+  const [tunggu, setTunggu] = useState(false);
+  useEffect(() => {
+    if (!tunggu) return;
+    const t = setTimeout(() => setTunggu(false), JEDA_SAMBUNG_ULANG_MS);
+    return () => clearTimeout(t);
+  }, [tunggu]);
+
+  const sedangMenyambung = koneksi === "menyambung";
+  // Saat terputus tombol ini yang dicari penonton → diberi warna amber senada
+  // lencana peringatan di sebelahnya, supaya mata langsung menemukannya.
+  const menonjol = koneksi !== "tersambung";
+
+  return (
+    <button
+      type="button"
+      disabled={tunggu || sedangMenyambung}
+      onClick={() => {
+        setTunggu(true);
+        onKlik();
+      }}
+      aria-label={sedangMenyambung ? "Sedang menyambung ulang" : "Sambungkan ulang"}
+      title="Sambungkan ulang — chat, daftar penonton, dan posisi video diambil ulang dari server tanpa memuat ulang halaman."
+      className={`relative flex size-9 shrink-0 items-center justify-center rounded-full border transition after:absolute after:-inset-1 after:content-[''] disabled:cursor-not-allowed disabled:opacity-40 ${
+        menonjol
+          ? "border-amber-400/50 text-amber-300 hover:bg-amber-400/10"
+          : "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+      }`}
+    >
+      <RotateCw className={`size-4 ${sedangMenyambung ? "animate-spin" : ""}`} aria-hidden="true" />
+    </button>
   );
 }
 

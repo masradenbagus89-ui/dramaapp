@@ -7,6 +7,8 @@
 //   • Putus karena jaringan → socket.io menyambung ulang sendiri (backoff + jitter).
 //   • Ditolak middleware / diputus server → socket.io TIDAK mencoba lagi sendiri,
 //     jadi dijadwalkan di sini dengan jeda yang makin panjang.
+//   • Jeda itu tumbuh sampai 15 detik, dan menunggu selama itu terasa seperti
+//     fitur yang macet → `sambungUlang()` memaksa percobaan SEKARANG.
 //   • Sesudah tersambung, server mengirim SNAPSHOT penuh → layar tak pernah
 //     menampilkan status basi dari sebelum putus.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -46,6 +48,10 @@ export function useNobar(token: string, aktif: boolean) {
   const [pesan, setPesan] = useState<PesanPublik[]>([]);
   const [alasanBerakhir, setAlasanBerakhir] = useState<string | null>(null);
   const [peringatan, setPeringatan] = useState<{ teks: string; pada: number } | null>(null);
+  // Dinaikkan oleh `sambungUlang()`. Angkanya sendiri tak dipakai siapa pun —
+  // gunanya memaksa effect di bawah dibongkar-pasang: socket lama diputus,
+  // hitungan backoff kembali nol, tiket diambil baru.
+  const [putaran, setPutaran] = useState(0);
   const soketRef = useRef<Socket | null>(null);
   const selisihJamRef = useRef(0);
 
@@ -152,7 +158,7 @@ export function useNobar(token: string, aktif: boolean) {
       soket?.disconnect();
       soketRef.current = null;
     };
-  }, [token, aktif]);
+  }, [token, aktif, putaran]);
 
   const kirim = useCallback((event: string, isi?: unknown) => {
     soketRef.current?.emit(event, isi);
@@ -172,6 +178,24 @@ export function useNobar(token: string, aktif: boolean) {
   /** Jam server menurut perkiraan browser ini. */
   const jamServer = useCallback(() => Date.now() + selisihJamRef.current, []);
 
+  /**
+   * Putus lalu sambungkan lagi SEKARANG, tanpa memuat ulang halaman.
+   *
+   * Dua gunanya, keduanya nyata bagi penonton:
+   *   1. Saat "Terputus", jeda otomatis berikutnya bisa 15 detik — ini melewatinya.
+   *   2. Saat "Tersambung" tapi layar terasa beku (chat diam, penonton lain tak
+   *      berubah), sambung ulang menarik SNAPSHOT penuh dari server, jadi isi
+   *      layar yang terlanjur basi diganti yang benar.
+   *
+   * Yang TIDAK disentuh: elemen <video>. Kalau Host memuat ulang videonya,
+   * posisinya balik ke 0 dan seluruh penonton ikut ditarik ke awal film.
+   */
+  const sambungUlang = useCallback(() => {
+    setKoneksi("menyambung");
+    setAlasanBerakhir(null);
+    setPutaran((n) => n + 1);
+  }, []);
+
   // Peran dibaca dari daftar peserta (bukan dari snapshot saja) supaya ikut
   // berubah saat Host berpindah tanpa perlu snapshot baru.
   const saya = peserta.find((p) => p.id === sayaId) ?? null;
@@ -188,5 +212,6 @@ export function useNobar(token: string, aktif: boolean) {
     peringatan,
     aksi: { kontrol, laporan, chat, serahkanHost, akhiriRoom },
     jamServer,
+    sambungUlang,
   };
 }

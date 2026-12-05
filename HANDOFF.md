@@ -138,6 +138,42 @@
 
 ---
 
+## 2026-12-05 (ke-3) — ✅ TAYANG `f35e249`: halaman `/nonton-bareng` · alur 4 langkah → 2
+
+**Keluhan owner:** *"ketika klik nonton bareng di beranda loncat ke film dan video dan kita klik film munculnya seperti katalog lagi jadi terlalu panjang untuk sampai ke nonton bareng"*. **11 berkas.**
+
+⭐ **AKAR MASALAHNYA SUDAH TERTULIS DI KODE SEJAK 2026-11-27 — dan sengaja dibiarkan.** Tombol besar di beranda diberi nama **"Nonton Bareng"** hari itu (owner: *"menu temukan tontonan favoritmu jadikan menu nonton bareng"*), tapi `HREF_TOMBOL_UTAMA` tetap `/film`. Sesi saat itu **sadar** bedanya dan menulis peringatan di komentar — *"🪤 JANGAN membacanya sebagai pintu fitur Nonton Bareng"* — lalu membiarkan tujuannya. Sembilan hari kemudian **owner sendiri yang tertipu oleh tombolnya**.
+
+⭐ **ATURAN YANG LAHIR: komentar hanya dibaca programmer; nama tombol dibaca SEMUA penonton. Kalau keduanya bertentangan, yang diperbaiki TUJUANNYA — bukan ditambahi peringatan.** Ini pengulangan persis pelajaran 2026-12-03 (`bolehTampilKePenonton`) di lapisan UI. Peringatan yang kini tidak benar itu **DICABUT**, bukan ditinggalkan menumpuk.
+
+📏 **Alur lamanya DIUKUR, bukan dikira — 4 langkah dengan JALAN BUNTU di tengah:** `/film` → klik kartu cuma memasang pemutar di tempat (`PlaylyVideoGrid.tsx:40`), kotak aksinya Download · Bagikan · Simpan, **nol** jalan ke Nonton Bareng → penonton harus menemukan "Detail film ›" dulu → pindah ke `/tonton/<id>` → baru tombolnya muncul.
+
+🔧 **Sekarang 2 langkah:** beranda → `/nonton-bareng` → klik kartu **langsung** menanyakan nama → masuk Room. Owner memilih bentuk ini lewat popup dari tiga opsi, **menolak rekomendasi AI** (AI menyarankan menambah tombol di pemutar yang menempel).
+
+🚫 **`/film` NOL BARIS DISENTUH — dan itu diverifikasi di produksi sesudah tayang,** bukan diklaim. Perilaku klik-lalu-putar di `PlaylyVideoGrid` dipakai **6 berkas** termasuk `PlaylyImdbPicker` (panel admin) dan `DramaBrowser` (`/discover`); mengubahnya = perubahan cakupan, bukan perbaikan. Yang cuma mau menonton sendiri tetap ke sana lewat menu.
+
+🪤 **BUG YANG NYARIS TAYANG, ditangkap preview lokal — HALAMAN STATIS MEMBEKUKAN JAWABAN `nobarAktif()` DARI WAKTU BUILD.** Versi pertama memakai `revalidate = 60` seperti `/film`, jadi Next mem-prerender-nya saat build. Build tanpa env NOBAR menghasilkan halaman yang menempel di *"Nonton Bareng sedang tidak tersedia"* **walau `next start` dijalankan DENGAN env lengkap**. Kalau tayang begitu, satu build yang kebetulan tak membaca env membuat **pintu utama fitur ini buntu untuk SEMUA pengunjung**, dengan gejala yang menipu: situs sehat, server nobar sehat, cuma satu halaman yang berbohong. Diperbaiki jadi **`dynamic = "force-dynamic"`**; daftar filmnya tetap ber-cache (`getPlaylyVideosGabunganCached`), jadi yang dikerjakan ulang cuma merakit HTML. **Dibuktikan dengan build yang SAMA PERSIS: sebelum → 0 kartu + pesan "tidak tersedia"; sesudah → 24 kartu, pesan nol.**
+
+⭐ **ATURAN YANG LAHIR #2: apa pun yang membaca env untuk memutuskan "fitur ini hidup atau mati" TIDAK BOLEH ikut ter-prerender.** Nilainya beku dari waktu build, dan halaman yang salah tidak memancarkan satu pun error. Route-nya sekarang `ƒ` (Dynamic), bukan `○` (Static) — itu penandanya di keluaran `next build`.
+
+✅ **Penangkal pre-mortem terbukti berguna:** halaman gagal **TIDAK** memakai `notFound()` melainkan memberi pesan jujur + tautan `/film`, jadi tombol beranda tak pernah jadi jalan buntu. Dua keadaan gagal ditangani (fitur mati · daftar film kosong), keduanya dijaga tes.
+
+🧩 Logika buat-Room diekstrak ke **`useBuatRoom`** (dipakai halaman baru **dan** `TombolNobar` di `/tonton`) supaya aturannya tidak ditulis dua kali lalu menyimpang. `/nonton-bareng` didaftarkan di `AKAR_BERKEPALA_FILM` (`lib/navigasi-halaman.ts`) — kepalanya wajib sama dengan beranda yang baru ditinggalkan penonton.
+
+✅ **Gerbang LOLOS 5/5** (build ✓ · `tsc` 0 error · **222 berkas / 3.148 tes** · 11 berkas antrean, nol berkas rahasia). **Penjaga baru `tests/nobar-pintu-beranda.test.ts` (10 tes).** Tes lama `tests/kepala-situs.test.ts` diperbarui **dengan sadar** — nilainya saja yang berubah (`/film` → `/nonton-bareng`), penjaganya **tidak dilonggarkan**.
+
+🪤 **Jebakan menulis tes: penjaga "X tidak boleh ada" WAJIB membaca KODE TANPA KOMENTAR.** Dua tes merah di percobaan pertama justru oleh komentar yang MENJELASKAN kenapa `notFound()` dan `PlaylyVideoGrid` dihindari — dan godaan berikutnya adalah menghapus penjelasan yang berguna demi menghijaukan tes. Helper `kodeSaja()` di berkas tes itu yang menyelesaikannya.
+
+🎯 **Bukti tayang:** `/api/health` `mulai` → **`2026-12-05T11:34:22.356Z`** sedangkan push **`11:33:20Z`** → **62 detik sesudahnya** (4 percobaan pertama masih deploy lama dan tidak dilaporkan mendarat). **8 alamat penonton 200** (termasuk `/nonton-bareng`).
+
+⭐ **Diverifikasi di produksi sungguhan, 8/8 lolos:** tombol beranda `href="/nonton-bareng"` ✓ · halaman 200 + judul benar ✓ · **grid TERISI 24 kartu** ✓ · **TIDAK membeku di pesan "sedang tidak tersedia"** ✓ (inilah yang membuktikan env dibaca saat halaman dibuka, bukan saat build) · `/film` tetap 200 & masih berjudul "Film & Video" ✓.
+
+🔴 **Sisa milik owner:** buka `layarindo.online` → tombol **NONTON BARENG** → pilih film → isi nama → mestinya langsung masuk Room.
+
+**Rollback 1 baris:** `git revert f35e249 && git push origin main` — nol SQL, nol env baru. Rincian: `docs/lintasai/rencana/2026-12-05-halaman-pilih-film-nonton-bareng.md`.
+
+---
+
 ## 2026-12-05 (ke-2) — ✅ TAYANG `e84e2c7`: link DITOLAK di live chat DAN di nama peserta
 
 **Permintaan owner:** *"pastikan di live chatnya tidak ada yang bisa kirim link"*. **8 berkas, +284/−10.**

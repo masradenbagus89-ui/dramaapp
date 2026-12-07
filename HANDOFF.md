@@ -162,7 +162,22 @@
 
 ---
 
-## 2026-12-07 (ke-7) — 🟡 SIAP RILIS (belum di-push): tombol "Cari subtitle otomatis"
+## 2026-12-07 (ke-7) — ✅ RILIS `ad9111e` + `f2cc1a8`: subtitle sendiri + tombol "Cari subtitle otomatis"
+
+**✅ TAYANG & DIVERIFIKASI di `layarindo.online` 2026-12-07 12:46 UTC** (push ~2 menit sebelumnya, keduanya tayang sekaligus). Dibuktikan dari situs SUNGGUHAN, bukan localhost:
+
+| Yang dicek | Hasil |
+|---|---|
+| `/` · `/film` · `/api/dramas` | **200** — situs tetap sehat sesudah rilis |
+| `GET /api/playly/subtitle?id=…` | **404 `text/plain` "Subtitle tidak tersedia"** — route KITA, bukan 404 HTML bawaan Next.js. 404 di sini BENAR: film sampelnya memang belum diisi |
+| `GET /api/admin/playly/subtitle` | **401 Unauthorized** — pagar login bekerja di produksi |
+| `GET /api/admin/playly/subtitle/cari` | **401 Unauthorized** — idem |
+
+🪤 **Cara membedakan "sudah tayang" dari "belum" untuk route baru**, berguna untuk rilis berikutnya: sebelum tayang Next.js membalas **404 `text/html`** (halaman 404 biasa); sesudah tayang route-nya sendiri yang menjawab dengan content-type miliknya. Mengecek status code saja TIDAK cukup — keduanya 404.
+
+---
+
+## 2026-12-07 (ke-7, rincian) — tombol "Cari subtitle otomatis"
 
 **Permintaan owner:** *"kamu buatkan tombol Cari subtitle otomatis"* — lanjutan langsung dari seksi ke-6 di bawah. Kedua pekerjaan belum dirilis dan akan tayang bersama.
 
@@ -181,7 +196,7 @@
 
 ---
 
-## 2026-12-07 (ke-6) — 🟡 SIAP RILIS (belum di-push): subtitle sendiri untuk film Playly
+## 2026-12-07 (ke-6) — ✅ RILIS `f2cc1a8` (tayang bersama ke-7): subtitle sendiri untuk film Playly
 
 **Permintaan owner + tangkapan layar menu pemutar:** *"sebagian film di layarindo subtitlenya mati, kalau kita hidupkan subtitle sendiri gimana jadi tidak bergantung dengan mitra playly"*.
 
@@ -206,7 +221,7 @@
 
 **⚠️ BATAS JUJUR yang harus owner tahu:** owner menyatakan belum punya berkas subtitle sama sekali, jadi **penonton belum akan melihat perubahan apa pun sampai ada film yang diisi**. Untuk membuktikan fiturnya bekerja tanpa mencari berkas dulu, panel punya tombol **"Isi contoh untuk uji coba"**.
 
-**Giliran owner:** (1) `git push dramaku main` lalu `git push origin main` — izin rilis miliknya; (2) sesudah tayang buka `/admin/videos/playly#subtitle`, pilih satu film, tekan "Isi contoh untuk uji coba" → Simpan, lalu putar filmnya dan buka menu titik tiga → Subtitle.
+**Giliran owner (push SUDAH dikerjakan 2026-12-07 atas perintah owner "push"; sisanya menunggu mata manusia):** buka `/admin/videos/playly#subtitle` → pilih satu film → **"Cari subtitle otomatis"** → periksa judulnya → **"Pakai ini"** → **Simpan** → putar filmnya, menu titik tiga → **Subtitle**. Kalau mau menguji tanpa mencari apa pun, tombol **"Isi contoh untuk uji coba"** memasang 3 baris subtitle yang muncul di detik ke-5.
 
 ---
 

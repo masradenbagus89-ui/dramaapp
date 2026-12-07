@@ -28,6 +28,7 @@ import {
   Home,
   Plus,
   List,
+  Captions,
   ListVideo,
   Users,
   Megaphone,
@@ -91,6 +92,7 @@ const NAV_ITEMS: EntriAdmin[] = [
       // 🪤 Jangan tambahkan kembali ke sini tanpa membuang yang di sana: dua
       // pintu ke panel yang sama membuat admin mengira keduanya beda layar.
       { href: `${RUTE_PLAYLY}#unduhan`, label: "Link download", icon: Download },
+      { href: `${RUTE_PLAYLY}#subtitle`, label: "Subtitle", icon: Captions },
       { href: `${RUTE_PLAYLY}#daftar`, label: "Daftar video Playly", icon: ListVideo },
     ],
   },

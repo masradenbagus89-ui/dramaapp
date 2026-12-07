@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ambilBerkasVideoPlayly } from "@/lib/playly";
 import { bacaUsiaDinyatakan, cukupUmur } from "@/lib/gerbang-usia";
 import { getPlaylyVideosGabungan } from "@/lib/playly-gabungan";
-import { setPlaylyCadangan } from "@/lib/store";
+import { getPlaylySubtitleIndeksCached, setPlaylyCadangan } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const { videoUrl, usiaDiperlukan } = await ambilBerkasVideoPlayly(id, {
+  const { videoUrl, usiaDiperlukan, subtitleMitra } = await ambilBerkasVideoPlayly(id, {
     usiaDinyatakan,
   });
 
@@ -121,8 +121,16 @@ export async function GET(req: NextRequest) {
     return gagal(502, "Alamat video sedang tidak bisa diambil dari Playly.");
   }
 
+  // SUBTITLE (owner 2026-12-07) — bahasa yang BISA ditampilkan untuk film ini.
+  // Ikut di balasan ini, bukan endpoint tersendiri, supaya pemutar tidak perlu
+  // menambah satu perjalanan jaringan lagi hanya untuk menyalakan menunya.
+  // Milik sendiri DIDAHULUKAN: kalau kita punya, subtitle mitra tidak dipakai
+  // walau ada — itulah yang membuat situs ini berhenti bergantung pada mereka.
+  const milikKita = (await getPlaylySubtitleIndeksCached())[id];
+  const subtitleBahasa = milikKita ? [milikKita.lang] : subtitleMitra;
+
   return NextResponse.json(
-    { ok: true, videoUrl },
+    { ok: true, videoUrl, subtitleBahasa },
     {
       // JANGAN disimpan CDN: alamatnya bertanda tangan & berumur ~6 jam.
       // Menyimpannya berarti suatu saat penonton menerima alamat yang sudah

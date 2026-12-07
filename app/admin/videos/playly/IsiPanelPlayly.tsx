@@ -20,6 +20,7 @@ import {
   getPlaylyLinkUnduhan,
   getPlaylyRating,
   getPlaylyMetaManual,
+  getPlaylySubtitleIndeks,
 } from "@/lib/store";
 import { bacaDomainUnduhan } from "@/lib/playly-unduhan-domain";
 import { ringkasImdbUntukAdmin } from "@/lib/playly-imdb";
@@ -29,6 +30,7 @@ import PlaylyVisibilityManager from "@/app/components/admin/PlaylyVisibilityMana
 import KeteranganSumberPlayly from "@/app/components/admin/KeteranganSumberPlayly";
 import PlaylyIsiCepat from "@/app/components/admin/PlaylyIsiCepat";
 import PlaylyUnduhanManager from "@/app/components/admin/PlaylyUnduhanManager";
+import PlaylySubtitleManager from "@/app/components/admin/PlaylySubtitleManager";
 import PlaylyBagianAktif from "@/app/components/admin/PlaylyBagianAktif";
 import BantuanSingkat from "@/app/components/admin/BantuanSingkat";
 import { Button } from "@/components/ui/button";
@@ -71,6 +73,7 @@ async function muatIsiPanelPlayly() {
     jenis,
     ratingManual,
     metaManual,
+    subtitleIndeks,
   ] = await Promise.all([
       getPlaylyKeyStatus(),
       getAllDramas(),
@@ -84,6 +87,7 @@ async function muatIsiPanelPlayly() {
       getPlaylyJenis(),
       getPlaylyRating(),
       getPlaylyMetaManual(),
+      getPlaylySubtitleIndeks(),
     ]);
 
   // Jaring yang sama dengan halaman penonton: kalau Playly gagal DAN belum
@@ -186,6 +190,9 @@ async function muatIsiPanelPlayly() {
             initialLinks={unduhan}
             domain={bacaDomainUnduhan()}
           />
+        }
+        subtitle={
+          <PlaylySubtitleManager videos={videoPanel} initialIndeks={subtitleIndeks} />
         }
         daftar={
           status.configured ? (

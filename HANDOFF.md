@@ -162,6 +162,35 @@
 
 ---
 
+## 2026-12-07 (ke-6) — 🟡 SIAP RILIS (belum di-push): subtitle sendiri untuk film Playly
+
+**Permintaan owner + tangkapan layar menu pemutar:** *"sebagian film di layarindo subtitlenya mati, kalau kita hidupkan subtitle sendiri gimana jadi tidak bergantung dengan mitra playly"*.
+
+**⚠️ PREMISNYA DIKOREKSI:** bukan *sebagian* — **100% film Playly** subtitlenya mati, tanpa kecuali, karena dipatok di kode (`PlaylyPlayer.tsx:70` cuma satu opsi `SUBTITLE_MATI`, dan `onPilih: () => undefined`). Film yang terlihat ada subtitlenya = **hardsub**, teks yang sudah menyatu ke gambar dari sumbernya — tidak lewat menu dan tidak bisa dimatikan.
+
+**Tiga temuan yang menentukan bentuk pekerjaan ini:**
+1. **Pemutar film kita BUKAN iframe** — `<video src>` milik sendiri (`PlaylyPlayer.tsx:558-561`), jadi subtitle sendiri memang mungkin dipasang.
+2. **Mesin subtitlenya SUDAH ADA & terbukti**, cuma belum menyentuh film: `/api/subtitle` + `lib/subtitles.ts` + `<track>` di `FeedPlayer.tsx:362-395` sudah melayani **19 dari 34 drama**. Yang dikerjakan = menyambungkan, bukan membangun dari nol.
+3. **Komentar `PlaylyPlayer.tsx:66` SUDAH BASI.** Ia menyatakan Playly tidak punya subtitle (dicek 2026-09-09). Diperiksa ulang hari ini ke `/api/public-video` sungguhan: balasan mereka **sekarang** membawa `subtitleVtt`, `subtitleLang`, `subtitles`, `subtitleVersi`, `terimaKirimanSubtitle`, `subtitleStyle` — isinya masih kosong, tapi tempatnya ada, dan situs kita belum pernah membacanya.
+
+**Yang dibangun** (keputusan owner lewat popup: tempel alamat/teks · pakai punya mitra sebagai cadangan · owner **belum punya** berkas subtitle):
+- `lib/playly-subtitle.ts` — SRT→VTT, geser waktu, pagar alamat anti-SSRF. Semua fungsi murni.
+- `app/api/admin/playly/subtitle/` — pintu admin. **Alamat diambil SEKALI saat Simpan, bukan tiap penonton memutar**: permukaan SSRF menyusut jadi satu titik ber-login, subtitle tetap hidup walau alamat sumbernya mati, dan penonton tak menunggu server orang lain.
+- `app/api/playly/subtitle/` — penyalur same-origin. Urutan: **punya sendiri menang**, mitra cuma cadangan.
+- Menu **Subtitle** di pemutar film kini menyala kalau ada isinya; film tanpa subtitle berperilaku persis seperti dulu.
+- Panel admin baru **Video Playly → Subtitle** (`#subtitle`) + hitungan kemajuan + panduan 3 langkah.
+- Nol SQL, nol env baru (ikut `app_data` seperti 10+ dokumen `playly:*` lain).
+
+**Bukti:** `npm run gerbang` **LOLOS penuh** — build sukses · `tsc` 0 error · **228 berkas / 3.252 tes hijau** · 0 berkas rahasia di antrean. 46 penjaga baru di `tests/playly-subtitle*.test.ts`.
+
+**🪤 Bug nyata yang ditangkap tes sendiri, layak diingat:** menurunkan regex dari regex lain lewat `POLA_WAKTU.source.replace(/[,.]/g, "\\.")` ikut mengganti koma di dalam `{1,2}` → `{1\.2}`, polanya rusak, dan **geser waktu diam-diam tidak melakukan apa-apa tanpa satu pun error**.
+
+**⚠️ BATAS JUJUR yang harus owner tahu:** owner menyatakan belum punya berkas subtitle sama sekali, jadi **penonton belum akan melihat perubahan apa pun sampai ada film yang diisi**. Untuk membuktikan fiturnya bekerja tanpa mencari berkas dulu, panel punya tombol **"Isi contoh untuk uji coba"**.
+
+**Giliran owner:** (1) `git push dramaku main` lalu `git push origin main` — izin rilis miliknya; (2) sesudah tayang buka `/admin/videos/playly#subtitle`, pilih satu film, tekan "Isi contoh untuk uji coba" → Simpan, lalu putar filmnya dan buka menu titik tiga → Subtitle.
+
+---
+
 ## 2026-12-07 (ke-5) — ✅ RILIS `2153c0a`: video yang disembunyikan jadi saringan sendiri, keluar dari "Belum ada IMDb"
 
 **Permintaan owner + tangkapan layar `/admin/videos/playly`:** sembilan baris bercoret — video yang sudah di-hide — menumpuk di dalam saringan **"Belum ada IMDb (76)"**. *"bisa tidak video yang sudah di hide kamu filter jadi satu jadi filter belum ada IMDB tidak lagi muncul video yang sudah di hide"*.

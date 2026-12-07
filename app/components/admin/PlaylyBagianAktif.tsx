@@ -32,6 +32,7 @@ export default function PlaylyBagianAktif({
   imdb,
   isiCepat,
   unduhan,
+  subtitle,
   daftar,
 }: {
   /** Label kecil di atas judul bagian, misalnya "Konten". */
@@ -49,6 +50,7 @@ export default function PlaylyBagianAktif({
    *  ketik lalu lolos diam-diam menghasilkan panel KOSONG tanpa error. */
   isiCepat: ReactNode;
   unduhan: ReactNode;
+  subtitle: ReactNode;
   daftar: ReactNode;
 }) {
   const [bagian, setBagian] = useState<BagianPlayly>(BAGIAN_PLAYLY_BAWAAN);
@@ -72,6 +74,7 @@ export default function PlaylyBagianAktif({
     imdb,
     "isi-cepat": isiCepat,
     unduhan,
+    subtitle,
     daftar,
   };
 

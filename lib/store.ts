@@ -55,6 +55,7 @@ import {
   type IsianBersih,
   type PetaIsian,
 } from "./isian-massal-video";
+import type { SubtitlePlayly } from "./playly-subtitle";
 
 export type Admin = { email: string; name: string; addedAt: string };
 export type AdminsFile = { admins: Admin[] };
@@ -947,6 +948,15 @@ type PlaylyFile = {
   jenis?: PlaylyJenisMap;
   /** Tahun & durasi yang DIKETIK admin per video (opsional: file lama tak punya). */
   metaManual?: PlaylyMetaManualMap;
+  /**
+   * Subtitle milik sendiri per video (opsional: file lama tak punya).
+   *
+   * Di mode berkas isinya SATU peta utuh, berbeda dengan Supabase yang memecah
+   * isi & indeks jadi dua dokumen. Alasan pemisahan itu (dokumen raksasa yang
+   * ikut tertarik tiap panel admin dibuka) tidak berlaku di sini: berkas lokal
+   * memang dibaca utuh sekali jalan, dan dev hanya memegang segelintir judul.
+   */
+  subtitle?: Record<string, SubtitlePlayly>;
 };
 const EMPTY_PLAYLY: PlaylyFile = {
   key: null,
@@ -1750,6 +1760,139 @@ export async function setPlaylyVideoImdb(
     writeLocal("playly.json", file);
   }
   return baru;
+}
+
+// ===========  SUBTITLE MILIK SENDIRI (playly:subtitle)  ==================
+//
+// KENAPA ADA (owner 2026-12-07): menu Subtitle di pemutar film dipatok "Mati"
+// untuk SEMUA film, karena dulu Playly tak pernah mengirim berkas subtitle.
+// Dokumen inilah tempat subtitle milik kita sendiri, supaya situs tidak lagi
+// menunggu mitra.
+//
+// ⚠️ DUA DOKUMEN, SENGAJA — bukan satu peta seperti playly:kualitas & kawannya.
+// Subtitle film 2 jam berukuran 60-120 KB, sedangkan nilai di dokumen lain cuma
+// sepotong teks pendek. Kalau semua isi subtitle ditumpuk jadi satu dokumen,
+// panel admin yang hanya ingin tahu "film ini sudah ada subtitle atau belum"
+// akan menarik BELASAN MEGABYTE tiap kali dibuka — halamannya melambat terus
+// seiring subtitle bertambah, dan penyebabnya tak akan terlihat dari layar.
+//
+//   playly:subtitle            -> INDEKS ringan: videoId -> keterangan (tanpa isi)
+//   playly:subtitle:<videoId>  -> isi subtitle satu film
+//
+// Pola satu-dokumen-per-id ini sama dengan "rating:<id>" & "comments:<id>".
+
+const PLAYLY_SUBTITLE_INDEKS_DOC = "playly:subtitle";
+
+/** Alamat dokumen isi subtitle satu video. */
+function docSubtitle(videoId: string): string {
+  return `playly:subtitle:${videoId}`;
+}
+
+/** Keterangan ringkas satu subtitle — cukup untuk panel admin, tanpa isinya. */
+export type PlaylySubtitleInfo = {
+  lang: string;
+  /** Besar isi dalam byte; dipakai admin untuk mengenali berkas yang salah tempel. */
+  bytes: number;
+  geserDetik: number;
+  sumber: "tempel" | "alamat";
+  alamat: string;
+  diperbaruiPada: string;
+};
+
+export type PlaylySubtitleIndeks = Record<string, PlaylySubtitleInfo>;
+
+/** Indeks "film mana saja yang sudah punya subtitle". Tanpa entri = belum ada. */
+export async function getPlaylySubtitleIndeks(): Promise<PlaylySubtitleIndeks> {
+  if (useSupabase) {
+    return (await sbDocGet<PlaylySubtitleIndeks>(PLAYLY_SUBTITLE_INDEKS_DOC)) ?? {};
+  }
+  const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
+  return ringkasSubtitleLokal(file.subtitle ?? {});
+}
+
+/** Versi ber-cache untuk HALAMAN PUBLIK — alasannya sama dengan getPlaylyKualitasCached. */
+export async function getPlaylySubtitleIndeksCached(): Promise<PlaylySubtitleIndeks> {
+  if (useSupabase) {
+    return (
+      (await sbDocGet<PlaylySubtitleIndeks>(PLAYLY_SUBTITLE_INDEKS_DOC, {
+        revalidate: CATALOG_TTL_SECONDS,
+      })) ?? {}
+    );
+  }
+  const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
+  return ringkasSubtitleLokal(file.subtitle ?? {});
+}
+
+/** Turunkan indeks dari peta lokal — di mode berkas tak ada gunanya menyimpan dua salinan. */
+function ringkasSubtitleLokal(
+  peta: Record<string, SubtitlePlayly>,
+): PlaylySubtitleIndeks {
+  const out: PlaylySubtitleIndeks = {};
+  for (const [id, s] of Object.entries(peta)) {
+    out[id] = {
+      lang: s.lang,
+      bytes: Buffer.byteLength(s.vtt, "utf-8"),
+      geserDetik: s.geserDetik,
+      sumber: s.sumber,
+      alamat: s.alamat,
+      diperbaruiPada: s.diperbaruiPada,
+    };
+  }
+  return out;
+}
+
+/** Isi subtitle satu film, atau null kalau belum pernah diisi. */
+export async function getPlaylySubtitle(
+  videoId: string,
+  opts: { revalidate?: number } = {},
+): Promise<SubtitlePlayly | null> {
+  if (useSupabase) {
+    return await sbDocGet<SubtitlePlayly>(docSubtitle(videoId), opts);
+  }
+  return readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY).subtitle?.[videoId] ?? null;
+}
+
+/**
+ * Simpan subtitle satu film, atau HAPUS dengan mengirim null.
+ *
+ * Isi ditulis LEBIH DULU, indeks menyusul. Urutannya disengaja: kalau penulisan
+ * kedua gagal, yang tertinggal adalah subtitle yang ada tapi belum tercatat di
+ * daftar admin — merepotkan, tapi penonton tidak dirugikan. Urutan terbalik
+ * menghasilkan daftar yang mengaku punya subtitle padahal isinya tak ada, dan
+ * itu muncul ke penonton sebagai pilihan bahasa yang kosong saat diklik.
+ */
+export async function setPlaylyVideoSubtitle(
+  videoId: string,
+  sub: SubtitlePlayly | null,
+): Promise<PlaylySubtitleIndeks> {
+  if (useSupabase) {
+    if (sub) await sbDocSet(docSubtitle(videoId), sub);
+    else await sbDelete("app_data", `key=${eq(docSubtitle(videoId))}`);
+
+    const indeks = { ...(await getPlaylySubtitleIndeks()) };
+    if (sub) {
+      indeks[videoId] = {
+        lang: sub.lang,
+        bytes: Buffer.byteLength(sub.vtt, "utf-8"),
+        geserDetik: sub.geserDetik,
+        sumber: sub.sumber,
+        alamat: sub.alamat,
+        diperbaruiPada: sub.diperbaruiPada,
+      };
+    } else {
+      delete indeks[videoId];
+    }
+    await sbDocSet(PLAYLY_SUBTITLE_INDEKS_DOC, indeks);
+    return indeks;
+  }
+
+  const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
+  const peta = { ...(file.subtitle ?? {}) };
+  if (sub) peta[videoId] = sub;
+  else delete peta[videoId];
+  file.subtitle = peta;
+  writeLocal("playly.json", file);
+  return ringkasSubtitleLokal(peta);
 }
 
 // ---- Link unduhan per video Playly (playly:link-unduhan) ----

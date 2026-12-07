@@ -30,6 +30,7 @@ export type BagianPlayly =
   | "imdb"
   | "isi-cepat"
   | "unduhan"
+  | "subtitle"
   | "daftar";
 
 /**
@@ -41,6 +42,7 @@ export const BAGIAN_PLAYLY_SAH: readonly BagianPlayly[] = [
   "imdb",
   "isi-cepat",
   "unduhan",
+  "subtitle",
   "daftar",
 ] as const;
 
@@ -94,6 +96,7 @@ export const JUDUL_BAGIAN_PLAYLY: Record<BagianPlayly, string> = {
   imdb: "IMDb",
   "isi-cepat": "Isi manual",
   unduhan: "Link download",
+  subtitle: "Subtitle",
   daftar: "Daftar video Playly",
 };
 
@@ -106,6 +109,8 @@ export const KETERANGAN_BAGIAN_PLAYLY: Record<BagianPlayly, string> = {
   "isi-cepat":
     "Lengkapi kualitas, rating, tahun & durasi BANYAK film sekaligus — untuk film yang tidak ada di IMDb.",
   unduhan: "Isi link download tiap video — 5 provider × 2 kualitas.",
+  subtitle:
+    "Pasang subtitle sendiri per film, supaya menu Subtitle di pemutar tidak lagi mati.",
   daftar: "Kaitkan video Playly ke drama di katalog Layarindo (opsional).",
 };
 

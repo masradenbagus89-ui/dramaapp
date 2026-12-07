@@ -53,6 +53,8 @@ import {
   RASIO_KOTAK_FILM,
 } from "@/lib/tanda-air";
 import { daftarKualitas } from "@/lib/kualitas-pemutar";
+import { initialSubtitle, OFF, writeSubtitlePref } from "@/lib/subtitles";
+import { subtitleLabel } from "@/lib/types";
 import { isiPenuhLayak, orientasiKunci } from "@/lib/layar-penuh-pemutar";
 
 const KECEPATAN: OpsiMenu[] = [
@@ -63,10 +65,21 @@ const KECEPATAN: OpsiMenu[] = [
   { nilai: "2", label: "2×" },
 ];
 
-// Subtitle: Playly TIDAK mengirim berkas subtitle (kosong di 9 dari 9 video,
-// dicek 2026-09-09), jadi pilihannya cuma "Mati" dan gaya subtitle dikunci.
-// Ukuran & latar ditampilkan dengan nilai bawaannya supaya penonton tahu apa
-// yang bisa diatur kalau suatu hari sumbernya menyertakan subtitle.
+// Subtitle (DIUBAH 2026-12-07, permintaan owner "hidupkan subtitle sendiri
+// supaya tidak bergantung mitra Playly").
+//
+// Sebelumnya menu ini dipatok "Mati" untuk SEMUA film, karena saat diperiksa
+// 2026-09-09 Playly memang tak pernah mengirim berkas subtitle (kosong di 9
+// dari 9 video). Dua hal berubah:
+//   - situs kini menyimpan subtitlenya SENDIRI (lib/playly-subtitle.ts), jadi
+//     film yang sudah diisi admin tidak lagi menunggu siapa pun;
+//   - diperiksa ulang 2026-12-07, balasan Playly SEKARANG punya tempat subtitle
+//     (`subtitleVtt`, `subtitles`, `terimaKirimanSubtitle`) — masih kosong di
+//     video yang bisa dicek, tapi dipakai sebagai cadangan kalau suatu saat
+//     mereka mengisinya.
+//
+// Daftar di bawah tinggal dipakai untuk film yang BELUM punya subtitle sama
+// sekali: satu pilihan "Mati" + alasannya, persis seperti dulu.
 const SUBTITLE_MATI: OpsiMenu[] = [{ nilai: "mati", label: "Mati" }];
 const UKURAN_SUBTITLE: OpsiMenu[] = [
   { nilai: "kecil", label: "Kecil" },
@@ -189,6 +202,13 @@ export default function PlaylyPlayer({
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState("1");
   const [sinematik, setSinematik] = useState(false);
+  /* SUBTITLE (owner 2026-12-07). `subTersedia` = kode bahasa yang benar-benar
+     punya isi untuk film ini (dari balasan /api/playly/video); daftar kosong =
+     menu tetap "Mati" + alasannya, persis perilaku sebelum fitur ini ada.
+     `cueTeks` = kalimat yang sedang tampil, digambar elemen kita sendiri. */
+  const [subTersedia, setSubTersedia] = useState<string[]>([]);
+  const [subLang, setSubLang] = useState<string>(OFF);
+  const [cueTeks, setCueTeks] = useState("");
   const [penguatSuara, setPenguatSuara] = useState(false);
   const [izinSuara, setIzinSuara] = useState<IzinSuara>("memeriksa");
   const [pipDidukung, setPipDidukung] = useState(false);
@@ -218,6 +238,7 @@ export default function PlaylyPlayer({
     setVideoUrl(null);
     setGagal(null);
     setGerbangUsia(null);
+    setSubTersedia([]);
     setIzinSuara("memeriksa");
 
     (async () => {
@@ -275,6 +296,15 @@ export default function PlaylyPlayer({
       // selalu memulangkan jawaban (gagal = "tidak").
       setIzinSuara(await periksaIzinSuara(url));
       if (dibatalkan) return;
+      // Bahasa subtitle ikut di balasan yang SAMA (app/api/playly/video),
+      // jadi menu bisa menyala tanpa satu pun perjalanan jaringan tambahan.
+      setSubTersedia(
+        Array.isArray(data.subtitleBahasa)
+          ? (data.subtitleBahasa as unknown[]).filter(
+              (x): x is string => typeof x === "string",
+            )
+          : [],
+      );
       setVideoUrl(url);
     })();
 
@@ -468,6 +498,72 @@ export default function PlaylyPlayer({
   const alasanSuaraMati = alasanMatiUntuk(izinSuara);
 
   // Rantai Web Audio-nya sendiri ada di useOlahSuara. Hook itu TIDAK pernah
+  /* Bahasa subtitle awal: hormati pilihan terakhir penonton kalau film ini
+     punya bahasa itu, kalau tidak ambil yang tersedia. Dijalankan SESUDAH
+     mount (bukan saat render) karena nilainya dibaca dari localStorage —
+     membacanya saat render membuat hasil server & browser berbeda, dan React
+     membuang seluruh isi pemutar (hydration mismatch). */
+  useEffect(() => {
+    setSubLang(subTersedia.length ? initialSubtitle(subTersedia) : OFF);
+  }, [subTersedia]);
+
+  /* Subtitle DIGAMBAR SENDIRI, bukan oleh browser: track disetel "hidden"
+     (teksnya tidak digambar, tapi cue tetap berjalan) lalu kalimat yang sedang
+     aktif ditampilkan elemen kita. Alasannya sama dengan pemutar drama
+     (FeedPlayer.tsx:362-364): subtitle bawaan browser diletakkan di dasar
+     video, tepat di belakang baris kontrol & tombol — saling menimpa begitu
+     kontrol muncul. */
+  useEffect(() => {
+    const v = videoRef.current;
+    setCueTeks("");
+    if (!v) return;
+
+    let aktif: TextTrack | null = null;
+    for (const t of Array.from(v.textTracks)) {
+      if (subLang !== OFF && t.language === subLang) {
+        t.mode = "hidden";
+        aktif = t;
+      } else {
+        t.mode = "disabled";
+      }
+    }
+    if (!aktif) return;
+
+    const padaCue = () => {
+      const cues = aktif?.activeCues;
+      setCueTeks(
+        cues && cues.length
+          ? Array.from(cues)
+              .map((c) => (c as VTTCue).text ?? "")
+              .join("\n")
+              // Tag gaya VTT (<i>, <c.warna>) dibuang: teksnya ditampilkan
+              // sebagai TEKS BIASA oleh React, jadi tag yang tertinggal akan
+              // terbaca penonton apa adanya, bukan jadi miring.
+              .replace(/<[^>]+>/g, "")
+          : "",
+      );
+    };
+    aktif.addEventListener("cuechange", padaCue);
+    padaCue();
+    return () => aktif?.removeEventListener("cuechange", padaCue);
+  }, [subLang, videoUrl]);
+
+  /** Film ini punya subtitle yang bisa ditampilkan? Penentu seluruh menu Subtitle. */
+  const adaSubtitle = subTersedia.length > 0;
+
+  /** Isi submenu Subtitle: "Mati" selalu paling atas, lalu tiap bahasa yang ada. */
+  const opsiSubtitle: OpsiMenu[] = [
+    { nilai: OFF, label: "Mati" },
+    ...subTersedia.map((kode) => ({ nilai: kode, label: subtitleLabel(kode) })),
+  ];
+
+  const pilihSubtitle = useCallback((kode: string) => {
+    setSubLang(kode);
+    // Diingat lintas film & lintas kunjungan: penonton yang sudah memilih
+    // Indonesia tidak perlu memilih ulang tiap membuka film baru.
+    writeSubtitlePref(kode);
+  }, []);
+
   // menebak gerbangnya — `bisa` diputuskan di sini.
   //
   // volumeStabil dipaku `false`: barisnya dikeluarkan dari menu (permintaan
@@ -614,7 +710,39 @@ export default function PlaylyPlayer({
               "Video gagal diputar. Alamatnya mungkin sudah kedaluwarsa — coba lagi.",
             )
           }
-        />
+        >
+          {/* Subtitle disalurkan lewat alamat KITA (/api/playly/subtitle), bukan
+              alamat aslinya: <track> tunduk aturan CORS, jadi berkas dari domain
+              lain ditolak browser tanpa pesan apa pun di layar. Karena
+              se-origin, <video> juga tidak perlu `crossOrigin` — atribut itu
+              punya syarat sendiri dan bisa membuat VIDEONYA gagal dimuat. */}
+          {subTersedia.map((kode) => (
+            <track
+              key={kode}
+              kind="subtitles"
+              srcLang={kode}
+              label={subtitleLabel(kode)}
+              src={`/api/playly/subtitle?id=${encodeURIComponent(videoId)}&lang=${encodeURIComponent(kode)}`}
+            />
+          ))}
+        </video>
+      )}
+
+      {/* Kalimat subtitle, digambar sendiri supaya posisinya naik saat kontrol
+          muncul — subtitle bawaan browser duduk di dasar video dan tertimpa
+          baris kontrol. `pointer-events-none` supaya klik tetap tembus ke video
+          (klik di gambar = putar/jeda). */}
+      {cueTeks && (
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 z-10 flex justify-center px-4 transition-[bottom] duration-200",
+            kontrolTampil ? "bottom-24 sm:bottom-28" : "bottom-10 sm:bottom-12",
+          )}
+        >
+          <p className="max-w-[92%] whitespace-pre-line rounded-md bg-black/55 px-3 py-1.5 text-center text-sm font-medium leading-snug text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] sm:text-base md:text-lg">
+            {cueTeks}
+          </p>
+        </div>
       )}
 
       {videoUrl && paused && !terkunci && (
@@ -825,13 +953,16 @@ export default function PlaylyPlayer({
 
               <PlayerMenu
                 onTerbukaChange={setMenuTerbuka}
-                // Aksi subtitle sengaja kosong: alasanMati mengunci gaya, dan
-                // pilihan bahasanya cuma "Mati" (lihat SUBTITLE_MATI).
+                // Film yang BELUM punya subtitle tetap berperilaku seperti dulu:
+                // satu pilihan "Mati" + alasannya, dan gaya terkunci. Begitu
+                // ada isinya, daftar bahasa muncul dan aksinya hidup.
                 subtitle={{
-                  bahasa: { nilai: "mati", opsi: SUBTITLE_MATI, onPilih: () => undefined },
+                  bahasa: adaSubtitle
+                    ? { nilai: subLang, opsi: opsiSubtitle, onPilih: pilihSubtitle }
+                    : { nilai: "mati", opsi: SUBTITLE_MATI, onPilih: () => undefined },
                   ukuran: { nilai: "sedang", opsi: UKURAN_SUBTITLE, onPilih: () => undefined },
                   latar: { nilai: "tipis", opsi: LATAR_SUBTITLE, onPilih: () => undefined },
-                  alasanMati: ALASAN_SUBTITLE_MATI,
+                  alasanMati: adaSubtitle ? undefined : ALASAN_SUBTITLE_MATI,
                 }}
                 kecepatan={
                   nobar

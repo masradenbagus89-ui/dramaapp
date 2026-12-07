@@ -1765,6 +1765,15 @@ export type HasilBerkasVideoPlayly = {
   videoUrl: string | null;
   /** Usia minimum yang Playly syaratkan (18/21). 0 = film bebas tonton. */
   usiaDiperlukan: number;
+  /**
+   * Kode bahasa subtitle yang DITAWARKAN MITRA untuk video ini (mis. ["id"]).
+   *
+   * Ikut dipulangkan dari sini — bukan lewat panggilan tersendiri — karena
+   * balasan yang memuatnya adalah balasan yang SAMA PERSIS yang sudah diambil
+   * untuk mendapatkan `videoUrl`. Menanyakannya terpisah berarti memanggil
+   * Playly dua kali untuk satu klik penonton.
+   */
+  subtitleMitra: string[];
 };
 
 export async function ambilBerkasVideoPlayly(
@@ -1796,24 +1805,69 @@ export async function ambilBerkasVideoPlayly(
       // gerbang yang terlihat jalan tapi mati, persis kerusakan senyap.
       ...(usia ? { cache: "no-store" as const } : { next: { revalidate: revalidateSeconds } }),
     });
-    if (!res.ok) return { videoUrl: null, usiaDiperlukan: 0 };
+    if (!res.ok) return TANPA_BERKAS;
     const rec = asRecord(await res.json());
-    if (!rec) return { videoUrl: null, usiaDiperlukan: 0 };
+    if (!rec) return TANPA_BERKAS;
     const usiaDiperlukan = usiaDiperlukanDari(rec);
+    const subtitleMitra = bahasaSubtitleMitra(rec);
     const mentah = pickString(rec, VIDEO_FILE_KEYS);
-    if (!mentah) return { videoUrl: null, usiaDiperlukan };
+    if (!mentah) return { videoUrl: null, usiaDiperlukan, subtitleMitra };
     // toHttpsUrl menolak http -- situs kita https, dan browser memblokir media
     // http di halaman https (mixed content) sehingga videonya jadi layar hitam.
     return {
       videoUrl: toHttpsUrl(mentah, config.baseUrl)?.toString() ?? null,
       usiaDiperlukan,
+      subtitleMitra,
     };
   } catch {
     // GAGAL-MENGUNCI (rak owasp A10): gagal/timeout tidak boleh berubah jadi
     // "berarti filmnya bebas tonton". usiaDiperlukan 0 di sini aman karena
     // videoUrl juga null — pemanggil tetap tak punya apa pun untuk diputar.
-    return { videoUrl: null, usiaDiperlukan: 0 };
+    return TANPA_BERKAS;
   }
+}
+
+/** Hasil "tidak dapat apa-apa" — satu bentuk, supaya tiap jalan pulang gagal seragam. */
+const TANPA_BERKAS: HasilBerkasVideoPlayly = {
+  videoUrl: null,
+  usiaDiperlukan: 0,
+  subtitleMitra: [],
+};
+
+/**
+ * Kode bahasa subtitle yang ditawarkan mitra di satu balasan video.
+ *
+ * Fungsi MURNI. Bentuk isinya belum pernah terlihat terisi (lihat catatan
+ * panjang di `ambilSubtitlePlaylyMitra`), jadi di sini sengaja hanya dikenali
+ * petunjuk yang artinya pasti: `subtitleLang`, dan kode bahasa di dalam
+ * `subtitles[]`. Yang tak dikenali menghasilkan daftar KOSONG — menu pemutar
+ * lalu menampilkan "Mati" seperti sebelumnya, bukan menawarkan bahasa yang
+ * ternyata tak ada isinya saat diklik.
+ */
+export function bahasaSubtitleMitra(rec: Record<string, unknown>): string[] {
+  const out = new Set<string>();
+
+  const vtt = typeof rec.subtitleVtt === "string" ? rec.subtitleVtt.trim() : "";
+  if (vtt) {
+    const l = typeof rec.subtitleLang === "string" ? rec.subtitleLang.trim().toLowerCase() : "";
+    // Tanpa keterangan bahasa, isi tunggal itu dianggap Indonesia: itu bahasa
+    // situs ini, dan satu-satunya yang pernah diminta pemutar.
+    out.add(l || "id");
+  }
+
+  const daftar = Array.isArray(rec.subtitles) ? rec.subtitles : [];
+  for (const baris of daftar) {
+    if (typeof baris === "string" && /^[a-z]{2,5}$/i.test(baris.trim())) {
+      out.add(baris.trim().toLowerCase());
+      continue;
+    }
+    const b = asRecord(baris);
+    if (!b) continue;
+    const l = String(b.lang ?? b.language ?? b.kode ?? "").trim().toLowerCase();
+    if (/^[a-z]{2,5}$/.test(l)) out.add(l);
+  }
+
+  return [...out];
 }
 
 
@@ -1856,5 +1910,143 @@ export async function fetchPlaylyUnduhLangsung(
     });
   } catch {
     return { alasan: "playly-tak-terjawab", unduh: null };
+  }
+}
+
+// ===========  SUBTITLE KIRIMAN MITRA (cadangan)  =========================
+
+/** Nama field yang mungkin memuat isi/alamat subtitle di balasan Playly. */
+const SUBTITLE_ISI_KEYS = ["vtt", "content", "isi", "teks", "text"];
+const SUBTITLE_ALAMAT_KEYS = ["url", "src", "href", "file", "alamat"];
+
+/**
+ * Subtitle untuk satu video DARI PLAYLY — dipakai hanya sebagai CADANGAN,
+ * sesudah subtitle milik sendiri tidak ditemukan.
+ *
+ * KENAPA ADA (owner 2026-12-07): sampai 2026-09-09 balasan Playly sama sekali
+ * tidak punya tempat subtitle, dan komentar lama di PlaylyPlayer.tsx masih
+ * menyatakan begitu. Diperiksa ulang 2026-12-07: balasan `/api/public-video`
+ * KINI membawa `subtitleVtt`, `subtitleLang`, `subtitles`, `subtitleVersi`,
+ * dan `terimaKirimanSubtitle`.
+ *
+ * ⚠️ BATAS YANG DISENGAJA — dan ini jujur, bukan kelalaian: pada semua video
+ * yang bisa diperiksa hari itu field-field tadi KOSONG (`subtitleVtt: null`,
+ * `subtitles: []`), jadi bentuk isinya saat terisi BELUM PERNAH terlihat.
+ * Fungsi ini karena itu hanya mengenali bentuk yang artinya bisa dipastikan
+ * dari nama fieldnya, dan untuk bentuk lain memulangkan `null` (gagal-AMAN) —
+ * bukan menebak lalu menyajikan sesuatu yang salah ke penonton. Begitu Playly
+ * benar-benar mengisinya, periksa bentuk aslinya lalu lebarkan di sini.
+ *
+ * TIDAK PERNAH melempar: gagal apa pun -> null, dan pemutar cuma menampilkan
+ * "Mati" seperti sebelum fitur ini ada.
+ */
+export async function ambilSubtitlePlaylyMitra(
+  videoId: string,
+  lang: string,
+  config: PlaylyConfig = readPlaylyConfig(),
+  revalidateSeconds: number = PLAYLY_PUBLIK_TTL_SECONDS,
+): Promise<string | null> {
+  const url = `${config.baseUrl}${PLAYLY_PUBLIC_VIDEO_PATH}?id=${encodeURIComponent(videoId)}`;
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(8_000),
+      next: { revalidate: revalidateSeconds },
+    });
+    if (!res.ok) return null;
+    const rec = asRecord(await res.json());
+    if (!rec) return null;
+
+    const langkah = pilihSubtitleMitra(rec, lang);
+    if (!langkah) return null;
+    if (langkah.jenis === "isi") return langkah.nilai;
+
+    // Alamat dari balasan MITRA tetap tak-tepercaya: tanpa pagar host, balasan
+    // yang diubah orang bisa menyuruh server kita mengambil berkas dari mana
+    // saja (SSRF, rak owasp §4). Daftar host sahnya datang dari env KITA.
+    return await ambilIsiSubtitleMitra(langkah.nilai, config);
+  } catch {
+    return null;
+  }
+}
+
+/** Apa yang bisa dipakai dari balasan mitra: isinya langsung, atau alamatnya. */
+type LangkahSubtitle = { jenis: "isi" | "alamat"; nilai: string };
+
+/**
+ * Pilih subtitle yang cocok dari balasan mitra. Fungsi MURNI supaya aturan
+ * pemilihannya bisa diuji tanpa jaringan.
+ */
+export function pilihSubtitleMitra(
+  rec: Record<string, unknown>,
+  lang: string,
+): LangkahSubtitle | null {
+  const mau = lang.toLowerCase();
+
+  // Bentuk 1: subtitleVtt + subtitleLang (satu subtitle saja).
+  const vtt = typeof rec.subtitleVtt === "string" ? rec.subtitleVtt.trim() : "";
+  if (vtt) {
+    const langVtt = typeof rec.subtitleLang === "string" ? rec.subtitleLang.toLowerCase() : "";
+    // Tanpa keterangan bahasa, isinya diterima apa adanya: pemutar hanya pernah
+    // meminta bahasa yang memang ditawarkan, jadi menolak di sini akan membuang
+    // satu-satunya subtitle yang ada tanpa alasan yang terlihat penonton.
+    if (!langVtt || langVtt === mau) {
+      return /^https?:\/\//i.test(vtt) ? { jenis: "alamat", nilai: vtt } : { jenis: "isi", nilai: vtt };
+    }
+  }
+
+  // Bentuk 2: subtitles[] berisi objek per bahasa.
+  const daftar = Array.isArray(rec.subtitles) ? rec.subtitles : [];
+  for (const baris of daftar) {
+    const b = asRecord(baris);
+    if (!b) continue;
+    const l = String(b.lang ?? b.language ?? b.kode ?? "").toLowerCase();
+    if (l && l !== mau) continue;
+    for (const k of SUBTITLE_ISI_KEYS) {
+      const v = b[k];
+      if (typeof v === "string" && v.trim() && !/^https?:\/\//i.test(v)) {
+        return { jenis: "isi", nilai: v };
+      }
+    }
+    for (const k of SUBTITLE_ALAMAT_KEYS) {
+      const v = b[k];
+      if (typeof v === "string" && /^https?:\/\//i.test(v.trim())) {
+        return { jenis: "alamat", nilai: v.trim() };
+      }
+    }
+  }
+
+  return null;
+}
+
+/** Ambil isi subtitle dari alamat milik Playly; host di luar daftar ditolak. */
+async function ambilIsiSubtitleMitra(
+  alamat: string,
+  config: PlaylyConfig,
+): Promise<string | null> {
+  let u: URL;
+  try {
+    u = new URL(alamat);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+
+  const host = u.hostname.toLowerCase();
+  const sah = config.allowedHosts.some(
+    (h) => host === h.toLowerCase() || host.endsWith(`.${h.toLowerCase()}`),
+  );
+  if (!sah) return null;
+
+  try {
+    const res = await fetch(u.toString(), {
+      signal: AbortSignal.timeout(8_000),
+      redirect: "manual",
+      next: { revalidate: PLAYLY_PUBLIK_TTL_SECONDS },
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
   }
 }

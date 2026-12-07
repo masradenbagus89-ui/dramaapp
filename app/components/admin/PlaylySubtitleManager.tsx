@@ -16,7 +16,7 @@ import { useState } from "react";
 import { Captions, Loader2, Search, Trash2 } from "lucide-react";
 import type { PlaylyVideo } from "@/lib/playly";
 import type { PlaylySubtitleIndeks } from "@/lib/store";
-import type { KandidatSubtitle } from "@/lib/subtitle-cari";
+import type { BahasaTersedia, KandidatSubtitle } from "@/lib/subtitle-cari";
 import { BATAS_GESER_DETIK } from "@/lib/playly-subtitle";
 import KotakCariDaftar from "./KotakCariDaftar";
 import PaginasiDaftar from "./PaginasiDaftar";
@@ -79,6 +79,13 @@ export default function PlaylySubtitleManager({
      dibedakan — menyamakannya membuat panel diam dan terbaca seperti rusak. */
   const [kandidat, setKandidat] = useState<KandidatSubtitle[] | null>(null);
   const [mencari, setMencari] = useState(false);
+  /* Dipakai HANYA saat hasilnya nihil: bahasa lain yang ternyata punya subtitle
+     untuk film yang sama, + apakah pencariannya tadi sudah memakai nomor IMDb
+     (supaya tidak menyarankan hal yang sudah dikerjakan). */
+  const [nihil, setNihil] = useState<{ bahasaLain: BahasaTersedia[]; pakaiImdb: boolean }>({
+    bahasaLain: [],
+    pakaiImdb: false,
+  });
 
   const daftar = useDaftarAdmin(videos, (v) => [v.title, v.id]);
   const sudahAda = Object.keys(indeks).length;
@@ -101,12 +108,13 @@ export default function PlaylySubtitleManager({
     return v.title;
   }
 
-  async function cari(v: PlaylyVideo) {
+  /** `bahasa` boleh dipaksa — dipakai tombol "Cari English" saat Indonesia nihil. */
+  async function cari(v: PlaylyVideo, bahasa = lang) {
     setMencari(true);
     setPesan(null);
     setKandidat(null);
     try {
-      const q = new URLSearchParams({ judul: judulUntukCari(v), lang });
+      const q = new URLSearchParams({ judul: judulUntukCari(v), lang: bahasa });
       const imdbId = imdb[v.id]?.imdbId ?? "";
       if (imdbId) q.set("imdb", imdbId);
       const res = await fetch(`/api/admin/playly/subtitle/cari?${q.toString()}`);
@@ -116,6 +124,11 @@ export default function PlaylySubtitleManager({
         return;
       }
       setKandidat(data.kandidat ?? []);
+      setNihil({ bahasaLain: data.bahasaLain ?? [], pakaiImdb: Boolean(data.pakaiImdb) });
+      // Bahasa yang DIPAKAI mencari harus jadi bahasa yang tersimpan nanti —
+      // kalau tidak, subtitle Inggris akan disimpan berlabel "Indonesia" dan
+      // penonton memilih Indonesia lalu mendapat teks Inggris.
+      if (bahasa !== lang) setLang(bahasa);
     } catch {
       setPesan({ jenis: "gagal", teks: "Tidak bisa menghubungi server. Coba lagi." });
     } finally {
@@ -367,12 +380,43 @@ export default function PlaylySubtitleManager({
                     </div>
 
                     {kandidat !== null && kandidat.length === 0 && (
-                      <p className="mt-3 text-xs text-zinc-400">
-                        Tidak ketemu subtitle{" "}
-                        {BAHASA.find((b) => b.kode === lang)?.label ?? lang} untuk film ini.
-                        Coba tempel manual, atau cocokkan dulu filmnya ke IMDb supaya
-                        pencariannya lebih tepat.
-                      </p>
+                      <div className="mt-3 space-y-2 text-xs text-zinc-400">
+                        <p>
+                          Belum ada subtitle{" "}
+                          <strong className="text-zinc-300">
+                            {BAHASA.find((b) => b.kode === lang)?.label ?? lang}
+                          </strong>{" "}
+                          untuk film ini — bukan berarti pencariannya gagal.
+                        </p>
+
+                        {/* Jalan yang TERBUKA, bukan sekadar kabar buntu. */}
+                        {nihil.bahasaLain.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span>Tapi ada bahasa lain:</span>
+                            {nihil.bahasaLain.map((b) => (
+                              <Button
+                                key={b.kode}
+                                type="button"
+                                variant="outline"
+                                disabled={mencari || sibuk}
+                                onClick={() => cari(v, b.kode)}
+                                className="min-h-7 rounded-full px-3 text-[11px]"
+                              >
+                                Cari {b.label} ({b.jumlah})
+                              </Button>
+                            ))}
+                          </div>
+                        )}
+
+                        <p>
+                          {nihil.pakaiImdb
+                            ? // Film ini SUDAH dicocokkan ke IMDb, jadi menyarankannya lagi
+                              // cuma saran kosong yang membuat admin mengira masih ada
+                              // yang bisa diperbaiki.
+                              "Pencarian sudah memakai nomor IMDb film ini, jadi hasilnya memang sudah seakurat mungkin. Sisanya: tunggu ada yang membuatnya, atau tempel sendiri di kotak bawah."
+                            : "Film ini belum dicocokkan ke IMDb — mencocokkannya di menu IMDb biasanya membuat hasil pencarian jauh lebih tepat. Atau tempel sendiri di kotak bawah."}
+                        </p>
+                      </div>
                     )}
 
                     {kandidat !== null && kandidat.length > 0 && (

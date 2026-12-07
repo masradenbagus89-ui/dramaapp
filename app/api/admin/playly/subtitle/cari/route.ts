@@ -3,7 +3,12 @@ import { gunzipSync } from "node:zlib";
 import { isAdminRequest, getAdminEmail } from "@/lib/session";
 import { guardMutation } from "@/lib/request-guard";
 import { BATAS_SUBTITLE_BYTE, keVtt, buangIklan } from "@/lib/playly-subtitle";
-import { pecahJudul, susunKandidat } from "@/lib/subtitle-cari";
+import {
+  pecahJudul,
+  ringkasBahasaTersedia,
+  susunKandidat,
+  type BahasaTersedia,
+} from "@/lib/subtitle-cari";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -131,7 +136,32 @@ export async function GET(req: NextRequest) {
   }
 
   const kandidat = susunKandidat([...unik.values()], { judul, tahun });
-  return NextResponse.json({ ok: true, judulDicari: judul, tahun: tahun ?? "", kandidat });
+
+  // NIHIL untuk bahasa yang diminta? Cari sekali lagi TANPA saringan bahasa,
+  // lalu beri tahu bahasa apa yang sebenarnya tersedia.
+  //
+  // KENAPA (owner 2026-12-07, menguji "Dead Howling 2026"): pencarian Indonesia
+  // memulangkan nol dan panel cuma berkata "tidak ketemu" — padahal film yang
+  // sama punya 9 subtitle bahasa lain, 3 di antaranya Inggris. Pesan buntu itu
+  // menyembunyikan jalan yang terbuka. Panggilan tambahan ini HANYA terjadi saat
+  // nihil, jadi pencarian yang berhasil tidak ikut membayar ongkosnya.
+  let bahasaLain: BahasaTersedia[] = [];
+  if (kandidat.length === 0) {
+    const semua = await cariDiSumber(`query-${encodeURIComponent(judul)}`);
+    bahasaLain = ringkasBahasaTersedia(semua ?? []).filter((b) => b.kode !== lang);
+  }
+
+  return NextResponse.json({
+    ok: true,
+    judulDicari: judul,
+    tahun: tahun ?? "",
+    kandidat,
+    bahasaLain,
+    // Dipakai panel untuk memilih kalimat yang BENAR saat nihil: menyarankan
+    // "cocokkan dulu ke IMDb" pada film yang sudah punya nomor IMDb adalah
+    // saran kosong, dan saran kosong membuat admin mengira sudah buntu.
+    pakaiImdb: /^\d{5,10}$/.test(imdb),
+  });
 }
 
 export async function POST(req: NextRequest) {

@@ -115,6 +115,56 @@ describe("GET /api/admin/playly/subtitle/cari", () => {
     expect((await res.json()).kandidat).toEqual([]);
   });
 
+  it("saat NIHIL, memberi tahu bahasa lain yang tersedia (kasus Dead Howling 2026)", async () => {
+    // Pencarian ber-saringan bahasa pulang kosong, pencarian tanpa saringan
+    // memulangkan subtitle Inggris. Tanpa ini panel cuma berkata "tidak
+    // ketemu" dan menyembunyikan jalan yang terbuka.
+    let ke = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      dipanggil.push(String(url));
+      const berSaringan = String(url).includes("sublanguageid-");
+      ke++;
+      const isi = berSaringan
+        ? []
+        : [
+            { SubFormat: "srt", SubLanguageID: "eng" },
+            { SubFormat: "srt", SubLanguageID: "eng" },
+            { SubFormat: "srt", SubLanguageID: "eng" },
+          ];
+      return new Response(JSON.stringify(isi), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    const res = await GET(req("https://s.test/api?judul=Dead%20Howling%202026"));
+    const data = await res.json();
+    expect(data.kandidat).toEqual([]);
+    expect(data.bahasaLain).toEqual([{ kode: "en", label: "English", jumlah: 3 }]);
+    expect(ke).toBeGreaterThan(1); // pencarian tanpa saringan memang dijalankan
+  });
+
+  it("TIDAK mencari bahasa lain kalau hasilnya sudah ada (hemat panggilan)", async () => {
+    pasangFetch({ cari: HASIL_CARI });
+    const res = await GET(req("https://s.test/api?judul=The%20Runner%202026"));
+    const data = await res.json();
+    expect(data.kandidat.length).toBeGreaterThan(0);
+    expect(data.bahasaLain).toEqual([]);
+    // Hanya satu panggilan: yang ber-saringan bahasa.
+    expect(dipanggil).toHaveLength(1);
+  });
+
+  it("menandai apakah pencarian memakai nomor IMDb (agar sarannya tidak kosong)", async () => {
+    pasangFetch({ cari: HASIL_CARI });
+    const pakai = await (await GET(req("https://s.test/api?judul=X%20film&imdb=tt1234567"))).json();
+    expect(pakai.pakaiImdb).toBe(true);
+
+    dipanggil.length = 0;
+    pasangFetch({ cari: HASIL_CARI });
+    const tanpa = await (await GET(req("https://s.test/api?judul=X%20film"))).json();
+    expect(tanpa.pakaiImdb).toBe(false);
+  });
+
   it("memakai nomor IMDb kalau diberikan", async () => {
     pasangFetch({ cari: HASIL_CARI });
     await GET(req("https://s.test/api?judul=The%20Runner&imdb=tt1234567"));

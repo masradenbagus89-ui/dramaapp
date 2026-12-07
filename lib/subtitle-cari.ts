@@ -145,6 +145,55 @@ export function susunKandidat(
 }
 
 /**
+ * Bahasa yang panel ini bisa pasang, dipetakan dari kode OpenSubtitles.
+ *
+ * Sengaja HANYA bahasa yang benar-benar ada di pilihan panel: menawarkan bahasa
+ * yang tidak bisa dipilih berarti memberi tahu admin ada jalan, lalu
+ * menutupnya — lebih menyebalkan daripada diam.
+ */
+const KODE_BAHASA: Record<string, { kode: string; label: string }> = {
+  ind: { kode: "id", label: "Indonesia" },
+  eng: { kode: "en", label: "English" },
+  chi: { kode: "zh", label: "Mandarin" },
+  zht: { kode: "zh", label: "Mandarin" },
+  zhe: { kode: "zh", label: "Mandarin" },
+};
+
+/** Satu bahasa yang punya subtitle untuk film ini, beserta berapa banyak. */
+export type BahasaTersedia = { kode: string; label: string; jumlah: number };
+
+/**
+ * Bahasa apa saja yang PUNYA subtitle untuk film ini.
+ *
+ * KENAPA ADA (owner 2026-12-07, saat menguji "Dead Howling 2026"): pencarian
+ * bahasa Indonesia memulangkan NOL, dan panel cuma berkata "tidak ketemu" —
+ * padahal film yang sama punya 9 subtitle bahasa lain, 3 di antaranya Inggris.
+ * Pesan buntu itu menyembunyikan jalan yang sebenarnya terbuka. Dengan ini
+ * admin diberi tahu: "Indonesia tidak ada, tapi English ada 3".
+ *
+ * Fungsi MURNI; yang memanggil jaringan tetap route-nya.
+ */
+export function ringkasBahasaTersedia(mentah: unknown): BahasaTersedia[] {
+  if (!Array.isArray(mentah)) return [];
+
+  const hitung = new Map<string, BahasaTersedia>();
+  for (const baris of mentah) {
+    if (!baris || typeof baris !== "object") continue;
+    const r = baris as Record<string, unknown>;
+    if (!FORMAT_DIPAKAI.has(String(r.SubFormat ?? "").toLowerCase())) continue;
+
+    const peta = KODE_BAHASA[String(r.SubLanguageID ?? "").toLowerCase()];
+    if (!peta) continue;
+
+    const ada = hitung.get(peta.kode);
+    if (ada) ada.jumlah++;
+    else hitung.set(peta.kode, { ...peta, jumlah: 1 });
+  }
+
+  return [...hitung.values()].sort((a, b) => b.jumlah - a.jumlah);
+}
+
+/**
  * Judul film yang dipakai sebagai kata kunci pencarian.
  *
  * Judul di katalog Playly sering membawa embel-embel yang justru MENJAUHKAN

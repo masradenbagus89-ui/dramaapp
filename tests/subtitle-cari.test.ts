@@ -12,7 +12,12 @@
 //    ("Watch Online Movies and Series for FREE" + www.osdb.link/lm) di detik
 //    ke-6. Tanpa dibuang, iklan situs lain tampil di pemutar Layarindo.
 import { describe, it, expect } from "vitest";
-import { nilaiKecocokan, pecahJudul, susunKandidat } from "../lib/subtitle-cari";
+import {
+  nilaiKecocokan,
+  pecahJudul,
+  ringkasBahasaTersedia,
+  susunKandidat,
+} from "../lib/subtitle-cari";
 import { buangIklan, siapkanSubtitle } from "../lib/playly-subtitle";
 
 /** Cuplikan bentuk balasan NYATA rest.opensubtitles.org (field dipangkas seperlunya). */
@@ -94,6 +99,51 @@ describe("susunKandidat — yang BENAR harus naik ke atas", () => {
       IDSubtitleFile: String(i),
     }));
     expect(susunKandidat(banyak, { judul: "The Runner" }, 12)).toHaveLength(12);
+  });
+});
+
+describe("ringkasBahasaTersedia — jalan keluar saat bahasa yang diminta nihil", () => {
+  // Kasus NYATA yang memicu fitur ini (owner, 2026-12-07): "Dead Howling 2026"
+  // nol subtitle Indonesia, tapi 9 subtitle bahasa lain — 3 di antaranya
+  // Inggris. Pesan "tidak ketemu" saja menyembunyikan jalan yang terbuka.
+  const CAMPUR = [
+    { SubFormat: "srt", SubLanguageID: "eng" },
+    { SubFormat: "srt", SubLanguageID: "eng" },
+    { SubFormat: "srt", SubLanguageID: "eng" },
+    { SubFormat: "srt", SubLanguageID: "chi" },
+    { SubFormat: "srt", SubLanguageID: "ger" }, // tak didukung panel
+    { SubFormat: "ass", SubLanguageID: "eng" }, // format tak dipakai
+  ];
+
+  it("menghitung tiap bahasa yang didukung, terbanyak di atas", () => {
+    expect(ringkasBahasaTersedia(CAMPUR)).toEqual([
+      { kode: "en", label: "English", jumlah: 3 },
+      { kode: "zh", label: "Mandarin", jumlah: 1 },
+    ]);
+  });
+
+  it("tidak menawarkan bahasa yang panel tidak punya pilihannya", () => {
+    // Menawarkan bahasa yang tak bisa dipilih = memberi tahu ada jalan lalu
+    // menutupnya.
+    expect(ringkasBahasaTersedia(CAMPUR).some((b) => b.label === "ger")).toBe(false);
+  });
+
+  it("tidak menghitung format yang pemutar tak bisa pakai", () => {
+    expect(ringkasBahasaTersedia(CAMPUR).find((b) => b.kode === "en")?.jumlah).toBe(3);
+  });
+
+  it("menggabungkan varian kode Mandarin jadi satu", () => {
+    const h = ringkasBahasaTersedia([
+      { SubFormat: "srt", SubLanguageID: "chi" },
+      { SubFormat: "srt", SubLanguageID: "zht" },
+      { SubFormat: "srt", SubLanguageID: "zhe" },
+    ]);
+    expect(h).toEqual([{ kode: "zh", label: "Mandarin", jumlah: 3 }]);
+  });
+
+  it("pulang kosong untuk balasan cacat", () => {
+    expect(ringkasBahasaTersedia(null)).toEqual([]);
+    expect(ringkasBahasaTersedia([null, "x", {}])).toEqual([]);
   });
 });
 

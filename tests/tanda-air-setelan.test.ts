@@ -30,7 +30,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 // tak butuh modul yang dimuat ulang. Tes pemasangan di DOM memakai import
 // dinamis sesudah vi.resetModules() — lihat alasannya di pasangDiPemutar().
 import TandaAirLayarindo from "../app/components/player/TandaAirLayarindo";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
+  hitungOffsetTandaAir,
+  RASIO_KOTAK_FILM,
   periksaUrlLogo,
   rapikanSetelanTandaAir,
   urlLogoTerpakai,
@@ -39,6 +43,26 @@ import {
   MAKS_PANJANG_URL_LOGO,
   type SetelanTandaAir,
 } from "../lib/tanda-air";
+
+/**
+ * Buang komentar blok & baris, supaya penjaga pemasangan memeriksa KODE saja.
+ * Pola & alasan sama dengan tests/tanda-air-pemutar.test.ts:30-52 — tes yang
+ * ikut membaca komentar menguji niat penulisnya, bukan yang dijalankan.
+ */
+function tanpaKomentarUji(isi: string): string {
+  const tanpaBlok = isi
+    .split("/*")
+    .map((b, i) => (i === 0 ? b : b.split("*/").slice(1).join("*/")))
+    .join("");
+  return tanpaBlok
+    .split(/\r?\n/)
+    .map((baris) => {
+      // Potong `//` hanya bila BUKAN bagian dari "https://" / "file://".
+      const i = baris.search(/(^|[^:])\/\//);
+      return i === -1 ? baris : baris.slice(0, i === 0 ? 0 : i + 1);
+    })
+    .join("\n");
+}
 
 // --- Database & sesi dipalsukan: tes ini tidak menyentuh Supabase ----------
 let setelanDiDb: SetelanTandaAir = { aktif: true, urlLogo: "" };
@@ -575,5 +599,91 @@ describe("Panel admin tanda air — saklar & kolom URL milik owner", () => {
 
     expect(f.wadah.textContent).toContain("maksimal 2000 karakter");
     await f.lepas();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 7. Posisi logo mengikuti GAMBAR video, bukan tepi kotak pemutar
+// ---------------------------------------------------------------------------
+//
+// Dilaporkan owner 2026-12-07 lewat tangkapan layar, sesudah rilis 3dd2cf3:
+// logo mendarat di PITA HITAM di atas film, bukan di gambarnya. Sebabnya kotak
+// pemutar film dipatok 16:9 sementara videonya object-contain, jadi film yang
+// lebih lebar menyisakan pita di atas & bawah.
+//
+// KENAPA DIJAGA: kerusakannya nol error dan terlihat "jalan" — logonya tetap
+// tampil. Yang hilang adalah gunanya: tanda air di pita hitam ikut terbuang
+// begitu perekam memotong pitanya, jadi rekaman ulangnya bersih tanpa penanda.
+describe("Letak tanda air — mengikuti tepi gambar, bukan tepi kotak", () => {
+  it("film bioskop 2.39:1 di kotak 16:9 → logo turun melewati pita hitam", () => {
+    const offset = hitungOffsetTandaAir(
+      { lebar: 2390, tinggi: 1000 },
+      RASIO_KOTAK_FILM,
+      false,
+    );
+    // (1 - (16/9)/2.39) / 2 = 12,8% dari tinggi kotak, di atas DAN di bawah.
+    expect(offset.atasPersen).toBeCloseTo(12.8, 1);
+    expect(offset.kiriPersen).toBe(0); // lebarnya mentok, nol pita samping
+  });
+
+  it("film pas 16:9 → nol geseran (logo tetap di sudut seperti semula)", () => {
+    const offset = hitungOffsetTandaAir(
+      { lebar: 1920, tinggi: 1080 },
+      RASIO_KOTAK_FILM,
+      false,
+    );
+    expect(offset).toEqual({ kiriPersen: 0, atasPersen: 0 });
+  });
+
+  it("video TEGAK 9:16 di kotak 16:9 → logo bergeser ke kanan, bukan ke bawah", () => {
+    const offset = hitungOffsetTandaAir(
+      { lebar: 1080, tinggi: 1920 },
+      RASIO_KOTAK_FILM,
+      false,
+    );
+    // (1 - (9/16)/(16/9)) / 2 = 34,2% dari lebar kotak.
+    expect(offset.kiriPersen).toBeCloseTo(34.2, 1);
+    expect(offset.atasPersen).toBe(0);
+  });
+
+  it("layar penuh yang memenuhi layar (object-cover) → nol pita, nol geseran", () => {
+    const offset = hitungOffsetTandaAir(
+      { lebar: 2390, tinggi: 1000 },
+      16 / 10,
+      true,
+    );
+    expect(offset).toEqual({ kiriPersen: 0, atasPersen: 0 });
+  });
+
+  it("GAGAL-AMAN: ukuran belum diketahui / rasio tak masuk akal → nol geseran", () => {
+    // Sebelum metadata video dimuat, lebar & tinggi keduanya 0; saat baru masuk
+    // layar penuh, ukuran layar sempat 0 juga. Jatuh ke perilaku lama (logo di
+    // tepi kotak) — salah sedikit posisinya jauh lebih ringan daripada `NaN%`
+    // yang membuat logo lenyap atau melayang di luar layar.
+    const belumTahu = { kiriPersen: 0, atasPersen: 0 };
+    expect(hitungOffsetTandaAir({ lebar: 0, tinggi: 0 }, RASIO_KOTAK_FILM, false)).toEqual(belumTahu);
+    expect(hitungOffsetTandaAir({ lebar: 1920, tinggi: 1080 }, 0, false)).toEqual(belumTahu);
+    expect(hitungOffsetTandaAir({ lebar: 1920, tinggi: 1080 }, NaN, false)).toEqual(belumTahu);
+    expect(hitungOffsetTandaAir({ lebar: 1920, tinggi: 0 }, RASIO_KOTAK_FILM, false)).toEqual(belumTahu);
+  });
+
+  it("pemutar FILM benar-benar memakai rumusnya, bukan sudut yang dipatok", () => {
+    // Penjaga pemasangan: rumus yang benar tapi tidak dipakai = nol gunanya,
+    // dan tes angka di atas tetap hijau. Komentar dibuang dulu supaya yang
+    // diperiksa KODE, bukan penjelasan tentang kode.
+    // Dibaca dari akar project, BUKAN lewat `import.meta.url`: berkas tes ini
+    // berjalan di lingkungan jsdom, dan di situ `import.meta.url` bukan
+    // beralamat `file://` sehingga `fileURLToPath` menolaknya.
+    const kodePlayly = tanpaKomentarUji(
+      readFileSync(
+        resolve(process.cwd(), "app/components/player/PlaylyPlayer.tsx"),
+        "utf8",
+      ),
+    );
+    expect(kodePlayly).toContain("hitungOffsetTandaAir");
+    expect(
+      /TandaAirLayarindo[^>]*className="left-4 top-4/.test(kodePlayly),
+      "logo kembali dipatok ke sudut KOTAK — di film lebar ia akan mendarat di pita hitam lagi",
+    ).toBe(false);
   });
 });

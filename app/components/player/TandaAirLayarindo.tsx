@@ -92,8 +92,15 @@ function ambilSetelan(): Promise<SetelanTandaAir | null> {
 export default function TandaAirLayarindo({
   /** Posisi sudut — beda per pemutar, karena sudut kiri atasnya tidak sama-sama kosong. */
   className,
+  /**
+   * Posisi persis, dipakai pemutar FILM untuk menggeser logo melewati pita
+   * hitam (letterbox) supaya ia mendarat di tepi GAMBAR, bukan tepi kotak.
+   * Lebarnya TIDAK bisa ditimpa dari sini — satu sumber, lihat di bawah.
+   */
+  gaya,
 }: {
   className?: string;
+  gaya?: React.CSSProperties;
 }) {
   const [setelan, setSetelan] = useState<SetelanTandaAir | null>(null);
   const [gambarGagal, setGambarGagal] = useState(false);
@@ -131,7 +138,7 @@ export default function TandaAirLayarindo({
       // tidak pernah sampai ke <video> di bawahnya: sudut layar jadi mati
       // TANPA pesan error apa pun. Dijaga tests/tanda-air-pemutar.test.ts.
       className={cn("pointer-events-none absolute select-none", className)}
-      style={{ width: LEBAR_LOGO_CSS }}
+      style={{ ...gaya, width: LEBAR_LOGO_CSS }}
       // Dekoratif: tanpa ini pembaca layar mengumumkan "Layarindo" di setiap
       // video, padahal namanya sudah disebut judul halaman.
       aria-hidden="true"

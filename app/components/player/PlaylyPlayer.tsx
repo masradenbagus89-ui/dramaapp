@@ -47,6 +47,11 @@ import {
 } from "@/lib/gerbang-usia";
 import PlayerMenu, { type OpsiMenu } from "./PlayerMenu";
 import TandaAirLayarindo from "./TandaAirLayarindo";
+import {
+  hitungOffsetTandaAir,
+  JARAK_TEPI_LOGO_PX,
+  RASIO_KOTAK_FILM,
+} from "@/lib/tanda-air";
 import { daftarKualitas } from "@/lib/kualitas-pemutar";
 import { isiPenuhLayak, orientasiKunci } from "@/lib/layar-penuh-pemutar";
 
@@ -635,7 +640,32 @@ export default function PlaylyPlayer({
           akan melayang di atas pesan error, seolah video masih berjalan.
           Ikut dirender saat video sedang dijeda: watermark yang hilang waktu
           jeda tak lagi menjadi cap kepemilikan (permintaan owner poin 5). */}
-      {videoUrl && <TandaAirLayarindo className="left-4 top-4 z-10" />}
+      {videoUrl && (
+        <TandaAirLayarindo
+          className="z-10"
+          /* Posisi dihitung dari lebar PITA HITAM, bukan dipatok ke tepi kotak.
+             Kotak pemutar ini 16:9 sementara videonya object-contain, jadi film
+             yang lebih lebar (2:1, 2.39:1) menyisakan pita di atas & bawah —
+             dan logo yang dipasang 16px dari tepi KOTAK mendarat di pita itu.
+             Owner melaporkannya lewat tangkapan layar 2026-12-07 sesudah rilis
+             3dd2cf3. Itu bukan sekadar kurang rapi: tanda air di pita hitam
+             ikut terbuang begitu perekam memotong pitanya, jadi rekamannya
+             bersih tanpa penanda. Rumus + alasan lengkap di lib/tanda-air.ts. */
+          gaya={(() => {
+            const offset = hitungOffsetTandaAir(
+              ukuranAsli,
+              fullscreen
+                ? ukuranLayar.lebar / ukuranLayar.tinggi
+                : RASIO_KOTAK_FILM,
+              fullscreen && isiPenuhLayak(ukuranAsli, ukuranLayar),
+            );
+            return {
+              left: `calc(${offset.kiriPersen}% + ${JARAK_TEPI_LOGO_PX}px)`,
+              top: `calc(${offset.atasPersen}% + ${JARAK_TEPI_LOGO_PX}px)`,
+            };
+          })()}
+        />
+      )}
 
       {videoUrl && (
         <div

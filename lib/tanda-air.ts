@@ -199,3 +199,94 @@ export function rapikanSetelanTandaAir(nilai: unknown): SetelanTandaAir {
 
   return { aktif, urlLogo: periksa.ok ? periksa.nilai : "" };
 }
+
+/**
+ * Rasio kotak pemutar FILM saat tidak layar penuh: `aspect-video` = 16/9
+ * (`app/components/player/PlaylyPlayer.tsx:504`).
+ *
+ * ⚠️ Angka ini HARUS ikut berubah kalau kelas kotak pemutar diganti. Dijaga
+ * `tests/tanda-air-setelan.test.ts`.
+ */
+export const RASIO_KOTAK_FILM = 16 / 9;
+
+/** Jarak logo dari tepi GAMBAR video, dalam piksel (permintaan owner: 15-20px). */
+export const JARAK_TEPI_LOGO_PX = 16;
+
+export type OffsetTandaAir = {
+  /** Lebar pita hitam KIRI, dalam persen dari lebar kotak pemutar. */
+  kiriPersen: number;
+  /** Tinggi pita hitam ATAS, dalam persen dari tinggi kotak pemutar. */
+  atasPersen: number;
+};
+
+/**
+ * Hitung lebar PITA HITAM (letterbox) di dalam kotak pemutar, supaya tanda air
+ * bisa dipasang di tepi GAMBAR VIDEO — bukan di tepi kotaknya.
+ *
+ * MASALAH YANG DIPERBAIKI (dilaporkan owner 2026-12-07 lewat tangkapan layar,
+ * sesudah rilis `3dd2cf3`): kotak pemutar film dipatok 16:9 sementara videonya
+ * dipasang `object-contain` — gambar ditampilkan UTUH, jadi film yang lebih
+ * lebar dari 16:9 (umumnya 2:1 atau 2.39:1 di bioskop) menyisakan pita hitam di
+ * atas & bawah. Logo yang dipasang 16px dari tepi KOTAK mendarat di pita itu.
+ *
+ * KENAPA ITU BUKAN SEKADAR SOAL RAPI: tanda air gunanya ikut terbawa saat
+ * videonya direkam ulang. Logo yang duduk di pita hitam cukup dipotong bersama
+ * pitanya, dan rekamannya jadi bersih tanpa penanda — fiturnya terlihat jalan
+ * tapi tidak mengerjakan tugas aslinya.
+ *
+ * KENAPA PERSEN, BUKAN PIKSEL: ukuran kotak pemutar tak perlu diukur sama
+ * sekali. Rasio kotaknya sudah diketahui (16:9 di luar layar penuh, ukuran
+ * layar saat layar penuh), jadi lebar pita bisa dihitung murni dari
+ * perbandingan — tanpa `ResizeObserver`, tanpa menunggu tata letak selesai,
+ * dan hasilnya tetap benar saat jendela diubah ukurannya.
+ *
+ * Pemutar DRAMA (`FeedPlayer`) tidak memakai ini dan memang tidak perlu:
+ * panggungnya sudah disesuaikan ke rasio videonya sendiri lewat
+ * `maxWidth: calc(100dvh * videoRatio)` (`app/components/FeedPlayer.tsx:851`),
+ * jadi di sana tepi kotak SUDAH sama dengan tepi gambar.
+ *
+ * @param ukuranAsli  Resolusi berkas video. Sebelum metadata dimuat keduanya 0.
+ * @param rasioKotak  Lebar/tinggi kotak pemutar.
+ * @param isiPenuh    `true` kalau video dipasang `object-cover` (memenuhi kotak,
+ *                    tepinya dipotong) — di situ tidak ada pita hitam sama sekali.
+ */
+export function hitungOffsetTandaAir(
+  ukuranAsli: { lebar: number; tinggi: number },
+  rasioKotak: number,
+  isiPenuh: boolean,
+): OffsetTandaAir {
+  const NOL: OffsetTandaAir = { kiriPersen: 0, atasPersen: 0 };
+
+  // `object-cover` memenuhi seluruh kotak: nol pita hitam.
+  if (isiPenuh) return NOL;
+
+  // Resolusi belum diketahui (metadata belum dimuat), atau rasio kotak tak
+  // masuk akal (ukuran layar masih 0 saat baru masuk layar penuh). Jatuh ke
+  // perilaku lama — logo di tepi kotak. Itu pilihan yang AMAN: salah sedikit
+  // posisinya jauh lebih ringan daripada `NaN%` yang membuat logo lenyap atau
+  // melayang di luar layar.
+  if (
+    !Number.isFinite(rasioKotak) ||
+    rasioKotak <= 0 ||
+    ukuranAsli.lebar <= 0 ||
+    ukuranAsli.tinggi <= 0
+  ) {
+    return NOL;
+  }
+
+  const rasioVideo = ukuranAsli.lebar / ukuranAsli.tinggi;
+
+  // Video lebih LEBAR dari kotak → lebarnya mentok, sisa ruang jadi pita
+  // atas & bawah.
+  if (rasioVideo > rasioKotak) {
+    return { kiriPersen: 0, atasPersen: ((1 - rasioKotak / rasioVideo) / 2) * 100 };
+  }
+
+  // Video lebih TINGGI dari kotak → tingginya mentok, sisa ruang jadi pita
+  // kiri & kanan.
+  if (rasioVideo < rasioKotak) {
+    return { kiriPersen: ((1 - rasioVideo / rasioKotak) / 2) * 100, atasPersen: 0 };
+  }
+
+  return NOL;
+}

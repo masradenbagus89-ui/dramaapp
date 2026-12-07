@@ -13,9 +13,10 @@
 // membuka film kedua sementara yang pertama masih tergarap akan menukar isian
 // keduanya tanpa peringatan apa pun.
 import { useState } from "react";
-import { Captions, Loader2, Trash2 } from "lucide-react";
+import { Captions, Loader2, Search, Trash2 } from "lucide-react";
 import type { PlaylyVideo } from "@/lib/playly";
 import type { PlaylySubtitleIndeks } from "@/lib/store";
+import type { KandidatSubtitle } from "@/lib/subtitle-cari";
 import { BATAS_GESER_DETIK } from "@/lib/playly-subtitle";
 import KotakCariDaftar from "./KotakCariDaftar";
 import PaginasiDaftar from "./PaginasiDaftar";
@@ -52,12 +53,18 @@ Kalau tulisan ini muncul, subtitle sendiri sudah jalan.
 00:00:12,500 --> 00:00:14,000
 Hapus saja sesudah dicoba.`;
 
+/** Nomor & judul IMDb satu video, kalau admin sudah mencocokkannya. */
+export type InfoImdbSubtitle = { imdbId: string; title: string; year: string };
+
 export default function PlaylySubtitleManager({
   videos,
   initialIndeks,
+  imdb = {},
 }: {
   videos: PlaylyVideo[];
   initialIndeks: PlaylySubtitleIndeks;
+  /** videoId -> data IMDb. Dipakai supaya pencarian otomatis jauh lebih tepat. */
+  imdb?: Record<string, InfoImdbSubtitle>;
 }) {
   const [indeks, setIndeks] = useState<PlaylySubtitleIndeks>(initialIndeks);
   const [terbuka, setTerbuka] = useState<string | null>(null);
@@ -67,6 +74,11 @@ export default function PlaylySubtitleManager({
   const [geser, setGeser] = useState("0");
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState<Pesan | null>(null);
+  /* Hasil "Cari subtitle otomatis". null = belum pernah dicari untuk film ini;
+     daftar kosong = sudah dicari tapi memang tidak ada. Dua keadaan itu SENGAJA
+     dibedakan — menyamakannya membuat panel diam dan terbaca seperti rusak. */
+  const [kandidat, setKandidat] = useState<KandidatSubtitle[] | null>(null);
+  const [mencari, setMencari] = useState(false);
 
   const daftar = useDaftarAdmin(videos, (v) => [v.title, v.id]);
   const sudahAda = Object.keys(indeks).length;
@@ -79,6 +91,66 @@ export default function PlaylySubtitleManager({
     setAlamat(info?.alamat ?? "");
     setLang(info?.lang ?? "id");
     setGeser(String(info?.geserDetik ?? 0));
+    setKandidat(null);
+  }
+
+  /** Judul yang dipakai mencari: judul IMDb lebih bersih daripada judul katalog. */
+  function judulUntukCari(v: PlaylyVideo): string {
+    const m = imdb[v.id];
+    if (m?.title) return m.year ? `${m.title} ${m.year}` : m.title;
+    return v.title;
+  }
+
+  async function cari(v: PlaylyVideo) {
+    setMencari(true);
+    setPesan(null);
+    setKandidat(null);
+    try {
+      const q = new URLSearchParams({ judul: judulUntukCari(v), lang });
+      const imdbId = imdb[v.id]?.imdbId ?? "";
+      if (imdbId) q.set("imdb", imdbId);
+      const res = await fetch(`/api/admin/playly/subtitle/cari?${q.toString()}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setPesan({ jenis: "gagal", teks: data?.error ?? `Pencarian gagal (kode ${res.status}).` });
+        return;
+      }
+      setKandidat(data.kandidat ?? []);
+    } catch {
+      setPesan({ jenis: "gagal", teks: "Tidak bisa menghubungi server. Coba lagi." });
+    } finally {
+      setMencari(false);
+    }
+  }
+
+  async function pakaiKandidat(k: KandidatSubtitle) {
+    setSibuk(true);
+    setPesan(null);
+    try {
+      const res = await fetch("/api/admin/playly/subtitle/cari", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: k.id }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setPesan({ jenis: "gagal", teks: data?.error ?? `Gagal mengambil berkas (kode ${res.status}).` });
+        return;
+      }
+      setTeks(data.teks ?? "");
+      setAlamat("");
+      setPesan({
+        jenis: "ok",
+        teks:
+          `Berkas "${k.namaBerkas}" sudah dimasukkan ke kotak di bawah` +
+          (data.iklanDibuang ? ` (${data.iklanDibuang} iklan dibuang)` : "") +
+          ". Periksa sekilas, lalu tekan Simpan.",
+      });
+    } catch {
+      setPesan({ jenis: "gagal", teks: "Tidak bisa menghubungi server. Coba lagi." });
+    } finally {
+      setSibuk(false);
+    }
   }
 
   async function simpan(videoId: string) {
@@ -151,22 +223,38 @@ export default function PlaylySubtitleManager({
         </p>
         <ol className="max-w-2xl list-decimal space-y-1 pl-5">
           <li>
-            Cari berkas subtitle film itu (berakhiran{" "}
-            <strong className="text-zinc-200">.srt</strong> atau{" "}
-            <strong className="text-zinc-200">.vtt</strong>) — misalnya dengan
-            menelusuri judul film + kata &quot;subtitle indonesia&quot;.
+            Buka film yang mau diisi, lalu tekan{" "}
+            <strong className="text-zinc-200">Cari subtitle otomatis</strong>.
+            Daftar berkas yang cocok akan muncul.
           </li>
           <li>
-            Buka berkasnya, salin seluruh isinya, lalu tempel ke kotak{" "}
-            <strong className="text-zinc-200">Tempel teks subtitle</strong>. Kalau
-            berkasnya punya alamat langsung, tempel alamatnya saja di kotak
-            satunya — isinya diambil sekali lalu disimpan di sini.
+            <strong className="text-amber-300">Periksa judulnya dulu</strong>, baru
+            tekan <strong className="text-zinc-200">Pakai ini</strong>. Pencarian
+            bisa memulangkan film lain yang judulnya mirip — misalnya
+            &quot;The Runner&quot; bisa membawa &quot;Maze Runner&quot;. Angka
+            &quot;cocok %&quot; cuma perkiraan mesin, bukan jaminan. Film yang
+            sudah dicocokkan ke <strong className="text-zinc-200">IMDb</strong>{" "}
+            hasil pencariannya jauh lebih tepat.
           </li>
           <li>
-            Tekan <strong className="text-zinc-200">Simpan</strong>, buka filmnya,
-            lalu pilih bahasanya di menu titik tiga pemutar.
+            Isinya masuk ke kotak di bawah. Tekan{" "}
+            <strong className="text-zinc-200">Simpan</strong>, buka filmnya, lalu
+            pilih bahasanya di menu titik tiga pemutar.
           </li>
         </ol>
+        <p className="max-w-2xl">
+          Tidak ketemu lewat pencarian? Cari sendiri berkas{" "}
+          <strong className="text-zinc-200">.srt</strong> atau{" "}
+          <strong className="text-zinc-200">.vtt</strong>-nya, lalu salin isinya ke
+          kotak <strong className="text-zinc-200">Tempel teks subtitle</strong> —
+          atau tempel alamat berkasnya di kotak satunya.
+        </p>
+        <p className="max-w-2xl">
+          Iklan yang biasa diselipkan penyedia subtitle (&quot;Watch Online Movies
+          for FREE&quot; dan sejenisnya){" "}
+          <strong className="text-zinc-200">dibuang otomatis</strong> saat disimpan,
+          jadi tidak ikut tampil ke penonton.
+        </p>
         <p className="max-w-2xl">
           Subtitlenya muncul terlalu cepat atau terlambat? Isi{" "}
           <strong className="text-zinc-200">Geser waktu</strong> — angka positif
@@ -251,6 +339,94 @@ export default function PlaylySubtitleManager({
                         className="mt-1 block min-h-9 w-32 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
                       />
                     </label>
+                  </div>
+
+                  {/* CARI OTOMATIS. Hasilnya sengaja TIDAK langsung dipasang —
+                      lihat alasan terukur di app/api/admin/playly/subtitle/cari:
+                      pencarian judul bisa menaruh film lain di urutan atas. */}
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={mencari || sibuk}
+                        onClick={() => cari(v)}
+                        className="min-h-9 rounded-full px-4 text-xs font-semibold"
+                      >
+                        {mencari ? (
+                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Search className="size-4" aria-hidden="true" />
+                        )}
+                        Cari subtitle otomatis
+                      </Button>
+                      <span className="text-[11px] text-zinc-500">
+                        mencari: <strong className="text-zinc-400">{judulUntukCari(v)}</strong>
+                        {imdb[v.id]?.imdbId ? " (pakai nomor IMDb)" : ""}
+                      </span>
+                    </div>
+
+                    {kandidat !== null && kandidat.length === 0 && (
+                      <p className="mt-3 text-xs text-zinc-400">
+                        Tidak ketemu subtitle{" "}
+                        {BAHASA.find((b) => b.kode === lang)?.label ?? lang} untuk film ini.
+                        Coba tempel manual, atau cocokkan dulu filmnya ke IMDb supaya
+                        pencariannya lebih tepat.
+                      </p>
+                    )}
+
+                    {kandidat !== null && kandidat.length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-[11px] text-amber-300/90">
+                          ⚠️ Periksa judulnya dulu. Pencarian bisa memulangkan film
+                          lain yang judulnya mirip — yang memilih tetap Anda.
+                        </p>
+                        <ul className="space-y-1.5">
+                          {kandidat.map((k) => (
+                            <li
+                              key={k.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-zinc-900/70 px-2.5 py-2"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-mono text-[11px] text-zinc-200">
+                                  {k.namaBerkas}
+                                </p>
+                                <p className="text-[11px] text-zinc-500">
+                                  {k.judulFilm || "(judul tidak disebut)"}
+                                  {k.tahun ? ` · ${k.tahun}` : ""}
+                                  {" · "}
+                                  {Math.round(k.bytes / 1024)} KB
+                                  {" · "}
+                                  <span
+                                    className={
+                                      k.skor >= 80
+                                        ? "text-emerald-400"
+                                        : k.skor >= 50
+                                          ? "text-amber-400"
+                                          : "text-zinc-500"
+                                    }
+                                  >
+                                    cocok {k.skor}%
+                                  </span>
+                                  {k.episode ? (
+                                    <span className="text-amber-400"> · episode serial</span>
+                                  ) : null}
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={sibuk}
+                                onClick={() => pakaiKandidat(k)}
+                                className="min-h-8 shrink-0 rounded-full px-3 text-[11px]"
+                              >
+                                Pakai ini
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
 
                   <label className="block text-xs text-zinc-400">

@@ -157,6 +157,58 @@ export function keVtt(mentah: string): Hasil<string> {
   return { ok: true, nilai: sudahVtt ? waktuVtt : `WEBVTT\n\n${waktuVtt}` };
 }
 
+// ===========  BUANG IKLAN  ===============================================
+
+/**
+ * Penanda baris IKLAN di berkas subtitle unduhan.
+ *
+ * KENAPA ADA: diukur 2026-12-07 pada 4 dari 4 berkas yang diunduh dari
+ * OpenSubtitles — SEMUANYA menyelipkan satu cue promosi, mis.
+ *   00:00:06,000 --> 00:00:12,074
+ *   Watch Online Movies and Series for FREE
+ *   www.osdb.link/lm
+ * Kalau dibiarkan, iklan situs LAIN tampil di dalam pemutar Layarindo, di
+ * detik-detik pertama film, kepada seluruh penonton.
+ *
+ * ⚠️ DAFTAR PENANDA SPESIFIK, BUKAN "baris apa pun yang memuat URL". Itu
+ * disengaja: dialog film sungguhan bisa menyebut alamat web, dan membuang cue
+ * hanya karena ada titik-com akan menghapus kalimat asli film — kerusakan yang
+ * TIDAK terlihat karena yang hilang cuma satu baris di tengah tontonan.
+ */
+const PENANDA_IKLAN = [
+  "osdb.link",
+  "opensubtitles",
+  "subscene.com",
+  "watch online movies and series for free",
+  "advertise your product or brand here",
+  "support us and become vip member",
+  "api.opensubtitles",
+];
+
+/**
+ * Buang cue yang isinya iklan, bukan dialog.
+ *
+ * Bekerja per-CUE (blok yang dipisah baris kosong), bukan per-baris: membuang
+ * satu baris saja meninggalkan nomor + waktu tanpa teks, dan cue kosong itu
+ * tetap menyisakan kotak subtitle kedip-kedip di layar.
+ *
+ * Header WEBVTT di blok pertama TIDAK pernah ikut dibuang.
+ */
+export function buangIklan(vtt: string): { teks: string; dibuang: number } {
+  const blok = vtt.split(/\n{2,}/);
+  let dibuang = 0;
+
+  const sisa = blok.filter((b, i) => {
+    if (i === 0 && b.trimStart().toUpperCase().startsWith("WEBVTT")) return true;
+    const kecil = b.toLowerCase();
+    const iklan = PENANDA_IKLAN.some((p) => kecil.includes(p));
+    if (iklan) dibuang++;
+    return !iklan;
+  });
+
+  return { teks: sisa.join("\n\n"), dibuang };
+}
+
 // ===========  GESER WAKTU  ===============================================
 
 /** Ubah "HH:MM:SS.mmm" jadi jumlah milidetik. */
@@ -211,7 +263,9 @@ export type SubtitlePlayly = {
   /** Geser waktu dalam detik; 0 = tidak digeser. */
   geserDetik: number;
   /** Dari mana isinya datang — untuk ditampilkan di panel admin. */
-  sumber: "tempel" | "alamat";
+  sumber: "tempel" | "alamat" | "cari";
+  /** Berapa cue iklan yang dibuang saat disimpan. 0 = berkasnya memang bersih. */
+  iklanDibuang?: number;
   /** Alamat asal kalau `sumber` = "alamat"; kosong kalau diketik langsung. */
   alamat: string;
   diperbaruiPada: string;
@@ -228,7 +282,7 @@ export function siapkanSubtitle(masuk: {
   lang: unknown;
   isi: unknown;
   geserDetik?: unknown;
-  sumber: "tempel" | "alamat";
+  sumber: "tempel" | "alamat" | "cari";
   alamat?: string;
   sekarang: string;
 }): Hasil<SubtitlePlayly> {
@@ -261,14 +315,21 @@ export function siapkanSubtitle(masuk: {
     };
   }
 
+  // Dibersihkan di SINI, bukan di jalur pencarian otomatis saja: berkas yang
+  // ditempel tangan pun biasanya berasal dari situs yang sama dan membawa iklan
+  // yang sama. Satu pagar untuk semua pintu masuk — pintu yang lebih longgar
+  // akan jadi satu-satunya pintu yang dipakai.
+  const bersih = buangIklan(vtt.nilai);
+
   return {
     ok: true,
     nilai: {
       lang,
-      vtt: vtt.nilai,
+      vtt: bersih.teks,
       geserDetik: Math.round(geserMentah * 10) / 10,
       sumber: masuk.sumber,
       alamat: masuk.alamat ?? "",
+      iklanDibuang: bersih.dibuang,
       diperbaruiPada: masuk.sekarang,
     },
   };

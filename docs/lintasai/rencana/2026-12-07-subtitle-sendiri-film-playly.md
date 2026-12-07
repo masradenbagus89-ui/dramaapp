@@ -137,6 +137,71 @@ Mandirinya terjaga: Playly cuma cadangan, dan kalau mereka putus subtitle kita j
   supaya subtitle drama yang sudah jalan di 19 judul tidak ikut berisiko.
 - **Panel admin Playly** — penjaganya `tests/gerbang-pra-rilis.test.ts` menyebut daftar berkas.
 
+## 4.7 TAMBAHAN — tombol "Cari subtitle otomatis" (owner, sore 2026-12-07)
+
+Owner: *"kamu buatkan tombol Cari subtitle otomatis"*. Dikerjakan sesudah fondasi
+di atas selesai, dan **kelayakannya diuji lebih dulu** karena tombol yang tidak
+menghasilkan apa-apa lebih buruk daripada tidak ada tombol.
+
+### Hasil uji kelayakan (dipanggil sungguhan 2026-12-07)
+
+| Penyedia | Hasil |
+|---|---|
+| `api.opensubtitles.com` (v1) | **403** "You cannot consume this service" — butuh kunci berbayar |
+| `rest.opensubtitles.org` (lama) | **200** ✅ jalan TANPA kunci, langsung ketemu subtitle Indonesia |
+| `api.subdl.com` | **403** not_authorized |
+| `sub.wyzie.io` | **401** API key required |
+
+Hanya satu yang bisa dipakai → **owner tidak perlu mendaftar atau membayar apa pun**.
+⚠️ Tapi ia layanan lama yang bisa dimatikan pemiliknya sewaktu-waktu; karena itu
+kegagalannya dibuat **502 + pesan**, bukan daftar kosong (daftar kosong terbaca
+sebagai "filmnya memang tak punya subtitle" dan menyesatkan diagnosa nanti).
+
+### Dua temuan yang MENENTUKAN bentuknya
+
+**1. Pencarian bisa memulangkan FILM LAIN.** Diukur: mencari `"The Runner"`
+memulangkan **97 hasil**, tiga teratas *Maze Runner The Scorch Trials (2015)*,
+*Blade Runner 2099 S01E08*, baru *The Runner 2026* yang benar. Memasang hasil
+teratas otomatis = memasang subtitle film lain **tanpa satu pun error** — yang
+melihat akibatnya cuma penonton, lewat dialog yang tidak nyambung.
+→ **Hasilnya TIDAK PERNAH dipasang sendiri.** Tombol hanya menawarkan daftar
+berisi nama berkas + judul + tahun + skor kecocokan; yang memilih tetap manusia.
+Nomor IMDb dipakai kalau film sudah dicocokkan, karena ia menunjuk film TERTENTU
+sementara judul cuma kata kunci.
+
+**2. Semua berkas mengandung IKLAN.** 4 dari 4 berkas yang diunduh menyelipkan
+cue promosi di detik ke-6 (`Watch Online Movies and Series for FREE` +
+`www.osdb.link/lm`). Tanpa dibuang, **iklan situs lain tampil di pemutar
+Layarindo** kepada seluruh penonton.
+→ `buangIklan()` dipasang di `siapkanSubtitle`, yaitu **jalur simpan bersama** —
+jadi berlaku untuk tempel manual, alamat, maupun pencarian otomatis. Daftar
+penandanya SPESIFIK (`osdb.link`, `opensubtitles`, …), bukan "baris apa pun yang
+memuat URL": dialog film sungguhan bisa menyebut alamat web, dan membuangnya
+akan menghapus kalimat asli film tanpa ada yang tahu.
+
+### Keamanan — permukaan SSRF dibuat NOL
+
+Browser **tidak pernah mengirim alamat**. Ia mengirim `id` berupa **angka**, dan
+server merakit sendiri `https://dl.opensubtitles.org/en/download/file/<id>.gz`
+(dibuktikan hari itu: membalas 200 gzip tanpa perlu token `vrf-…` dari balasan).
+Ditambah: pengalihan ditolak (bukan diikuti), timeout, batas ukuran, dan
+**pagar zip bomb** lewat `maxOutputLength` — berkas gzip beberapa KB bisa
+mengembang jadi ratusan MB dan menjatuhkan server.
+
+**Diuji-balik 2 titik, keduanya MERAH lalu dipulihkan hijau:** melepas
+`maxOutputLength` → tes zip bomb gagal; melonggarkan pola id → tes penolakan id
+non-angka gagal.
+
+### Berkas tambahan
+
+| Berkas | Status |
+|---|---|
+| `lib/subtitle-cari.ts` | BARU — penilai & pengurut kandidat, fungsi murni |
+| `lib/playly-subtitle.ts` | + `buangIklan()`, dipanggil dari `siapkanSubtitle` |
+| `app/api/admin/playly/subtitle/cari/route.ts` | BARU — GET cari, POST ambil |
+| `app/components/admin/PlaylySubtitleManager.tsx` | + tombol & daftar kandidat |
+| `tests/subtitle-cari.test.ts`, `tests/playly-subtitle-cari-route.test.ts` | BARU |
+
 ## 5. Gerbang selesai
 
 `npm run gerbang` (hapus `.next` → build → tsc → test → cek nol berkas env ter-stage) harus

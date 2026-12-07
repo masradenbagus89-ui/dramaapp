@@ -102,6 +102,18 @@ async function muatIsiPanelPlayly() {
 
   const imdbRingkas = ringkasImdbUntukAdmin(imdb);
 
+  // Peta untuk panel Subtitle. SENGAJA bukan `imdbRingkas`: ringkasan itu tidak
+  // membawa `imdbId`, padahal justru nomor itulah yang membuat pencarian
+  // subtitle menunjuk film TERTENTU, bukan sekadar menebak dari judul.
+  const imdbUntukSubtitle: Record<string, { imdbId: string; title: string; year: string }> = {};
+  for (const [videoId, meta] of Object.entries(imdb)) {
+    imdbUntukSubtitle[videoId] = {
+      imdbId: meta.imdbId,
+      title: meta.title,
+      year: meta.year,
+    };
+  }
+
   const pilihanDrama = dramas.map((d) => ({
     id: d.id,
     title: d.title,
@@ -192,7 +204,11 @@ async function muatIsiPanelPlayly() {
           />
         }
         subtitle={
-          <PlaylySubtitleManager videos={videoPanel} initialIndeks={subtitleIndeks} />
+          <PlaylySubtitleManager
+            videos={videoPanel}
+            initialIndeks={subtitleIndeks}
+            imdb={imdbUntukSubtitle}
+          />
         }
         daftar={
           status.configured ? (

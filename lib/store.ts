@@ -1794,7 +1794,10 @@ export type PlaylySubtitleInfo = {
   /** Besar isi dalam byte; dipakai admin untuk mengenali berkas yang salah tempel. */
   bytes: number;
   geserDetik: number;
-  sumber: "tempel" | "alamat";
+  /** Diturunkan dari SubtitlePlayly, bukan diketik ulang: dua daftar yang bisa
+   *  menyimpang berarti pintu masuk baru lolos di satu tempat lalu ditolak
+   *  tipenya di tempat lain. */
+  sumber: SubtitlePlayly["sumber"];
   alamat: string;
   diperbaruiPada: string;
 };

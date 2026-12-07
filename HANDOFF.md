@@ -162,6 +162,25 @@
 
 ---
 
+## 2026-12-07 (ke-7) — 🟡 SIAP RILIS (belum di-push): tombol "Cari subtitle otomatis"
+
+**Permintaan owner:** *"kamu buatkan tombol Cari subtitle otomatis"* — lanjutan langsung dari seksi ke-6 di bawah. Kedua pekerjaan belum dirilis dan akan tayang bersama.
+
+**Kelayakannya diuji DULU, bukan langsung dikoding.** Empat penyedia dipanggil sungguhan: `api.opensubtitles.com` **403** (butuh kunci berbayar), `api.subdl.com` **403**, `sub.wyzie.io` **401**, dan `rest.opensubtitles.org` **200 ✅ jalan tanpa kunci**. Jadi **owner tidak perlu mendaftar atau membayar apa pun**.
+
+**⚠️ DUA TEMUAN yang menentukan bentuk fiturnya — keduanya diukur, bukan dikira:**
+
+1. **Pencarian bisa memulangkan FILM LAIN.** Mencari `"The Runner"` memulangkan **97 hasil**, tiga teratas *Maze Runner The Scorch Trials (2015)*, *Blade Runner 2099 S01E08*, baru film yang benar. Memasang hasil teratas otomatis = memasang subtitle film lain **tanpa satu pun error**. → **Tombol TIDAK pernah memasang sendiri**; ia menampilkan daftar (nama berkas + judul + tahun + skor cocok %), owner yang memilih. Film yang sudah dicocokkan ke IMDb hasilnya jauh lebih tepat.
+2. **Semua berkas mengandung IKLAN.** 4 dari 4 menyelipkan `Watch Online Movies and Series for FREE` + `www.osdb.link/lm` di detik ke-6 — kalau dibiarkan, **iklan situs lain tampil di pemutar Layarindo**. → dibuang otomatis, dan pembersihnya dipasang di **jalur simpan bersama** supaya berlaku untuk semua cara isi (tempel, alamat, maupun cari).
+
+**Keamanan — permukaan SSRF dibuat NOL:** browser tidak pernah mengirim alamat, cuma `id` berupa angka; server merakit sendiri alamat unduhnya. Ditambah penolakan pengalihan, timeout, batas ukuran, dan **pagar zip bomb** (`maxOutputLength`) — berkas gzip beberapa KB bisa mengembang jadi ratusan MB dan menjatuhkan server.
+
+**Bukti:** `npm run gerbang` **LOLOS penuh** — build sukses · `tsc` 0 error · **230 berkas / 3.283 tes hijau** · 0 berkas rahasia. **Diuji-balik 2 titik**, keduanya MERAH saat pagarnya dilepas lalu dipulihkan hijau.
+
+**🪤 Catatan untuk sesi lain:** `npx tsc --noEmit` MELEWATKAN satu error tipe di berkas tes yang justru ditangkap `next build`. Jangan anggap `tsc` hijau = aman; jalankan gerbang penuh.
+
+---
+
 ## 2026-12-07 (ke-6) — 🟡 SIAP RILIS (belum di-push): subtitle sendiri untuk film Playly
 
 **Permintaan owner + tangkapan layar menu pemutar:** *"sebagian film di layarindo subtitlenya mati, kalau kita hidupkan subtitle sendiri gimana jadi tidak bergantung dengan mitra playly"*.

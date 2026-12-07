@@ -90,7 +90,9 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-12-05 (owner: *"dari 3 sesi kamu update handoff kita buka sesi baru"*; dicek ulang 2026-12-07) — 🎬 **TIGA RILIS NONTON BARENG TAYANG SEMUA, antrean KOSONG** (`main` = `origin/main` = `dramaku/main` = **`ce327ab`**, pohon kerja **bersih**). Ketiganya dikerjakan berurutan dalam satu hari atas permintaan owner, masing-masing lewat gerbang 5/5 + diverifikasi di produksi sungguhan:
+**Terakhir diisi:** 2026-12-07 — ✅ **OWNER MENGONFIRMASI KETIGA FITUR NONTON BARENG:** *"untuk ketiga fitur sudah saya coba hasilnya bagus"*. Ini **menutup tiga baris 🔴 "Sisa milik owner"** yang menggantung sejak 2026-12-05 (`9572b99` ikon ⟳ · `e84e2c7` link ditolak di chat & nama · `f35e249` halaman `/nonton-bareng`). Ketiganya memang **mustahil** dibuktikan dari terminal — ikon, tulisan kuning, dan alur klik baru tergambar SESUDAH diklik di browser — jadi mata owner adalah satu-satunya bukti yang sah, dan sekarang bukti itu ADA. **Jangan minta owner mengujinya lagi.** Keadaan: `main` = `origin/main` = `dramaku/main` = **`6fb8db2`**, pohon kerja **bersih**, antrean **KOSONG**, **nol kode disentuh** hari ini (dua berkas catatan saja). Diukur ulang 2026-12-07, bukan disalin: `/` `/nonton-bareng` `/api/health` → **200** · `/api/health` `mulai` **`2026-12-07T06:12:25.887Z`**. ⏸️ **Satu-satunya yang masih menggantung tetap `9feb95f` "tanda air logo Layarindo di atas video"** di branch lokal **`tanda-air-tertahan`** — ditahan owner lewat popup 2026-12-05, belum ada di remote mana pun, **JANGAN hapus branch-nya**; merilisnya kelak: `git merge tanda-air-tertahan` → `npm run gerbang` → push. ⬇️ Rincian di seksi `## 2026-12-07`.
+
+**Sebelumnya:** 2026-12-05 (owner: *"dari 3 sesi kamu update handoff kita buka sesi baru"*; dicek ulang 2026-12-07) — 🎬 **TIGA RILIS NONTON BARENG TAYANG SEMUA, antrean KOSONG** (`main` = `origin/main` = `dramaku/main` = **`ce327ab`**, pohon kerja **bersih**). Ketiganya dikerjakan berurutan dalam satu hari atas permintaan owner, masing-masing lewat gerbang 5/5 + diverifikasi di produksi sungguhan:
 
 1. **`9572b99` — tombol ⟳ "Sambungkan ulang" di Room.** Sambung-ulang otomatis sebenarnya SUDAH ada (backoff sampai 15 detik); yang tak ada adalah cara penonton **memaksa** sekarang. Jadi ikon, bukan teks (owner: *"jadikan icon saja, buat sesuai standar UI/UX"*) — dengan `aria-label` + `title` + lingkaran 36px menyalin tombol kirim chat.
 2. **`e84e2c7` — link DITOLAK di live chat DAN di nama peserta.** Penegakan di **server** (`nobar-server`), bukan browser. Celah yang hampir terlewat: nama pengirim tergambar di tiap pesan, jadi nama `bit.ly/spam` melewati penyaring chat seluruhnya — ditutup di akarnya (`rapikanNama`).
@@ -149,6 +151,31 @@
 **Rincian kontrol volume (putaran KETIGA):** owner menolak bentuk tombol `+` / `−` dan mengirim contoh gambar, jadi pengatur volume kini **garis geser tegak berbentuk kapsul** (jalur kuning + bulatan penggeser). Diukur di Chrome headless layar 393px: kapsul `x=345..381` **utuh di dalam layar**, geser jari atas→100% / tengah→50% / bawah→bisu, nol elemen diputar. Gerbang lolos 5/5 (2383 tes hijau). ✅ **Sudah TAYANG** dalam rilis `53fbc5c → a9ae869` malam itu juga.
 
 **Sebelumnya hari ini:** ✅ **`2ad015b` + `8d8c1ba` TAYANG.** Tata letak pemutar beres dalam tiga putaran permintaan owner: tombol **Eps turun ke baris paling bawah**, tombol **volume pindah ke sebelah angka durasi**, rail ikon kanan **diperkecil & dirapatkan** (36px/20px/jarak 8px), dan garis volume tegak **diganti tombol + / −** karena terukur berdiri di **x=391 pada layar 393px = di luar layar HP**. Rinciannya di seksi `## 2026-11-13` di bawah.
+
+---
+
+## 2026-12-07 — ✅ OWNER MENGONFIRMASI ketiga rilis Nonton Bareng · antrean tetap KOSONG · nol kode disentuh
+
+**Kata owner:** *"lanjut dari handoff dan untuk ketiga fitur sudah saya coba hasilnya bagus"*.
+
+**Apa yang ini tutup, dan kenapa itu penting.** Ketiga rilis 2026-12-05 masing-masing ditutup dengan satu baris 🔴 *"Sisa milik owner (butuh mata manusia, mustahil dari terminal)"*. Itu bukan kemalasan sesi itu — ketiganya memang tak bisa dibuktikan oleh mesin, dan masing-masing **sudah** dibuktikan sejauh mesin mampu:
+
+1. **`9572b99` — ikon ⟳ "Sambungkan ulang" di Room.** Mesin membuktikan kodenya **sampai ke browser penonton**: ke-18 chunk JS `/watch-room` diunduh dari `layarindo.online` dan `"aria-label":n?"Sedang menyambung ulang":"Sambungkan ulang"` ditemukan di `/_next/static/chunks/0blqymrkbmh88.js`. Yang **tidak** bisa diukur: apakah menekannya benar-benar mengembalikan lencana koneksi ke hijau *"Tersambung"* di layar. ✅ Owner melihatnya sendiri.
+2. **`e84e2c7` — link DITOLAK di live chat DAN di nama peserta.** Sisi **server** sudah diuji langsung ke produksi: nama `bit.ly/spam` → **400**, chat `situsku.com` lewat socket mentah (melewati tombol browser) → **DITOLAK**, chat wajar → **DITERIMA**. Yang **tidak** bisa diukur: tombol kirim mati + tulisan kuning muncul di layar pengirim. ✅ Owner melihatnya sendiri.
+3. **`f35e249` — halaman `/nonton-bareng`, alur 4 langkah → 2.** Mesin membuktikan halaman **200**, tombol beranda `href="/nonton-bareng"`, dan **grid terisi 24 kartu** (bukan membeku di pesan *"sedang tidak tersedia"* — jebakan halaman statis yang nyaris tayang). Yang **tidak** bisa diukur: alur klik beranda → pilih film → isi nama → masuk Room sampai tuntas. ✅ Owner melihatnya sendiri.
+
+**Diukur ulang hari ini, bukan disalin dari catatan:**
+
+- `main` = `origin/main` = `dramaku/main` = **`6fb8db2`** (dua commit dokumen `ce327ab` & `6fb8db2` menyusul sesudah `f35e249`; nol kode berjalan), pohon kerja **bersih**.
+- `/` → **200** · `/nonton-bareng` → **200** · `/api/health` → **200** `ok:true` `sumberData:"database"`.
+- `/api/health` `mulai` → **`2026-12-07T06:12:25.887Z`**. ⚠️ Ini **lebih baru** dari catatan 2026-12-05 (`11:38:15Z`) tapi **bukan** tanda ada rilis kode baru — commit terakhir yang menyentuh kode tetap `f35e249`; yang menyusul cuma dua commit dokumen, dan Railway memang me-restart proses tiap push apa pun. Patokan "ada kode baru tayang" adalah **commit**, bukan `mulai`.
+- `git branch --contains 9feb95f` → hanya **`tanda-air-tertahan`** (masih aman, belum ter-push ke mana pun).
+
+**Nol kode disentuh di sesi ini** — hanya `HANDOFF.md` + `antrean-deploy.md`. Jadi tidak ada gerbang pra-rilis yang perlu dijalankan dan tidak ada yang perlu di-rollback.
+
+⏸️ **Masih menggantung (tidak berubah hari ini):** commit **`9feb95f` "tanda air logo Layarindo di atas video"** (6 berkas, dibuat 2026-12-03) ditahan owner lewat popup 2026-12-05, disimpan di branch lokal **`tanda-air-tertahan`**. **JANGAN hapus branch itu.** Merilisnya kelak: `git merge tanda-air-tertahan` → `npm run gerbang` → push ke kedua remote. 🔢 Ingat: angka tes **3.103 → 3.097** waktu itu turun **karena commit ini dikeluarkan dari `main`**, bukan karena ada tes yang raib; sesudah tiga rilis berikutnya kini **222 berkas / 3.148 tes**.
+
+🪤 **Pelajaran kecil tapi berulang: konfirmasi owner butuh TEMPAT TERCATAT, sama seperti bukti mesin.** Baris 🔴 *"Sisa milik owner"* dirancang untuk dibaca sesi berikutnya, tapi tidak ada baris pasangannya untuk *"sudah dicoba, hasilnya bagus"* — akibatnya satu-satunya bukti yang mesin tak akan pernah punya (mata manusia) hidup cuma di chat dan hilang begitu tab ditutup. Sesi sesudahnya lalu meminta owner menguji ulang hal yang sudah dia uji. **Mulai sekarang: begitu owner bilang "bagus/beres/sesuai", tutup baris 🔴-nya di `HANDOFF.md` DAN `antrean-deploy.md` di giliran yang sama** — persis seperti rilis `50c9b20` menutup pemeriksaan panel admin.
 
 ---
 

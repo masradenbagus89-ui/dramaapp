@@ -34,6 +34,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   hitungOffsetTandaAir,
+  lebarLogoUntuk,
+  LEBAR_LOGO_CSS,
+  LEBAR_LOGO_MAKS_PX,
+  LEBAR_LOGO_MIN_PX,
+  LEBAR_LOGO_PERSEN,
   RASIO_KOTAK_FILM,
   periksaUrlLogo,
   rapikanSetelanTandaAir,
@@ -685,5 +690,77 @@ describe("Letak tanda air — mengikuti tepi gambar, bukan tepi kotak", () => {
       /TandaAirLayarindo[^>]*className="left-4 top-4/.test(kodePlayly),
       "logo kembali dipatok ke sudut KOTAK — di film lebar ia akan mendarat di pita hitam lagi",
     ).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 8. Ukuran logo — proporsi yang SAMA di semua ukuran layar
+// ---------------------------------------------------------------------------
+//
+// Dilaporkan owner 2026-12-07: "ketika tes di layar HP logonya terlihat besar".
+//
+// AKAR MASALAHNYA bukan "kebesaran" melainkan TIDAK KONSISTEN: nilai lama
+// clamp(100px, 28%, 150px) membuat logo memakan 28% lebar video di HP tapi cuma
+// 16,7% di laptop, karena batas atas 150px hanya menggigit di layar besar.
+// Owner melihat versi laptop lebih dulu tanpa keberatan, lalu mengeluh begitu
+// melihat HP — jadi targetnya menyamakan semua layar ke proporsi yang sudah
+// diterima itu.
+//
+// Lebar kotak video di bawah DIUKUR SENDIRI lewat CDP di produksi
+// (layarindo.online/tonton/<id>), bukan dikira-kira.
+describe("Ukuran logo — proporsional, tidak membesar sendiri di HP", () => {
+  /** layar → lebar kotak video, hasil pengukuran CDP 2026-12-07. */
+  const KOTAK_TERUKUR: Array<[layar: number, kotakPx: number]> = [
+    [360, 360],
+    [390, 390],
+    [412, 412],
+    [430, 430],
+    [768, 705],
+    [1280, 897],
+    [1920, 912],
+  ];
+
+  it("tidak pernah memakan lebih dari 20% lebar video, di layar mana pun", () => {
+    // 20% = pagar, bukan target. Nilai lama menembusnya di SEMUA ukuran HP
+    // (28%), dan itulah yang terlihat "besar" oleh owner.
+    for (const [layar, kotak] of KOTAK_TERUKUR) {
+      const persen = (lebarLogoUntuk(kotak) / kotak) * 100;
+      expect(persen, `layar ${layar}px: logo ${persen.toFixed(1)}% dari video`).
+        toBeLessThanOrEqual(20);
+    }
+  });
+
+  it("proporsinya seragam HP ↔ laptop (selisih di bawah 2 poin persen)", () => {
+    // Inti keluhannya. Logo yang 28% di HP tapi 16,7% di laptop terasa seperti
+    // dua desain berbeda, dan hanya ketahuan oleh orang yang membuka keduanya.
+    const persen = KOTAK_TERUKUR.map(([, k]) => (lebarLogoUntuk(k) / k) * 100);
+    const selisih = Math.max(...persen) - Math.min(...persen);
+    expect(selisih, `rentang proporsi: ${persen.map((p) => p.toFixed(1)).join("% · ")}%`).
+      toBeLessThan(2);
+  });
+
+  it("di HP 360px logonya JELAS lebih kecil dari sebelum perbaikan", () => {
+    // Nilai lama dipatok di sini sebagai pembanding sejarah: 28% dari 360px.
+    const LAMA_DI_HP_360 = 100.8;
+    expect(lebarLogoUntuk(360)).toBeLessThan(LAMA_DI_HP_360 * 0.75);
+  });
+
+  it("tetap cukup besar untuk terbaca — tidak mengecil tanpa batas", () => {
+    // Tanda air yang tak terbaca bukan tanda air. Batas bawahnya menjaga itu
+    // di HP sempit, termasuk layar lipat yang menyempit saat ditutup.
+    expect(lebarLogoUntuk(280)).toBe(LEBAR_LOGO_MIN_PX);
+    expect(lebarLogoUntuk(0)).toBe(LEBAR_LOGO_MIN_PX);
+  });
+
+  it("berhenti membesar di layar lebar", () => {
+    expect(lebarLogoUntuk(4000)).toBe(LEBAR_LOGO_MAKS_PX);
+  });
+
+  it("nilai CSS-nya dirakit dari ketiga angka itu, bukan ditulis terpisah", () => {
+    // Kalau teks CSS-nya ditulis sendiri, ia bisa menyimpang dari angka yang
+    // diuji di atas — tesnya tetap hijau sementara penonton melihat ukuran lain.
+    expect(LEBAR_LOGO_CSS).toBe(
+      `clamp(${LEBAR_LOGO_MIN_PX}px, ${LEBAR_LOGO_PERSEN}%, ${LEBAR_LOGO_MAKS_PX}px)`,
+    );
   });
 });

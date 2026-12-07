@@ -53,20 +53,54 @@ export function urlLogoTerpakai(setelan: SetelanTandaAir): string {
 }
 
 /**
- * Lebar logo mengikuti lebar VIDEO, dibatasi 100-150px (permintaan owner poin 4).
+ * UKURAN LOGO — tiga angka di bawah, lalu dirakit jadi satu nilai CSS.
  *
- * ⚠️ Persennya sengaja relatif ke kotak induk, BUKAN ke lebar layar (`vw`).
- * Induknya adalah kotak seukuran gambar video yang benar-benar tampil, jadi di
- * laptop logo tidak melar 150px di atas video tegak yang cuma selebar kolom.
+ * Lebarnya mengikuti lebar VIDEO, bukan lebar layar: persennya relatif ke kotak
+ * induk, jadi di laptop logo tidak melar di atas video tegak yang cuma selebar
+ * kolom.
  *
- * KENAPA DUA KONSTANTA TAMPILAN INI TINGGAL DI BERKAS KONTRAK, bukan di
- * komponen pemutarnya: pratinjau di panel admin memakai keduanya juga. Kalau
- * angkanya ditulis dua kali, pratinjau yang dilihat owner perlahan menyimpang
- * dari yang dilihat penonton — dan pratinjau yang berbohong lebih buruk
- * daripada tidak ada pratinjau, karena owner menyetujui tampilan yang tidak
- * pernah tayang. Satu sumber = pratinjau TERBUKTI sama.
+ * ⚠️ DIPERKECIL 2026-12-07 atas laporan owner ("ketika tes di layar HP logonya
+ * terlihat besar"). Nilai lama `clamp(100px, 28%, 150px)` membuat logo memakan
+ * proporsi yang JAUH BERBEDA antara HP dan laptop, dan itulah akar keluhannya —
+ * bukan sekadar "kebesaran". Diukur sendiri lewat CDP di produksi, bukan dikira:
+ *
+ *   layar 360 → kotak video 360px → logo 100,8px = 28,0%
+ *   layar 390 → kotak video 390px → logo 109,2px = 28,0%
+ *   layar 768 → kotak video 705px → logo 150px   = 21,3%
+ *   layar 1280 → kotak video 897px → logo 150px  = 16,7%
+ *
+ * Batas atas 150px hanya menggigit di layar besar, jadi di HP persennya jalan
+ * penuh. Owner melihat versi laptop (16,7%) lebih dulu TANPA keberatan dan baru
+ * mengeluh saat melihat HP (28%) — jadi angka yang dituju bukan karangan:
+ * samakan semua layar ke proporsi yang sudah diterima itu.
+ *
+ * Sesudah perubahan (dihitung dari lebar kotak yang sama):
+ *   layar 360 → 64px = 17,8%  ·  390 → 64,4px = 16,5%  ·  412 → 68px = 16,5%
+ *   layar 768 → 116,3px = 16,5%  ·  1280 → 148px = 16,5%  ·  1920 → 150px = 16,4%
+ *
+ * Batas bawah 64px sengaja DIPERTAHANKAN (bukan persen murni): di bawah itu
+ * tulisan "Layarindo" berhenti terbaca dan tanda airnya kehilangan gunanya
+ * sebagai penanda merek. Ia hanya menggigit di HP lebih sempit dari ~388px.
  */
-export const LEBAR_LOGO_CSS = "clamp(100px, 28%, 150px)";
+export const LEBAR_LOGO_MIN_PX = 64;
+export const LEBAR_LOGO_PERSEN = 16.5;
+export const LEBAR_LOGO_MAKS_PX = 150;
+
+/** Nilai CSS-nya dirakit dari ketiga angka di atas supaya tak bisa menyimpang. */
+export const LEBAR_LOGO_CSS = `clamp(${LEBAR_LOGO_MIN_PX}px, ${LEBAR_LOGO_PERSEN}%, ${LEBAR_LOGO_MAKS_PX}px)`;
+
+/**
+ * Lebar logo (piksel) untuk kotak video selebar `lebarKotakPx` — tiruan `clamp`
+ * di atas, dipakai TES supaya proporsinya bisa dikunci angka.
+ *
+ * KENAPA DIHITUNG DARI KONSTANTA YANG SAMA, bukan ditulis ulang: kalau tes
+ * menyalin angkanya sendiri, mengubah ukuran logo tetap membuat tes hijau dan
+ * penjaganya jadi hiasan.
+ */
+export function lebarLogoUntuk(lebarKotakPx: number): number {
+  const ideal = (lebarKotakPx * LEBAR_LOGO_PERSEN) / 100;
+  return Math.min(Math.max(ideal, LEBAR_LOGO_MIN_PX), LEBAR_LOGO_MAKS_PX);
+}
 
 /**
  * Kepekatan logo. Cukup pudar supaya tidak merebut perhatian dari filmnya, masih

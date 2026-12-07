@@ -71,6 +71,9 @@ const TAG_WATERMARK = "<TandaAirLayarindo";
 /** Aset yang WAJIB dipakai: PNG transparan, bukan SVG ikon yang berlatar emas pekat. */
 const ASET_LOGO = "/logo-layarindo.png";
 
+/** Berkas kontrak tanda air: tempat alamat logo bawaan & aturan URL-nya tinggal. */
+const BERKAS_KONTRAK = "lib/tanda-air.ts";
+
 /** Penanda gaya yang hanya dimiliki div panggung di FeedPlayer. */
 const TANDA_PANGGUNG = "maxWidth: `calc(100dvh";
 
@@ -155,10 +158,22 @@ describe("Tanda air Layarindo — wajib tampil di atas video, tanpa menelan ketu
     ).toBe(true);
   });
 
-  it("memakai PNG transparan, dan berkasnya benar-benar ada", () => {
-    const isi = kode(BERKAS_WATERMARK);
+  it("logo BAWAANNYA PNG transparan, dan berkasnya benar-benar ada", () => {
+    // DIPERBARUI 2026-12-07 dengan sadar, bukan dilonggarkan: alamat logo
+    // bawaan pindah dari komponen ke lib/tanda-air.ts karena setelan tanda air
+    // kini bisa diubah owner dari panel admin, dan konstanta bawaannya dipakai
+    // bersama oleh komponen pemutar + panel. Yang dijaga PERSIS SAMA seperti
+    // sebelumnya — bawaannya PNG transparan, berkasnya ada di disk, dan bukan
+    // SVG ikon berlatar emas — cuma berkas tempat memeriksanya yang ikut pindah.
+    // Komponen tetap diperiksa terpisah: ia WAJIB memakai konstanta itu, bukan
+    // menulis alamat sendiri yang bisa menyimpang tanpa gejala.
+    const isi = kode(BERKAS_KONTRAK);
 
     expect(isi).toContain(ASET_LOGO);
+    expect(
+      kode(BERKAS_WATERMARK),
+      "komponen tanda air tidak memakai URL_LOGO_BAWAAN — alamat logo bawaan bisa menyimpang dari panel admin",
+    ).toContain("URL_LOGO_BAWAAN");
     expect(
       adaBerkas(`public${ASET_LOGO}`),
       `public${ASET_LOGO} tidak ada di disk — logo tak akan tampil sama sekali`,

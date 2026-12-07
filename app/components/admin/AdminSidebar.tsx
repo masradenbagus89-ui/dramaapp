@@ -36,6 +36,7 @@ import {
   Download,
   KeyRound,
   Webhook,
+  Stamp,
   LifeBuoy,
   ArrowLeft,
   type LucideIcon,
@@ -100,6 +101,12 @@ const NAV_ITEMS: EntriAdmin[] = [
   // salah saat sebuah video tidak muncul.
   { href: "/admin/webhooks/playly", label: "Webhook Playly", icon: Webhook },
   { href: "/admin/settings/playly", label: "Kunci Playly", icon: KeyRound },
+  // Tetangga "Kunci Playly" karena keduanya setelan yang berlaku untuk
+  // SELURUH situs, bukan untuk satu video. Tanda air juga satu-satunya setelan
+  // yang mengubah apa yang dilihat penonton DI ATAS video, jadi menyembunyikannya
+  // di dalam halaman lain berarti owner harus mengingat alamatnya untuk
+  // mematikan logo saat tampilannya ternyata tidak cocok.
+  { href: "/admin/settings/tanda-air", label: "Tanda air video", icon: Stamp },
   // Satu-satunya baris yang berubah sendiri: angka laporan Pending + chat
   // belum dibaca, supaya terlihat dari halaman admin mana pun.
   { href: "/admin/bantuan", label: "Laporan & Chat", icon: LifeBuoy, lencana: true },

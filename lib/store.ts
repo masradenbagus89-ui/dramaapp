@@ -43,6 +43,10 @@ import {
   type LinkUnduhanMasuk,
   type StatusTulis,
 } from "./playly-unduhan";
+import {
+  rapikanSetelanTandaAir,
+  type SetelanTandaAir,
+} from "./tanda-air";
 import { bacaDomainUnduhan } from "./playly-unduhan-domain";
 import type { PlaylyImdbMap, PlaylyImdbMeta } from "./playly-imdb";
 import {
@@ -771,6 +775,59 @@ export async function incrementAdStat(
   if (!ad) return;
   ad[type] = (ad[type] ?? 0) + 1;
   await saveAds(ads);
+}
+
+// =====================  TANDA AIR (WATERMARK) VIDEO  =======================
+// Dokumen app_data "tanda-air" -> { aktif, urlLogo }.
+//
+// KENAPA di database, bukan env seperti saklar lain: permintaan owner
+// 2026-12-07 adalah "tinggal saya klik non aktif" dan "tinggal saya add url
+// logo". Nilai env hanya bisa diubah dari panel hosting dan BARU berlaku
+// sesudah deploy ulang (`NEXT_PUBLIC_*` bahkan dibakar ke bundle saat build —
+// alasan yang sama membuat alamat sumber video pindah ke sini, lihat seksi di
+// bawah). Di database, satu klik owner langsung berlaku tanpa rilis.
+//
+// Bentuk & aturan URL-nya ada di lib/tanda-air.ts (nol dependency, dipakai
+// browser maupun server). Di sini HANYA soal menyimpan & membaca.
+// Lokal (tanpa Supabase): data/tanda-air.json.
+
+const TANDA_AIR_KEY = "tanda-air";
+
+/**
+ * Setelan tanda air yang sedang berlaku.
+ *
+ * SENGAJA TANPA CACHE (tak mengoper `revalidate`): ini jawaban atas pertanyaan
+ * "logo digambar atau tidak", dan jawaban basi di sini artinya owner menekan
+ * Non-aktif lalu logonya TETAP muncul — tombol yang tidak berkuasa, persis
+ * kegagalan yang paling mungkin terjadi pada fitur ini. Ongkosnya satu baris
+ * dibaca per tab penonton; itu jauh lebih murah daripada ketidakpastian.
+ * Kalau suatu hari trafik membuatnya terasa, naikkan lewat cache berumur
+ * pendek DI ROUTE-nya (app/api/tanda-air) — jangan di sini, supaya panel admin
+ * tidak ikut membaca angka basi saat owner baru saja menyimpan.
+ *
+ * Nilai mentah selalu dirapikan dulu: dokumen jsonb bentuknya tak dijamin, dan
+ * `urlLogo: undefined` yang menyeberang ke pemutar akan meledak di dalam video.
+ */
+export async function getSetelanTandaAir(): Promise<SetelanTandaAir> {
+  const mentah = useSupabase
+    ? await sbDocGet<unknown>(TANDA_AIR_KEY)
+    : readLocal<unknown>("tanda-air.json", null);
+  return rapikanSetelanTandaAir(mentah);
+}
+
+/** Tulis setelan tanda air. Pemanggil WAJIB sudah memvalidasi URL-nya. */
+export async function saveSetelanTandaAir(
+  setelan: SetelanTandaAir,
+): Promise<void> {
+  // Dirapikan sekali lagi di pintu tulis: ini satu-satunya titik yang menjaga
+  // isi database tetap berbentuk, termasuk dari pemanggil baru yang kelak lupa
+  // memvalidasi. Lebih murah daripada memperbaiki dokumen rusak belakangan.
+  const bersih = rapikanSetelanTandaAir(setelan);
+  if (useSupabase) {
+    await sbDocSet(TANDA_AIR_KEY, bersih);
+    return;
+  }
+  writeLocal("tanda-air.json", bersih);
 }
 
 // =====================  ALAMAT SUMBER VIDEO  ===============================

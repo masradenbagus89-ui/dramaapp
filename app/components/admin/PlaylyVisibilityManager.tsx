@@ -51,6 +51,7 @@ import {
   hitungImdb,
   LABEL_SARING,
   SARING_BAWAAN,
+  pisahkanTersembunyi,
   saringVideoImdb,
   type SaringImdb,
 } from "@/lib/saring-video-admin";
@@ -100,6 +101,15 @@ const KOSONG = "";
  * biasa. Nilainya sengaja tidak mungkin bentrok dengan nilai SaringImdb.
  */
 const PILIH_PERLU_DICEK = "perlu-dicek";
+
+/**
+ * Nilai dropdown "tampilkan video yang sedang DISEMBUNYIKAN" (owner
+ * 2026-12-07). Sama seperti PILIH_PERLU_DICEK: ia hidup di dropdown yang sama
+ * karena bagi admin pertanyaannya satu ("daftar di bawah ini isinya apa"),
+ * tapi disimpan di state terpisah sebab ia bukan hasil penyaringan IMDb
+ * melainkan kelompok yang dikeluarkan dari daftar biasa.
+ */
+const PILIH_DISEMBUNYIKAN = "disembunyikan";
 
 /**
  * Seberapa sering tanggal "hari ini" diperiksa ulang selagi panel terbuka.
@@ -460,6 +470,10 @@ export default function PlaylyVisibilityManager({
   // mendorong daftar biasa keluar layar. Tombol ini menukar ISI tabel yang
   // sama, jadi tetap satu daftar.
   const [lihatPeringatan, setLihatPeringatan] = useState(false);
+  // Daftar video yang sudah disembunyikan (owner 2026-12-07: "video yang sudah
+  // di hide kamu filter jadi satu"). Menukar ISI tabel yang sama, persis
+  // seperti "Perlu dicek" — bukan tabel kedua yang menumpuk.
+  const [lihatTersembunyi, setLihatTersembunyi] = useState(false);
   // Kotak cari (owner 2026-11-09). Daftar ini 500 judul — tombol saringan saja
   // tidak cukup untuk menemukan SATU judul tertentu.
   const [ketikan, setKetikan] = useState("");
@@ -827,8 +841,21 @@ export default function PlaylyVisibilityManager({
   // trim, huruf besar/kecil — dan dropdown bertuliskan "coklat (6)" akan
   // membuka daftar berisi 0 baris, tanpa satu pun error.
   const videoTerpilih = saringPengunggah(videoRentang, pengunggah);
-  const videoBiasa = videoTerpilih.filter((v) => !belumSiap.has(v.id));
-  const videoPeringatan = videoTerpilih.filter((v) => belumSiap.has(v.id));
+  // Video yang DISEMBUNYIKAN dikeluarkan DULU, sebelum pemisahan "belum siap"
+  // (permintaan owner 2026-12-07 + tangkapan layar: sembilan baris bercoret
+  // menumpuk di dalam saringan "Belum ada IMDb"). Urutannya disengaja: video
+  // bisa disembunyikan DAN belum siap sekaligus, dan dengan dipisah lebih dulu
+  // ia masuk ke "Disembunyikan" saja — menyembunyikan adalah keputusan sadar
+  // owner, sedangkan "Perlu dicek" daftar pekerjaan yang masih harus dikerjakan.
+  const { terlihat: videoTerlihat, tersembunyi: videoTersembunyi } =
+    pisahkanTersembunyi(videoTerpilih, hidden);
+  const videoBiasa = videoTerlihat.filter((v) => !belumSiap.has(v.id));
+  const videoPeringatan = videoTerlihat.filter((v) => belumSiap.has(v.id));
+  // Angka di dropdown dihitung dari DAFTAR YANG SAMA dengan yang digambar.
+  // Kalau dihitung dari `videoTerpilih` (masih memuat yang disembunyikan),
+  // dropdown menulis "Belum ada IMDb (76)" sementara daftarnya berisi 67 baris
+  // — dua angka yang sama-sama benar di layar yang sama, dan tak ada yang
+  // memberi tahu mana yang sedang dibaca.
   const jumlahSaring = hitungImdb(videoBiasa, imdb);
   // DUA lapis saringan, dan urutannya penting: tombol saringan dulu (Semua /
   // Sudah ada IMDb / Belum), baru ketikan. Dibalik, angka di tombol saringan
@@ -837,6 +864,11 @@ export default function PlaylyVisibilityManager({
   const videoSaringan = saringVideoImdb(videoBiasa, imdb, saring);
   const videoTampil = saringDenganKetikan(videoSaringan, ketikan, (v) => [v.title]);
   const videoPeringatanTampil = saringDenganKetikan(videoPeringatan, ketikan, (v) => [v.title]);
+  // Kotak cari tetap berlaku di daftar tersembunyi: ia dipakai persis untuk
+  // menemukan SATU judul yang ingin ditampilkan kembali.
+  const videoTersembunyiTampil = saringDenganKetikan(videoTersembunyi, ketikan, (v) => [
+    v.title,
+  ]);
 
   // Dipotong SESUDAH disaring, bukan sebelum: memotong dulu lalu menyaring
   // akan menghasilkan halaman yang jumlah barisnya berubah-ubah (halaman 1
@@ -845,9 +877,27 @@ export default function PlaylyVisibilityManager({
   const potonganBiasa = potongHalaman(videoTampil, halamanAman, ukuran);
   const halamanCek = jepitHalaman(halaman, videoPeringatanTampil.length, ukuran);
   const potonganCek = potongHalaman(videoPeringatanTampil, halamanCek, ukuran);
-  const videoHalaman = lihatPeringatan ? potonganCek : potonganBiasa;
-  const halamanTabel = lihatPeringatan ? halamanCek : halamanAman;
-  const totalTabel = lihatPeringatan ? videoPeringatanTampil.length : videoTampil.length;
+  const halamanSembunyi = jepitHalaman(halaman, videoTersembunyiTampil.length, ukuran);
+  const potonganSembunyi = potongHalaman(
+    videoTersembunyiTampil,
+    halamanSembunyi,
+    ukuran,
+  );
+  // Tiga daftar, SATU tabel. Dirangkai dari daftar pilihan, bukan rantai
+  // ternary bersarang: dengan tiga keadaan, ternary bersarang adalah tempat
+  // paling gampang untuk tertukar tanpa satu pun error.
+  const daftarTerpilih = lihatPeringatan
+    ? { baris: potonganCek, halaman: halamanCek, total: videoPeringatanTampil.length }
+    : lihatTersembunyi
+      ? {
+          baris: potonganSembunyi,
+          halaman: halamanSembunyi,
+          total: videoTersembunyiTampil.length,
+        }
+      : { baris: potonganBiasa, halaman: halamanAman, total: videoTampil.length };
+  const videoHalaman = daftarTerpilih.baris;
+  const halamanTabel = daftarTerpilih.halaman;
+  const totalTabel = daftarTerpilih.total;
   const jumlahTampil = videos.filter(
     (v) => !hidden.has(v.id) && !belumSiap.has(v.id),
   ).length;
@@ -1455,17 +1505,36 @@ export default function PlaylyVisibilityManager({
               kedua) — dijaga tests/daftar-perlu-cek.test.ts. */}
           <DropdownSaringan
             label="Saring menurut kelengkapan data IMDb"
-            ikon={lihatPeringatan ? AlertTriangle : ListFilter}
-            nilai={lihatPeringatan ? PILIH_PERLU_DICEK : saring}
+            ikon={
+              lihatPeringatan
+                ? AlertTriangle
+                : lihatTersembunyi
+                  ? EyeOff
+                  : ListFilter
+            }
+            nilai={
+              lihatPeringatan
+                ? PILIH_PERLU_DICEK
+                : lihatTersembunyi
+                  ? PILIH_DISEMBUNYIKAN
+                  : saring
+            }
             nada={lihatPeringatan ? "bahaya" : "amber"}
             // "Semua" tanpa peringatan = pilihan bawaannya; apa pun selain itu
             // berarti daftar di bawah sedang dipersempit, dan itu harus
             // kelihatan dari warnanya.
-            aktif={lihatPeringatan || saring !== SARING_BAWAAN}
+            aktif={lihatPeringatan || lihatTersembunyi || saring !== SARING_BAWAAN}
             onNilai={(v) => {
               const perluDicek = v === PILIH_PERLU_DICEK;
+              const tersembunyi = v === PILIH_DISEMBUNYIKAN;
+              // Keduanya WAJIB disetel tiap kali, bukan cuma yang terpilih:
+              // tanpa mematikan yang satunya, berpindah dari "Perlu dicek" ke
+              // "Disembunyikan" meninggalkan dua saringan menyala sekaligus
+              // dan daftar yang tampil ditentukan urutan pengecekan — benar
+              // secara kebetulan, dan rusak begitu urutannya disentuh.
               setLihatPeringatan(perluDicek);
-              if (!perluDicek) setSaring(v as SaringImdb);
+              setLihatTersembunyi(tersembunyi);
+              if (!perluDicek && !tersembunyi) setSaring(v as SaringImdb);
               // 🪤 Tanpa baris ini: sedang di halaman 3 "Semua" (359 video)
               // lalu pilih "Belum ada IMDb" (61 video, cuma 1 halaman) =
               // halaman 3 tidak ada, daftarnya kosong. Penjepit di
@@ -1485,6 +1554,22 @@ export default function PlaylyVisibilityManager({
             {videoPeringatan.length > 0 && (
               <option value={PILIH_PERLU_DICEK}>
                 ⚠ Perlu dicek ({videoPeringatan.length})
+              </option>
+            )}
+            {/* Video yang sudah disembunyikan, dikumpulkan jadi satu (owner
+                2026-12-07). Sebelum ini mereka tetap ikut muncul di "Belum ada
+                IMDb" — dicoret, tapi tetap memakan baris dan tetap dihitung
+                angkanya, jadi daftar pekerjaan admin tercampur dengan judul
+                yang memang sengaja dibuang.
+
+                🪤 Barisnya tetap dirender selama saringan ini SEDANG DIPILIH,
+                walau isinya sudah nol: admin yang menampilkan kembali video
+                tersembunyi terakhir akan membuat pilihannya lenyap dari
+                dropdown, dan dropdown yang menunjuk pilihan tak ada terbaca
+                seperti layar rusak. */}
+            {(videoTersembunyi.length > 0 || lihatTersembunyi) && (
+              <option value={PILIH_DISEMBUNYIKAN}>
+                🚫 Disembunyikan ({videoTersembunyi.length})
               </option>
             )}
           </DropdownSaringan>
@@ -1648,6 +1733,13 @@ export default function PlaylyVisibilityManager({
                 Tampilkan semua tanggal
               </button>
             </>
+          ) : lihatTersembunyi ? (
+            // Diperiksa SEBELUM saringan IMDb: daftar tersembunyi yang kosong
+            // bukan soal IMDb sama sekali, dan kalimat "semua sudah dicocokkan
+            // ke IMDb" di situ akan menjawab pertanyaan yang tidak ditanyakan.
+            // Keadaan ini normal dan sering: ia muncul tepat sesudah admin
+            // menampilkan kembali video tersembunyi yang terakhir.
+            "Tidak ada video yang sedang disembunyikan."
           ) : saring === "belum" ? (
             "Semua video sudah dicocokkan ke IMDb. Tidak ada yang tersisa."
           ) : (

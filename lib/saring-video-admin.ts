@@ -77,3 +77,36 @@ export function hitungImdb<T extends { id: string }>(
   const sudah = videos.filter((v) => sudahAdaImdb(v.id, imdb)).length;
   return { semua: videos.length, sudah, belum: videos.length - sudah };
 }
+
+/**
+ * Pisahkan video yang DISEMBUNYIKAN dari yang masih tampil di situs.
+ *
+ * KENAPA ADA (permintaan owner 2026-12-07, disertai tangkapan layar): video
+ * yang sudah di-hide tetap ikut muncul di saringan "Belum ada IMDb" — dicoret,
+ * tapi tetap memakan baris. Daftar pekerjaan admin jadi tercampur antara judul
+ * yang sengaja dibuang dan judul yang benar-benar masih perlu dicocokkan, dan
+ * angka di saringannya ikut menghitung keduanya.
+ *
+ * Polanya sengaja MENIRU pemisahan "belum siap" yang sudah ada di panel:
+ * sekelompok video dikeluarkan dari daftar biasa lalu diberi barisnya sendiri
+ * di dropdown. Satu pola untuk dua kebutuhan yang bentuknya sama.
+ *
+ * ⚠️ Video bisa disembunyikan DAN berkasnya belum siap sekaligus. Pemisahan
+ * ini dipanggil LEBIH DULU, jadi video begitu masuk ke "Disembunyikan" saja
+ * dan tidak muncul dobel di "Perlu dicek": menyembunyikan adalah keputusan
+ * sadar owner, sedangkan "Perlu dicek" daftar pekerjaan yang masih harus
+ * dikerjakan.
+ *
+ * SELALU memulangkan array baru, alasan sama dengan `saringVideoImdb`.
+ */
+export function pisahkanTersembunyi<T extends { id: string }>(
+  videos: T[],
+  tersembunyi: ReadonlySet<string>,
+): { terlihat: T[]; tersembunyi: T[] } {
+  const terlihat: T[] = [];
+  const disembunyikan: T[] = [];
+  for (const v of videos) {
+    (tersembunyi.has(v.id) ? disembunyikan : terlihat).push(v);
+  }
+  return { terlihat, tersembunyi: disembunyikan };
+}

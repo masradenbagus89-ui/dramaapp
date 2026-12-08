@@ -65,6 +65,27 @@ const JEDA_MS = 700;
 /** Jeda sebelum mencoba ulang panggilan yang gagal sementara. */
 const JEDA_ULANG_MS = 1_500;
 
+/** Jeda bawaan saat kena 429 dan penyedia tidak menyebut `Retry-After`. */
+const JEDA_429_MS = 5_000;
+
+/**
+ * Batas masuk akal untuk MENUNGGU satu permintaan.
+ *
+ * `Retry-After` yang lebih panjang dari ini berarti pembatasannya bukan soal
+ * laju melainkan kuota periode — menunggunya akan menggantung permintaan admin
+ * sampai diputus hosting. Lebih jujur: berhenti dan beri tahu.
+ */
+const JEDA_429_MAKS_MS = 15_000;
+
+/**
+ * Berapa film berturut-turut boleh kena 429 sebelum seluruh pekerjaan berhenti.
+ *
+ * KENAPA ADA: tanpa penghenti, 376 film digilas satu per satu walau penyedia
+ * sudah jelas menolak sejak film pertama — nol hasil, belasan menit terbuang,
+ * dan pembatasannya makin dalam karena kita terus mengetuk.
+ */
+const BATAS_429_BERUNTUN = 3;
+
 const ID_VIDEO_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Pesan tunggal untuk keadaan "kuota penyedia habis" — dipakai route & panel. */
@@ -84,6 +105,25 @@ class GalatKuota extends Error {
   constructor() {
     super(PESAN_KUOTA);
     this.name = "GalatKuota";
+  }
+}
+
+/** Pesan untuk keadaan "penyedia menolak karena terlalu sering / kuota periode". */
+export const PESAN_429 =
+  "Penyedia subtitle menolak karena permintaan terlalu sering (429) — biasanya tanda jatah " +
+  "hari ini sudah terpakai. Yang sudah terisi tetap tersimpan. Coba lagi beberapa jam lagi " +
+  "atau besok; tidak ada yang perlu diperbaiki.";
+
+/**
+ * Penyedia membalas 429.
+ *
+ * Kelas sendiri supaya pemanggil bisa MENGHITUNGNYA: satu-dua kali wajar
+ * (laju sesaat), tetapi beruntun berarti percuma diteruskan.
+ */
+class Galat429 extends Error {
+  constructor(apa: string) {
+    super(`Penyedia menolak karena terlalu sering (429) saat ${apa}.`);
+    this.name = "Galat429";
   }
 }
 
@@ -136,6 +176,10 @@ export async function POST(req: NextRequest) {
   let indeks: Awaited<ReturnType<typeof setPlaylyVideoSubtitle>> | null = null;
   let adaYangTersimpan = false;
   let kuotaHabis = false;
+  /** 429 berturut-turut. Di-nol-kan tiap ada film yang lolos — lihat BATAS_429_BERUNTUN. */
+  let beruntun429 = 0;
+  /** Pesan berhenti yang ditampilkan panel; berbeda antara kuota & laju. */
+  let pesanBerhenti = PESAN_KUOTA;
 
   for (const [i, mentah] of (body.film as unknown[]).entries()) {
     const f = (mentah ?? {}) as Record<string, unknown>;
@@ -183,6 +227,9 @@ export async function POST(req: NextRequest) {
 
       indeks = await setPlaylyVideoSubtitle(videoId, siap.nilai.lang, siap.nilai);
       adaYangTersimpan = true;
+      // Satu film yang lolos membuktikan penyedia masih melayani kita, jadi
+      // hitungan penolakan beruntun dimulai lagi dari nol.
+      beruntun429 = 0;
       hasil.push({
         videoId,
         judul,
@@ -204,6 +251,19 @@ export async function POST(req: NextRequest) {
         kuotaHabis = true;
         break;
       }
+
+      // 429 BERUNTUN = penyedia menolak secara konsisten, bukan kedipan.
+      // Meneruskan hanya membakar jatah dan waktu untuk nol hasil.
+      if (err instanceof Galat429) {
+        beruntun429++;
+        if (beruntun429 >= BATAS_429_BERUNTUN) {
+          kuotaHabis = true;
+          pesanBerhenti = PESAN_429;
+          break;
+        }
+      } else {
+        beruntun429 = 0;
+      }
     }
   }
 
@@ -222,7 +282,7 @@ export async function POST(req: NextRequest) {
     // Supaya panel bisa memberi tahu admin jalur mana yang sedang dipakai.
     // Kuncinya sendiri TIDAK pernah ikut keluar — hanya ada-tidaknya.
     pakaiKunci: adaKunciWyzie(),
-    ...(kuotaHabis ? { pesanKuota: PESAN_KUOTA } : {}),
+    ...(kuotaHabis ? { pesanKuota: pesanBerhenti } : {}),
   });
 }
 
@@ -253,12 +313,33 @@ async function cobaUlang(buat: () => Promise<Response>, apa: string): Promise<Re
     try {
       res = await buat();
       if (res.ok || res.status < 400) return res;
-      if (res.status !== 429 && res.status < 500) {
+
+      // 429 = "terlalu sering". DITANGANI KHUSUS, bukan disamakan dengan 5xx.
+      //
+      // Owner menjalankan 701 film pada 2026-12-08 dan mendapat 376 kegagalan
+      // BERUNTUN, semuanya 429, nol berhasil. Versi sebelumnya MEMPERBURUK
+      // keadaan: tiap film dicoba dua kali dengan jeda 1,5 detik, jadi 376 film
+      // membakar ~750 permintaan tambahan ke layanan yang SUDAH menolak —
+      // memperdalam pembatasan sambil membuat admin menunggu sia-sia.
+      if (res.status === 429) {
+        const tunggu = msRetryAfter(res) ?? JEDA_429_MS;
+        // Menunggu hanya masuk akal untuk pembatasan sesaat. Jeda panjang
+        // (tanda kuota harian, bukan laju) tidak ditunggu di sini — pemanggil
+        // yang menghentikan seluruh pekerjaan.
+        if (percobaan === 0 && tunggu <= JEDA_429_MAKS_MS) {
+          await jeda(tunggu);
+          continue;
+        }
+        throw new Galat429(apa);
+      }
+
+      if (res.status < 500) {
         throw new Error(`Layanan subtitle membalas ${res.status} saat ${apa}.`);
       }
       galat = new Error(`Layanan subtitle membalas ${res.status} saat ${apa}.`);
     } catch (e) {
-      // Pesan yang kita lempar sendiri di atas tidak boleh diulang.
+      // Galat yang kita lempar sendiri di atas tidak boleh diulang.
+      if (e instanceof Galat429) throw e;
       if (e instanceof Error && e.message.startsWith("Layanan subtitle membalas")) throw e;
       galat = e;
     }
@@ -268,6 +349,23 @@ async function cobaUlang(buat: () => Promise<Response>, apa: string): Promise<Re
   throw galat instanceof Error
     ? galat
     : new Error(`Gagal menghubungi layanan subtitle saat ${apa}.`);
+}
+
+/**
+ * Header `Retry-After` dalam milidetik, atau null kalau tidak ada/tak terbaca.
+ *
+ * Dihormati karena ia jawaban PENYEDIA sendiri tentang kapan boleh kembali —
+ * menebak sendiri berarti kembali terlalu cepat (memperdalam pembatasan) atau
+ * terlalu lambat (pekerjaan jadi berjam-jam tanpa alasan).
+ */
+function msRetryAfter(res: Response): number | null {
+  const h = res.headers.get("retry-after");
+  if (!h) return null;
+  const detik = Number(h.trim());
+  if (Number.isFinite(detik) && detik >= 0) return Math.round(detik * 1000);
+  // Bentuk tanggal HTTP juga sah menurut standar.
+  const waktu = Date.parse(h);
+  return Number.isFinite(waktu) ? Math.max(0, waktu - Date.now()) : null;
 }
 
 /** Cari + unduh subtitle satu film lewat nomor IMDb. null = tidak ada yang layak. */

@@ -284,6 +284,79 @@ describe("POST /api/admin/playly/subtitle/massal", () => {
     expect(data.hasil[0].keterangan).not.toMatch(/dialihkan ke tempat lain/i);
   });
 
+  it("429 BERUNTUN: berhenti setelah beberapa film, tidak menggilas sisanya", async () => {
+    // Kejadian NYATA 2026-12-08: owner menjalankan 701 film dan mendapat 376
+    // kegagalan beruntun, SEMUANYA 429, nol berhasil. Versi lama malah
+    // memperburuk: tiap film dicoba dua kali, jadi ~750 permintaan tambahan
+    // dikirim ke layanan yang sudah jelas menolak.
+    let panggil = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      dipanggil.push(String(url));
+      panggil++;
+      // `Retry-After: 0` supaya tes tidak ikut menunggu jeda sungguhan —
+      // yang diuji di sini PENGHENTIANNYA, dan lamanya jeda sudah dikunci tes
+      // "Retry-After yang SANGAT panjang" di bawah.
+      return new Response("", { status: 429, headers: { "Retry-After": "0" } });
+    });
+
+    const film = Array.from({ length: 8 }, (_, i) => ({
+      videoId: `v${i}`,
+      judul: `Film ${i}`,
+      imdbId: "5433140",
+    }));
+    const res = await POST(req({ lang: "id", film }));
+    const data = await res.json();
+
+    expect(data.kuotaHabis).toBe(true);
+    expect(data.pesanKuota).toMatch(/terlalu sering|429/i);
+    // Berhenti di film ke-3, BUKAN menghabiskan kedelapan.
+    expect(data.hasil.length).toBeLessThanOrEqual(3);
+    expect(panggil).toBeLessThanOrEqual(6);
+    expect(ditulis).toHaveLength(0);
+  });
+
+  it("429 SEKALI lalu pulih: film tetap terisi, pekerjaan jalan terus", async () => {
+    // Pembatasan sesaat berbeda dari penolakan konsisten — satu kedipan tidak
+    // boleh menghentikan seluruh pekerjaan.
+    let cari = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      dipanggil.push(u);
+      if (u.includes("rest.opensubtitles.org")) {
+        cari++;
+        if (cari === 1) return new Response("", { status: 429, headers: { "Retry-After": "0" } });
+        return new Response(
+          JSON.stringify([
+            { IDSubtitleFile: "321", SubFileName: "a.srt", SubFormat: "srt", SubDownloadsCnt: "9" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(new Uint8Array(gzipSync(Buffer.from(SRT, "utf-8"))), { status: 200 });
+    });
+
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "A", imdbId: "5433140" }] }));
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("terisi");
+    expect(data.kuotaHabis).toBe(false);
+  });
+
+  it("Retry-After yang SANGAT panjang tidak ditunggu — berhenti, bukan menggantung", async () => {
+    // Jeda panjang = tanda kuota periode, bukan laju sesaat. Menunggunya akan
+    // menggantung permintaan admin sampai diputus hosting.
+    const t0 = Date.now();
+    vi.stubGlobal("fetch", async (url: string) => {
+      dipanggil.push(String(url));
+      return new Response("", { status: 429, headers: { "Retry-After": "3600" } });
+    });
+    const film = Array.from({ length: 5 }, (_, i) => ({ videoId: `v${i}`, judul: `F${i}`, imdbId: "5433140" }));
+    const res = await POST(req({ lang: "id", film }));
+    const data = await res.json();
+    expect(data.kuotaHabis).toBe(true);
+    // Tidak menunggu satu jam: selesai dalam hitungan detik.
+    expect(Date.now() - t0).toBeLessThan(10_000);
+  });
+
   it("balasan yang BUKAN daftar dilaporkan GAGAL, bukan 'tidak ada subtitle'", async () => {
     // Kerusakan diagnosa yang ditemukan 2026-12-08: layanan yang MENOLAK kita
     // terbaca sebagai "filmnya memang tak punya subtitle", sehingga angka

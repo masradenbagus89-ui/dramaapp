@@ -162,6 +162,34 @@
 
 ---
 
+## 2026-12-08 — ✅ RILIS `1ee5ec3`: pesan "subtitle tidak ketemu" berhenti menyembunyikan jalan yang terbuka
+
+**Pemicu (owner menguji rilis sebelumnya):** *"saya klik cari subtitle otomatis tidak keluar hasilnya"* pada film **Dead Howling (2026)**.
+
+**Diperiksa langsung ke sumbernya — ternyata BUKAN bug:**
+
+| Film | Subtitle Indonesia | Semua bahasa |
+|---|---|---|
+| Dead Howling (2026) | **0** | **9** (3 Inggris) |
+| Deadpool & Wolverine (2024) | **12** | — |
+| Fast X (2023) | **7** | — |
+
+Film itu memang belum ada terjemahan Indonesianya (film 2026, baru keluar). Pencariannya benar.
+
+**Tapi uji itu membongkar DUA cacat pada pesan nihil — keduanya nyata:**
+1. **Diam soal bahasa lain** yang sebenarnya tersedia untuk film yang sama. Pesan buntu yang menyembunyikan jalan terbuka.
+2. **Menyarankan "cocokkan dulu filmnya ke IMDb" padahal film itu SUDAH pakai nomor IMDb** — baris di atasnya sendiri menulis "(pakai nomor IMDb)". Saran kosong membuat admin mengira masih ada yang bisa diperbaiki, padahal sudah mentok.
+
+**Perbaikannya:** saat nihil, panel menyebut bahasa lain yang punya subtitle **beserta jumlahnya**, plus tombol untuk langsung mencari bahasa itu. Sarannya menyesuaikan keadaan — film ber-IMDb tidak lagi disuruh dicocokkan ke IMDb.
+
+🪤 **Jebakan yang ditutup sekalian:** bahasa yang dipakai MENCARI ikut jadi bahasa yang TERSIMPAN. Tanpa itu, subtitle Inggris tersimpan berlabel "Indonesia" dan penonton yang memilih Indonesia mendapat teks Inggris — kerusakan senyap. Dikunci tes.
+
+Pencarian tanpa saringan bahasa **hanya** dijalankan saat hasilnya nihil, jadi pencarian yang berhasil tidak ikut membayar ongkos panggilan tambahan (juga dikunci tes).
+
+**✅ TAYANG & DIVERIFIKASI 2026-12-08 00:07 UTC** di `layarindo.online` — kalimat baru terbukti ada di bundle JS produksi (`/_next/static/chunks/1ag9s7iijdays.js`); `/` `/film` `/api/dramas` tetap **200**; kedua endpoint admin tetap **401**. Gerbang: **230 berkas / 3.291 tes**.
+
+---
+
 ## 2026-12-07 (ke-7) — ✅ RILIS `ad9111e` + `f2cc1a8`: subtitle sendiri + tombol "Cari subtitle otomatis"
 
 **✅ TAYANG & DIVERIFIKASI di `layarindo.online` 2026-12-07 12:46 UTC** (push ~2 menit sebelumnya, keduanya tayang sekaligus). Dibuktikan dari situs SUNGGUHAN, bukan localhost:

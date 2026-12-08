@@ -216,6 +216,74 @@ describe("POST /api/admin/playly/subtitle/massal", () => {
     expect(cari).toBe(1);
   });
 
+  it("KUOTA HABIS: berhenti seketika dan tidak menyentuh film berikutnya", async () => {
+    // Keadaan NYATA 2026-12-08: unduhan dialihkan ke /captcha2/ karena batas
+    // harian penyedia tercapai. Tanpa penghentian ini, admin menunggu belasan
+    // menit untuk ratusan kegagalan yang sudah pasti.
+    let unduhKe = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      dipanggil.push(u);
+      if (u.includes("rest.opensubtitles.org")) {
+        return new Response(
+          JSON.stringify([
+            { IDSubtitleFile: "999", SubFileName: "x.srt", SubFormat: "srt", SubDownloadsCnt: "1" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      unduhKe++;
+      return new Response("", {
+        status: 302,
+        headers: {
+          Location:
+            "https://www.opensubtitles.org/en/captcha2/redirect-%7Cen%7Cdownload%7Cfile%7C999.gz",
+        },
+      });
+    });
+
+    const res = await POST(
+      req({
+        lang: "id",
+        film: [
+          { videoId: "v1", judul: "A", imdbId: "1111111" },
+          { videoId: "v2", judul: "B", imdbId: "2222222" },
+          { videoId: "v3", judul: "C", imdbId: "3333333" },
+        ],
+      }),
+    );
+    const data = await res.json();
+    expect(data.kuotaHabis).toBe(true);
+    expect(data.pesanKuota).toMatch(/batas unduhan harian/i);
+    // Hanya film PERTAMA yang sempat dicoba; dua sisanya tidak disentuh.
+    expect(data.hasil).toHaveLength(1);
+    expect(unduhKe).toBe(1);
+    expect(ditulis).toHaveLength(0);
+  });
+
+  it("pesan kuota menjelaskan keadaannya, bukan 'dialihkan ke tempat lain'", async () => {
+    // Pesan lama tidak berarti apa pun bagi admin dan menyembunyikan sebab
+    // sesungguhnya (batas harian tercapai).
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      dipanggil.push(u);
+      if (u.includes("rest.opensubtitles.org")) {
+        return new Response(
+          JSON.stringify([{ IDSubtitleFile: "1", SubFormat: "srt", SubDownloadsCnt: "1" }]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("", {
+        status: 302,
+        headers: { Location: "https://www.opensubtitles.org/.within.website/?redir=x" },
+      });
+    });
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "A", imdbId: "1111111" }] }));
+    const data = await res.json();
+    expect(data.hasil[0].keterangan).toMatch(/batas unduhan harian/i);
+    expect(data.hasil[0].keterangan).not.toMatch(/dialihkan ke tempat lain/i);
+  });
+
   it("balasan yang BUKAN daftar dilaporkan GAGAL, bukan 'tidak ada subtitle'", async () => {
     // Kerusakan diagnosa yang ditemukan 2026-12-08: layanan yang MENOLAK kita
     // terbaca sebagai "filmnya memang tak punya subtitle", sehingga angka

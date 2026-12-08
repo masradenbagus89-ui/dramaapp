@@ -219,6 +219,29 @@ export default function PlaylySubtitleManager({
         if (data.indeks) setIndeks(data.indeks);
 
         const baris = (data.hasil ?? []) as BarisHasilMassal[];
+
+        // KUOTA PENYEDIA HABIS -> berhenti total, jangan menggilas sisa film
+        // yang sudah pasti gagal. Hitungannya tetap diperbarui dulu supaya
+        // angka "terisi" yang sudah dicapai tidak hilang dari layar.
+        if (data.kuotaHabis) {
+          setJalan((j) =>
+            j
+              ? {
+                  ...j,
+                  selesai: j.selesai + baris.length,
+                  terisi: j.terisi + baris.filter((b) => b.status === "terisi").length,
+                  nihil: j.nihil + baris.filter((b) => b.status === "nihil").length,
+                  gagal: j.gagal + baris.filter((b) => b.status === "gagal").length,
+                  berhenti: true,
+                }
+              : j,
+          );
+          setPesan({
+            jenis: "gagal",
+            teks: data.pesanKuota ?? "Batas unduhan penyedia tercapai. Coba lagi besok.",
+          });
+          break;
+        }
         setLaporan((lama) => [
           ...lama,
           ...baris

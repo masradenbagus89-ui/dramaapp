@@ -60,6 +60,26 @@ const JEDA_ULANG_MS = 1_500;
 
 const ID_VIDEO_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** Pesan tunggal untuk keadaan "kuota penyedia habis" — dipakai route & panel. */
+export const PESAN_KUOTA =
+  "Batas unduhan harian penyedia subtitle sudah tercapai — mereka menuntut verifikasi manusia. " +
+  "Yang sudah terisi tetap tersimpan. Coba lagi besok, atau pasang kunci API supaya batasnya jauh lebih besar.";
+
+/**
+ * Kuota penyedia habis.
+ *
+ * Kelas sendiri, bukan sekadar pesan, karena akibatnya BERBEDA dari kegagalan
+ * biasa: seluruh giliran harus DIHENTIKAN. Meneruskan 400 film berikutnya
+ * berarti membuat admin menunggu belasan menit untuk kegagalan yang sudah
+ * pasti — dan membebani penyedia yang sudah jelas menolak.
+ */
+class GalatKuota extends Error {
+  constructor() {
+    super(PESAN_KUOTA);
+    this.name = "GalatKuota";
+  }
+}
+
 type BarisHasil = {
   videoId: string;
   judul: string;
@@ -108,6 +128,7 @@ export async function POST(req: NextRequest) {
   const hasil: BarisHasil[] = [];
   let indeks: Awaited<ReturnType<typeof setPlaylyVideoSubtitle>> | null = null;
   let adaYangTersimpan = false;
+  let kuotaHabis = false;
 
   for (const [i, mentah] of (body.film as unknown[]).entries()) {
     const f = (mentah ?? {}) as Record<string, unknown>;
@@ -168,6 +189,12 @@ export async function POST(req: NextRequest) {
         status: "gagal",
         keterangan: err instanceof Error ? err.message : "Gagal diproses.",
       });
+      // Kuota habis = berhenti SEKARANG, termasuk film berikutnya di giliran
+      // ini. Panel ikut berhenti lewat tanda `kuotaHabis` di balasan.
+      if (err instanceof GalatKuota) {
+        kuotaHabis = true;
+        break;
+      }
     }
   }
 
@@ -175,7 +202,16 @@ export async function POST(req: NextRequest) {
   // film berarti puluhan kali kerja untuk hasil akhir yang sama persis.
   if (adaYangTersimpan) segarkanCachePublik();
 
-  return NextResponse.json({ ok: true, hasil, indeks });
+  // `kuotaHabis` memberi tahu panel untuk BERHENTI, bukan melanjutkan giliran
+  // berikutnya. Tanpa ini admin menunggu belasan menit untuk ratusan kegagalan
+  // yang sudah pasti.
+  return NextResponse.json({
+    ok: true,
+    hasil,
+    indeks,
+    kuotaHabis,
+    ...(kuotaHabis ? { pesanKuota: PESAN_KUOTA } : {}),
+  });
 }
 
 function jeda(ms: number) {
@@ -274,6 +310,16 @@ async function satuFilm(
     "unduhan",
   );
   if (unduh.status >= 300 && unduh.status < 400) {
+    // ⚠️ DIKENALI 2026-12-08 dari produksi: 406 film gagal dengan pesan lama
+    // "dialihkan ke tempat lain", yang tidak menjelaskan apa pun ke admin.
+    // Rantai aslinya diikuti sampai habis dan ternyata:
+    //   dl.opensubtitles.org -> /captcha2/ -> /.within.website/ -> 401
+    //   "Making sure you're not a bot!"
+    // Artinya BATAS UNDUHAN HARIAN tercapai dan penyedia menuntut verifikasi
+    // manusia. Mengikuti pengalihan tidak menolong (ujungnya halaman verifikasi,
+    // bukan berkas), dan mengakalinya tidak boleh dilakukan.
+    const tujuan = unduh.headers.get("location") ?? "";
+    if (/captcha|within\.website/i.test(tujuan)) throw new GalatKuota();
     throw new Error("Unduhan dialihkan ke tempat lain; demi keamanan tidak diikuti.");
   }
 

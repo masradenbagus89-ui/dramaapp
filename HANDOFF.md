@@ -162,6 +162,63 @@
 
 ---
 
+## 2026-12-08 (ke-5) — 🟠 BERHENTI DI TENGAH: isi massal terhambat batas penyedia. **LANJUT BESOK DARI SINI.**
+
+> **Owner berhenti 2026-12-08 malam karena lelah, bukan karena ada yang rusak.** Semua kode sudah TAYANG & terverifikasi. Yang tersisa cuma menunggu jatah harian penyedia subtitle berganti.
+
+### Keadaan sekarang
+
+| Hal | Status |
+|---|---|
+| Fitur subtitle sendiri | ✅ TAYANG & berfungsi |
+| Isi otomatis per-film ("Cari subtitle otomatis") | ✅ TAYANG & berfungsi |
+| Isi otomatis massal | ✅ TAYANG, tapi **terhambat 429** dari penyedia |
+| Film sudah bersubtitle | **64 dari 786** (diukur sendiri lewat sampel 120 film menyebar: 8%) |
+| Mutu subtitle yang sudah ada | ✅ **Diverifikasi bagus** — bahasa benar, nol iklan, dan **cocok filmnya** |
+| Kunci API Wyzie | ✅ Owner sudah memasangnya di Railway (`WYZIE_API_KEY`) |
+
+**Bukti mutu (jangan diulang pemeriksaannya, sudah selesai):** 镖人：风起大漠 (film China era dinasti Sui) → subtitle Indonesianya dibuka dengan *"Di tahun-tahun terakhir dinasti Sui, kekuasaan merusak, rakyat menderita..."*. Dari 120 film yang diperiksa, **nol** yang salah bahasa. Keputusan "cari HANYA lewat nomor IMDb, jangan lewat judul" terbukti benar.
+
+### Kenapa berhenti: 429, bukan bug
+
+Putaran terakhir (English, 701 film): **376 gagal · 0 terisi**, semuanya satu sebab — `Layanan subtitle membalas 429 saat pencarian`. 429 = penyedia menolak karena permintaan terlalu sering.
+
+**Dugaan terkuat (BELUM dipastikan):** jatah harian kunci Wyzie (1.000 permintaan) sudah terpakai habis oleh putaran-putaran sebelumnya hari itu — Mandarin 702 film, lalu Indonesia 672 film. Nol film berhasil & 429 sejak permintaan pertama cocok dengan pola "kuota habis", bukan "sedikit terlalu cepat".
+
+⚠️ **Batas laju Wyzie TIDAK dipublikasikan** — `sub.wyzie.io/pricing`, `/docs`, `/api-reference` semuanya **404**. Angka jeda di kode diturunkan dari perilaku TERUKUR, bukan dokumentasi. Jangan mengaku tahu angkanya.
+
+### 🎯 LANGKAH PERTAMA BESOK (urut, jangan dilompati)
+
+1. **Owner cek sisa kuota di dashboard Wyzie** (tempat kuncinya diambil). Angka itu LANGSUNG memastikan atau menggugurkan dugaan di atas — kerjakan ini sebelum menyentuh kode apa pun.
+2. Buka `/admin/videos/playly#subtitle`, `Ctrl+Shift+R`, pastikan muncul hijau **"✓ Kunci API terpasang"**.
+3. Jalankan **satu bahasa saja: Indonesia**. Jangan tiga bahasa sekaligus — itu yang menghabiskan kuota kemarin.
+4. **Amati 10 film pertama:**
+   - ada yang "terisi" → jalan; biarkan sampai selesai;
+   - langsung 429 & berhenti dalam 3 film → dugaan kuota SALAH, masalahnya di laju. Setel `JEDA_MS` / `UKURAN_BATCH` di `app/api/admin/playly/subtitle/massal/route.ts` lebih lambat, JANGAN membuang penghenti 429-nya.
+
+### Rilis hari ini (semua sudah di-push ke `dramaku` + `origin`)
+
+| Commit | Isi |
+|---|---|
+| `1f7dd0d` | Tangani 429 dengan benar, berhenti saat ditolak beruntun |
+| `912c8d9` | Dukungan kunci API berkuota besar (Wyzie), jalur tanpa kunci jadi cadangan |
+| `24a8dba` | Kenali batas unduhan penyedia, berhenti seketika |
+| `4b9e836` | Penolakan layanan berhenti menyamar jadi "tidak ada subtitle" |
+| `9549115` | Isi subtitle OTOMATIS untuk semua film sekaligus |
+| `8d25d7b` | Iklan penyedia yang belum dikenali berhenti tampil ke penonton |
+| `26da708` | Satu film bisa punya BANYAK bahasa |
+| `1ee5ec3` | Pesan "tidak ketemu" berhenti menyembunyikan jalan terbuka |
+
+**Gerbang terakhir:** build sukses (BUILD_ID ada) · `tsc` 0 error · **233 berkas / 3.344 tes hijau** · nol berkas rahasia.
+
+### 🪤 Jebakan yang menampar sesi ini — baca sebelum mengulangi
+
+- **`npm run gerbang` exit 127 PALSU, berkali-kali**, berhenti di langkah berbeda tiap kali (tsc, tes, build). Tesnya terlihat hijau tapi baris "GERBANG LOLOS" tak pernah muncul. **Jangan percaya angka tes tanpa baris kesimpulan + exit code.** Kalau terus berulang, jalankan kelima langkahnya terpisah — daftar langkah di `AGENTS.local.md` §6 yang jadi sumber kebenaran, bukan skripnya. Verifikasi build nyata lewat `cat .next/BUILD_ID`.
+- **`git commit -m "..."` berkutip ganda MENJALANKAN backtick di dalamnya.** Terjadi di `24a8dba`: nama variabel di dalam backtick hilang jadi string kosong, commit tetap sukses, gejalanya cuma satu baris `command not found` yang mudah terlewat. **Selalu tulis pesan commit lewat berkas lalu `git commit -F`**, dan periksa `git log -1 --format=%B` sesudahnya.
+- **Pelindung anti-bot OpenSubtitles** (jalur tanpa kunci): `dl.opensubtitles.org` → `/captcha2/` → `/.within.website/` → 401 *"Making sure you're not a bot!"*. Jalur itu mentok ~31 film/hari. Jangan coba mengakalinya.
+
+---
+
 ## 2026-12-08 (ke-4) — ✅ RILIS `9549115`: isi subtitle OTOMATIS untuk semua film sekaligus
 
 **Permintaan owner** sesudah 3 bahasa Fast X terpasang: *"saya harus isi satu persatu dan itu take time, bisa kamu buat jadi otomatis bro"*. Katalognya **775 film**.

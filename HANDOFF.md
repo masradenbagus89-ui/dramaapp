@@ -162,6 +162,46 @@
 
 ---
 
+## 2026-12-08 (ke-3) — ✅ RILIS `8d25d7b`: iklan penyedia yang BELUM dikenali berhenti tampil ke penonton
+
+**Ditemukan saat memverifikasi rilis `26da708` di produksi** — bukan dari laporan, melainkan dari memeriksa isi subtitle yang sudah tersimpan. Subtitle Mandarin **Fast X** milik owner masih membawa iklan di detik ke-6:
+
+```
+00:00:06.000 --> 00:00:12.074
+厌倦了搜索字幕?
+Ray即刻生成字幕:  getray.app
+```
+
+Ia lolos seluruh daftar penanda karena daftar itu **hanya mengenali iklan yang sudah pernah dilihat**, sementara penyedia baru terus bermunculan.
+
+**Dua perubahan:**
+1. **Jaring kedua di `buangIklan`** — cue yang memuat alamat web **DAN** mulai dalam 60 detik pertama dianggap iklan. Batas waktu itulah pembedanya: iklan penyisip nyaris selalu ditaruh sebelum film bicara, sedangkan dialog yang menyebut situs hampir tidak pernah ada di sana.
+2. **Pagar kedua di TITIK KELUAR** (`/api/playly/subtitle`). Pembersihan saat simpan tidak menyentuh subtitle yang SUDAH tersimpan, jadi aturan yang diperketat **tidak akan pernah berlaku surut** — persis yang terjadi pada Fast X. Dengan pagar di penyalur, seluruh subtitle ikut bersih tanpa ada yang perlu disimpan ulang.
+
+⚖️ **HARGA YANG DISENGAJA, dicatat eksplisit di tes:** dialog film yang menyebut alamat web dalam 60 detik pertama ikut terbuang. Ditukar sadar dengan "iklan tampil ke seluruh penonton"; kalau kelak merepotkan, yang disetel `DETIK_RAWAN_IKLAN`, **bukan** aturannya dibuang.
+
+**✅ TAYANG & DIVERIFIKASI 2026-12-08 02:20 UTC pada data NYATA:** subtitle Fast X **95.320 → 95.255 byte** (persis satu cue iklan terbuang), `getray.app` hilang, dialog film (`父亲愿意为儿子做任何事。`) utuh, dan berkasnya kini mulai dari cue dialog asli. Owner **tidak menyimpan ulang apa pun**. Gerbang: **230 berkas / 3.300 tes**.
+
+🪤 **Gerbang sempat exit 127 PALSU** (jebakan npm bersarang yang sudah tercatat): tes terlihat 3.300 hijau tapi baris "GERBANG LOLOS" tidak pernah muncul. Diulang → exit 0. **Jangan percaya angka tes tanpa baris kesimpulan + exit code.**
+
+---
+
+## 2026-12-08 (ke-2) — ✅ RILIS `26da708`: satu film bisa punya BANYAK bahasa subtitle
+
+**Pemicu (owner):** *"tadi saya juga sudah buat subtitle bahasa indonesia lalu saya tambah mandarin kenapa yang keluar cuma 1 bahasa"*.
+
+**⚠️ CACAT RANCANGAN, dan akibatnya KEHILANGAN DATA.** Penyimpanan menaruh SATU subtitle per film (`playly:subtitle:<videoId>`), jadi menyimpan bahasa kedua **MENIMPA** yang pertama — tanpa error, tanpa peringatan. Subtitle Indonesia yang sudah diisi owner **hilang permanen** dan harus diisi ulang; datanya ditimpa, bukan disembunyikan.
+
+**Perbaikannya:** dokumen isi kini per bahasa (`playly:subtitle:<videoId>:<lang>`), indeks jadi `videoId -> { lang -> keterangan }`, dan `setPlaylyVideoSubtitle` hanya menyentuh bahasa yang dikirim. Panel admin menampilkan tiap bahasa sebagai barisnya sendiri (ubah & hapus terpisah); tombolnya jadi **"Tambah bahasa"**, dan membukanya **tidak** mewarisi bahasa yang sudah ada — kalau mewarisi, simpanan berikutnya menimpa lagi tanpa admin bermaksud.
+
+⭐ **MIGRASI TANPA LANGKAH MANUAL:** `normalkanIndeksSubtitle` membaca bentuk lama maupun baru, dan `getPlaylySubtitle` masih membaca dokumen bentuk lama sebagai cadangan. **Diverifikasi di produksi:** Fast X yang tersimpan dengan bentuk lama tetap terbaca — `subtitleBahasa: ["zh"]`, berkasnya 200 OK. Dokumen lama ikut dibersihkan saat bahasanya dihapus, supaya subtitle yang "sudah dihapus" tidak hidup lagi lewat jalur cadangan itu.
+
+Pemutar **tidak disentuh**: ia sudah menggambar banyak bahasa sejak awal (`subTersedia.map`), yang kurang cuma datanya.
+
+**Diuji-balik:** bug lama ditiru di `normalkanIndeksSubtitle` → 2 tes MERAH (termasuk *"dua bahasa dalam satu film tidak saling menghapus"*), lalu dipulihkan hijau.
+
+---
+
 ## 2026-12-08 — ✅ RILIS `1ee5ec3`: pesan "subtitle tidak ketemu" berhenti menyembunyikan jalan yang terbuka
 
 **Pemicu (owner menguji rilis sebelumnya):** *"saya klik cari subtitle otomatis tidak keluar hasilnya"* pada film **Dead Howling (2026)**.

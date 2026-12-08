@@ -139,6 +139,10 @@ export default function PlaylySubtitleManager({
      SEKARANG, bukan setelah seluruh giliran selesai. State biasa tidak bisa:
      nilainya beku di dalam fungsi yang sedang berjalan. */
   const mintaBerhenti = useRef(false);
+  /* null = belum diketahui (belum pernah menjalankan). Dipakai memberi tahu
+     admin jalur mana yang aktif — tanpa itu kunci yang salah ketik terlihat
+     sama persis dengan kunci yang benar, sampai kuotanya habis. */
+  const [pakaiKunci, setPakaiKunci] = useState<boolean | null>(null);
 
   const daftar = useDaftarAdmin(videos, (v) => [v.title, v.id]);
   const sudahAda = Object.keys(indeks).length;
@@ -217,6 +221,7 @@ export default function PlaylySubtitleManager({
         }
 
         if (data.indeks) setIndeks(data.indeks);
+        if (typeof data.pakaiKunci === "boolean") setPakaiKunci(data.pakaiKunci);
 
         const baris = (data.hasil ?? []) as BarisHasilMassal[];
 
@@ -543,6 +548,23 @@ export default function PlaylySubtitleManager({
             </p>
           )}
         </div>
+
+        {/* Jalur mana yang aktif. Tanpa ini, kunci yang salah ketik terlihat
+            sama persis dengan kunci yang benar — sampai kuotanya habis. */}
+        {pakaiKunci !== null && (
+          <p className="mt-2 text-[11px]">
+            {pakaiKunci ? (
+              <span className="text-emerald-400">
+                ✓ Kunci API terpasang — batas harian jauh lebih besar.
+              </span>
+            ) : (
+              <span className="text-amber-300">
+                ⚠ Belum ada kunci API. Jalur tanpa kunci berhenti di sekitar 30 film per
+                hari karena penyedia menuntut verifikasi manusia.
+              </span>
+            )}
+          </p>
+        )}
 
         {jalan && !jalan.berhenti && (
           <>

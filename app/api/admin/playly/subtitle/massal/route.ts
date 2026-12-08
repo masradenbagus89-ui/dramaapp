@@ -8,6 +8,13 @@ import {
   siapkanSubtitle,
 } from "@/lib/playly-subtitle";
 import { pilihTerbaikDariImdb, rapikanImdbId, UKURAN_BATCH } from "@/lib/subtitle-massal";
+import {
+  adaKunciWyzie,
+  bacaBalasanWyzie,
+  kunciWyzie,
+  pilihWyzie,
+  urlCariWyzie,
+} from "@/lib/subtitle-wyzie";
 import { setPlaylyVideoSubtitle } from "@/lib/store";
 import { segarkanCachePublik } from "@/lib/cache-publik";
 
@@ -149,7 +156,9 @@ export async function POST(req: NextRequest) {
     if (i > 0) await jeda(JEDA_MS);
 
     try {
-      const baris = await satuFilm(imdbId, sublang);
+      // Jalur berkunci DULU (kuota 1.000/hari, 15 sumber); kalau kuncinya tidak
+      // dipasang atau tidak ketemu, jatuh ke jalur lama tanpa kunci.
+      const baris = (await lewatWyzie(imdbId, lang)) ?? (await satuFilm(imdbId, sublang));
       if (!baris) {
         hasil.push({
           videoId,
@@ -210,6 +219,9 @@ export async function POST(req: NextRequest) {
     hasil,
     indeks,
     kuotaHabis,
+    // Supaya panel bisa memberi tahu admin jalur mana yang sedang dipakai.
+    // Kuncinya sendiri TIDAK pernah ikut keluar — hanya ada-tidaknya.
+    pakaiKunci: adaKunciWyzie(),
     ...(kuotaHabis ? { pesanKuota: PESAN_KUOTA } : {}),
   });
 }
@@ -259,6 +271,68 @@ async function cobaUlang(buat: () => Promise<Response>, apa: string): Promise<Re
 }
 
 /** Cari + unduh subtitle satu film lewat nomor IMDb. null = tidak ada yang layak. */
+/**
+ * Jalur BERKUNCI (Wyzie) — dicoba lebih dulu kalau kuncinya terpasang.
+ *
+ * KENAPA ADA: jalur tanpa kunci berhenti di ~31 film per hari karena pelindung
+ * anti-bot penyedia. Kunci Wyzie gratis memberi 1.000 permintaan/hari dan
+ * mencari ke 15 sumber sekaligus, jadi seluruh katalog bisa selesai dalam satu
+ * jalan.
+ *
+ * Memulangkan null = kunci tidak ada ATAU tidak ketemu, dan pemanggil lanjut
+ * mencoba jalur lama. Gagal-AMAN: kunci yang salah tidak pernah menghentikan
+ * seluruh fitur, cuma membuatnya kembali ke perilaku sebelumnya.
+ */
+async function lewatWyzie(
+  imdbId: string,
+  lang: string,
+): Promise<{ isi: string } | null> {
+  const kunci = kunciWyzie();
+  if (!kunci) return null;
+
+  const res = await cobaUlang(
+    () =>
+      fetch(urlCariWyzie(imdbId, lang, kunci), {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(CARI_TIMEOUT_MS),
+      }),
+    "pencarian",
+  );
+
+  let mentah: unknown;
+  try {
+    mentah = await res.json();
+  } catch {
+    return null; // bentuk tak terduga -> jatuh ke jalur lama, bukan menebak
+  }
+
+  const pilihan = pilihWyzie(bacaBalasanWyzie(mentah), lang);
+  if (!pilihan) return null;
+
+  // Alamatnya SUDAH lolos periksaAlamatSubtitle di bacaBalasanWyzie (https +
+  // tolak jaringan internal). Pengalihan tetap tidak diikuti.
+  const unduh = await cobaUlang(
+    () =>
+      fetch(pilihan.alamat, {
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(UNDUH_TIMEOUT_MS),
+      }),
+    "unduhan",
+  );
+  if (unduh.status >= 300 && unduh.status < 400) return null;
+
+  const buf = Buffer.from(await unduh.arrayBuffer());
+  if (buf.byteLength > BATAS_SUBTITLE_BYTE) throw new Error("Berkasnya terlalu besar.");
+  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return { isi: buf.toString("utf-8") };
+  try {
+    return { isi: gunzipSync(buf, { maxOutputLength: BATAS_SUBTITLE_BYTE }).toString("utf-8") };
+  } catch {
+    return null;
+  }
+}
+
 async function satuFilm(
   imdbId: string,
   sublang: string,

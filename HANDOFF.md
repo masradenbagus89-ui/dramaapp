@@ -162,6 +162,34 @@
 
 ---
 
+## 2026-12-08 (ke-4) — ✅ RILIS `9549115`: isi subtitle OTOMATIS untuk semua film sekaligus
+
+**Permintaan owner** sesudah 3 bahasa Fast X terpasang: *"saya harus isi satu persatu dan itu take time, bisa kamu buat jadi otomatis bro"*. Katalognya **775 film**.
+
+**⚠️ ATURAN YANG MENENTUKAN SELURUH BENTUKNYA: MASSAL HANYA LEWAT NOMOR IMDb, TIDAK PERNAH LEWAT JUDUL.** Diukur hari itu ke penyedia sungguhan:
+
+| Film | Lewat IMDb | Lewat judul |
+|---|---|---|
+| Fast X | **1 film** (tepat) | 2 film (ada *2 Fast 2 Furious*) |
+| Deadpool & Wolverine | **1 film** (tepat) | 1 film |
+| Dune: Part Two | **1 film** (tepat) | 1 film |
+| Ballerina | **0 hasil** (aman) | 10 film berbeda |
+| The Runner | **0 hasil** (aman) | 29 film, yang benar di urutan 3 |
+
+Lewat IMDb tidak pernah menunjuk film lain, dan saat tidak ketemu ia memulangkan NOL — bukan tebakan. Lewat judul, **satu klik massal akan memasang subtitle film SALAH ke puluhan judul sekaligus tanpa satu pun error**. Film tanpa nomor IMDb karena itu **sengaja dilewati + dilaporkan**, bukan "dicoba saja". Panel owner menyebut **703 dari 775** film sudah ber-IMDb, jadi cakupannya tetap besar.
+
+**Bentuknya:** tombol **"Isi otomatis semua"** + pilihan bahasa + batang kemajuan + tombol **Hentikan** + daftar film yang TIDAK terisi beserta alasannya. Dikerjakan **giliran demi giliran** (maks 8 film per permintaan) — satu permintaan HTTP untuk ratusan film pasti diputus hosting di tengah jalan, menyisakan sebagian film terisi tanpa ada yang tahu sampai mana.
+
+Film yang bahasanya **sudah terisi dilewati**; "sudah terisi" dinilai **per bahasa**, jadi film ber-subtitle Indonesia tetap layak diisi Mandarin.
+
+**✅ TAYANG & DIVERIFIKASI 2026-12-08 03:02 UTC.** Endpoint massal membalas **401** untuk permintaan tanpa login (pagar bekerja di produksi, bukan cuma di tes); `/` `/film` `/api/dramas` tetap **200**.
+
+**Bukti:** build sukses · `tsc` exit 0 nol error · **232 berkas / 3.324 tes hijau** · nol berkas rahasia. **Diuji-balik:** pagar IMDb dilepas → 3 tes MERAH → dipulihkan hijau.
+
+🪤 **`npm run gerbang` DUA KALI exit 127 palsu** (jebakan npm bersarang), terpotong di langkah tsc dan langkah tes. Kelima langkah lalu dijalankan terpisah dan semuanya hijau — **daftar langkah di AGENTS.local.md §6 yang jadi sumber kebenaran, bukan skripnya.**
+
+---
+
 ## 2026-12-08 (ke-3) — ✅ RILIS `8d25d7b`: iklan penyedia yang BELUM dikenali berhenti tampil ke penonton
 
 **Ditemukan saat memverifikasi rilis `26da708` di produksi** — bukan dari laporan, melainkan dari memeriksa isi subtitle yang sudah tersimpan. Subtitle Mandarin **Fast X** milik owner masih membawa iklan di detik ke-6:

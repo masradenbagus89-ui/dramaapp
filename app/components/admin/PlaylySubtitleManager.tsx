@@ -90,13 +90,32 @@ export default function PlaylySubtitleManager({
   const daftar = useDaftarAdmin(videos, (v) => [v.title, v.id]);
   const sudahAda = Object.keys(indeks).length;
 
+  /** Bahasa yang sudah dimiliki satu film, urut abjad supaya daftarnya stabil. */
+  function bahasaFilm(videoId: string): string[] {
+    return Object.keys(indeks[videoId] ?? {}).sort();
+  }
+
   function buka(v: PlaylyVideo) {
-    const info = indeks[v.id];
+    setTerbuka(v.id);
+    setPesan(null);
+    setTeks("");
+    setAlamat("");
+    // SENGAJA tidak mewarisi bahasa yang sudah ada: tombol ini untuk MENAMBAH
+    // bahasa, dan membuka dengan bahasa yang sudah terisi membuat simpanan
+    // berikutnya menimpa yang itu tanpa admin bermaksud begitu.
+    setLang("id");
+    setGeser("0");
+    setKandidat(null);
+  }
+
+  /** Buka kotak untuk MENGUBAH satu bahasa yang sudah ada. */
+  function ubah(v: PlaylyVideo, kode: string) {
+    const info = indeks[v.id]?.[kode];
     setTerbuka(v.id);
     setPesan(null);
     setTeks("");
     setAlamat(info?.alamat ?? "");
-    setLang(info?.lang ?? "id");
+    setLang(kode);
     setGeser(String(info?.geserDetik ?? 0));
     setKandidat(null);
   }
@@ -198,14 +217,15 @@ export default function PlaylySubtitleManager({
     }
   }
 
-  async function hapus(videoId: string) {
+  /** Hapus SATU bahasa; bahasa lain milik film yang sama tidak tersentuh. */
+  async function hapus(videoId: string, kode: string) {
     setSibuk(true);
     setPesan(null);
     try {
       const res = await fetch("/api/admin/playly/subtitle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, hapus: true }),
+        body: JSON.stringify({ videoId, lang: kode, hapus: true }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -213,7 +233,8 @@ export default function PlaylySubtitleManager({
         return;
       }
       setIndeks(data.indeks ?? {});
-      setPesan({ jenis: "ok", teks: "Subtitle dihapus. Menu di pemutar kembali 'Mati'." });
+      const label = BAHASA.find((b) => b.kode === kode)?.label ?? kode.toUpperCase();
+      setPesan({ jenis: "ok", teks: `Subtitle ${label} dihapus.` });
     } catch {
       setPesan({ jenis: "gagal", teks: "Tidak bisa menghubungi server. Coba lagi." });
     } finally {
@@ -291,7 +312,7 @@ export default function PlaylySubtitleManager({
 
       <ul className="space-y-2">
         {daftar.tampil.map((v) => {
-          const info = indeks[v.id];
+          const punya = bahasaFilm(v.id);
           const dibuka = terbuka === v.id;
           return (
             <li
@@ -302,10 +323,9 @@ export default function PlaylySubtitleManager({
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-white">{v.title}</p>
                   <p className="text-xs text-zinc-500">
-                    {info ? (
+                    {punya.length ? (
                       <span className="text-emerald-400">
-                        Sudah ada subtitle ({info.lang.toUpperCase()}
-                        {info.geserDetik ? `, geser ${info.geserDetik}s` : ""})
+                        {punya.length} bahasa terpasang
                       </span>
                     ) : (
                       "Belum ada subtitle"
@@ -319,9 +339,49 @@ export default function PlaylySubtitleManager({
                   onClick={() => (dibuka ? setTerbuka(null) : buka(v))}
                 >
                   <Captions className="size-4" aria-hidden="true" />
-                  {dibuka ? "Tutup" : info ? "Ubah" : "Isi subtitle"}
+                  {dibuka ? "Tutup" : punya.length ? "Tambah bahasa" : "Isi subtitle"}
                 </Button>
               </div>
+
+              {/* Tiap bahasa jadi barisnya sendiri — bisa diubah & dihapus
+                  terpisah. Sebelum 2026-12-08 satu film cuma bisa punya satu
+                  bahasa, dan menambah yang kedua menimpa yang pertama. */}
+              {punya.length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {punya.map((kode) => {
+                    const info = indeks[v.id]?.[kode];
+                    return (
+                      <li
+                        key={kode}
+                        className="flex items-center gap-1 rounded-full bg-zinc-800/80 py-1 pl-3 pr-1 text-[11px] text-zinc-200"
+                      >
+                        <span>
+                          {BAHASA.find((b) => b.kode === kode)?.label ?? kode.toUpperCase()}
+                          {info?.geserDetik ? ` · geser ${info.geserDetik}s` : ""}
+                          {info ? ` · ${Math.round(info.bytes / 1024)} KB` : ""}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={sibuk}
+                          onClick={() => ubah(v, kode)}
+                          className="rounded-full px-2 py-0.5 text-amber-300 transition hover:bg-white/10"
+                        >
+                          ubah
+                        </button>
+                        <button
+                          type="button"
+                          disabled={sibuk}
+                          onClick={() => hapus(v.id, kode)}
+                          aria-label={`Hapus subtitle ${kode}`}
+                          className="rounded-full p-1 text-rose-300 transition hover:bg-white/10"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
 
               {dibuka && (
                 <div className="mt-4 space-y-3 border-t border-zinc-800 pt-4">
@@ -515,18 +575,9 @@ export default function PlaylySubtitleManager({
                     >
                       Isi contoh untuk uji coba
                     </Button>
-                    {info && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={sibuk}
-                        onClick={() => hapus(v.id)}
-                        className="min-h-10 rounded-full px-5 text-sm text-rose-300"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                        Hapus
-                      </Button>
-                    )}
+                    {/* Tombol Hapus TIDAK di sini: penghapusan kini per-bahasa,
+                        dan tempatnya di daftar bahasa di atas. Satu tombol
+                        "Hapus" di kotak ini akan ambigu — bahasa yang mana? */}
                   </div>
 
                   {pesan && (

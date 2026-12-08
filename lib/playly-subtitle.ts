@@ -254,6 +254,11 @@ export function geserWaktu(vtt: string, detik: number): string {
 /** Kode bahasa yang boleh dipakai: 2-5 huruf, mis. "id", "en", "zh". */
 const POLA_BAHASA = /^[a-z]{2,5}$/;
 
+/** Benar kalau `kode` sah dipakai sebagai kode bahasa subtitle. */
+export function bahasaSah(kode: unknown): boolean {
+  return POLA_BAHASA.test(String(kode ?? "").trim().toLowerCase());
+}
+
 /** Satu subtitle milik satu film, dalam bentuk yang disimpan & dibaca pemutar. */
 export type SubtitlePlayly = {
   /** Kode bahasa, mis. "id". */
@@ -333,4 +338,82 @@ export function siapkanSubtitle(masuk: {
       diperbaruiPada: masuk.sekarang,
     },
   };
+}
+
+// ===========  INDEKS: BANYAK BAHASA PER FILM  ============================
+//
+// ⚠️ DIPERBAIKI 2026-12-08 setelah owner melapor: *"tadi saya juga sudah buat
+// subtitle bahasa indonesia lalu saya tambah mandarin kenapa yang keluar cuma 1
+// bahasa"*. Bentuk pertama menyimpan SATU subtitle per film, jadi menyimpan
+// bahasa kedua MENIMPA yang pertama — tanpa error, tanpa peringatan, dan
+// subtitle yang sudah diisi admin HILANG. Persis kerusakan senyap.
+//
+// Bentuk sekarang: videoId -> { kode bahasa -> keterangan }.
+
+/** Keterangan ringkas satu subtitle — cukup untuk panel admin, tanpa isinya. */
+export type PlaylySubtitleInfo = {
+  lang: string;
+  /** Besar isi dalam byte; dipakai admin mengenali berkas yang salah tempel. */
+  bytes: number;
+  geserDetik: number;
+  sumber: SubtitlePlayly["sumber"];
+  alamat: string;
+  diperbaruiPada: string;
+};
+
+/** videoId -> kode bahasa -> keterangan. Tanpa entri = film itu belum punya subtitle. */
+export type PlaylySubtitleIndeks = Record<string, Record<string, PlaylySubtitleInfo>>;
+
+/** Keterangan ringkas dari satu subtitle utuh. */
+export function ringkasSubtitle(sub: SubtitlePlayly): PlaylySubtitleInfo {
+  return {
+    lang: sub.lang,
+    bytes: Buffer.byteLength(sub.vtt, "utf-8"),
+    geserDetik: sub.geserDetik,
+    sumber: sub.sumber,
+    alamat: sub.alamat,
+    diperbaruiPada: sub.diperbaruiPada,
+  };
+}
+
+/**
+ * Baca indeks apa pun bentuknya jadi bentuk BANYAK-BAHASA.
+ *
+ * KENAPA PERLU: subtitle yang sudah disimpan admin sebelum 2026-12-08 memakai
+ * bentuk LAMA (satu keterangan langsung di bawah videoId). Tanpa penerjemah
+ * ini, data itu akan terbaca sebagai sampah dan panel menyatakan "belum ada
+ * subtitle" untuk film yang sebenarnya sudah diisi — kehilangan yang terlihat
+ * seperti fitur rusak. Migrasi dilakukan SAAT DIBACA, jadi tidak ada langkah
+ * manual yang harus dijalankan siapa pun.
+ */
+export function normalkanIndeksSubtitle(mentah: unknown): PlaylySubtitleIndeks {
+  if (!mentah || typeof mentah !== "object") return {};
+
+  const out: PlaylySubtitleIndeks = {};
+  for (const [videoId, nilai] of Object.entries(mentah as Record<string, unknown>)) {
+    if (!nilai || typeof nilai !== "object") continue;
+    const rec = nilai as Record<string, unknown>;
+
+    // BENTUK LAMA: keterangannya sendiri, dikenali dari field `lang` berupa teks.
+    if (typeof rec.lang === "string") {
+      const info = rec as unknown as PlaylySubtitleInfo;
+      if (bahasaSah(info.lang)) out[videoId] = { [info.lang]: info };
+      continue;
+    }
+
+    // BENTUK BARU: peta kode bahasa -> keterangan.
+    const perBahasa: Record<string, PlaylySubtitleInfo> = {};
+    for (const [lang, info] of Object.entries(rec)) {
+      if (!info || typeof info !== "object") continue;
+      if (!bahasaSah(lang)) continue;
+      perBahasa[lang] = { ...(info as PlaylySubtitleInfo), lang };
+    }
+    if (Object.keys(perBahasa).length) out[videoId] = perBahasa;
+  }
+  return out;
+}
+
+/** Daftar kode bahasa yang dimiliki satu film, urut abjad supaya menunya stabil. */
+export function bahasaFilm(indeks: PlaylySubtitleIndeks, videoId: string): string[] {
+  return Object.keys(indeks[videoId] ?? {}).sort();
 }

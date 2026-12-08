@@ -8,6 +8,9 @@
 //      dari layar mana pun.
 import { describe, it, expect } from "vitest";
 import {
+  bahasaFilm,
+  normalkanIndeksSubtitle,
+  ringkasSubtitle,
   BATAS_GESER_DETIK,
   BATAS_SUBTITLE_BYTE,
   geserWaktu,
@@ -160,5 +163,69 @@ describe("siapkanSubtitle — pagar gabungan sebelum disimpan", () => {
     const perHurufLolos = "我".repeat(Math.floor(BATAS_SUBTITLE_BYTE / 2));
     const h = siapkanSubtitle({ ...dasar, lang: "zh", isi: SRT + "\n" + perHurufLolos });
     expect(h.ok).toBe(false);
+  });
+});
+
+describe("indeks banyak bahasa — penjaga bug 2026-12-08", () => {
+  // Owner melapor: "tadi saya juga sudah buat subtitle bahasa indonesia lalu
+  // saya tambah mandarin kenapa yang keluar cuma 1 bahasa". Penyimpanan lama
+  // menaruh SATU subtitle per film, jadi bahasa kedua MENIMPA yang pertama —
+  // tanpa error, tanpa peringatan, dan subtitle yang sudah diisi HILANG.
+  const info = (lang: string) => ({
+    lang,
+    bytes: 1000,
+    geserDetik: 0,
+    sumber: "tempel" as const,
+    alamat: "",
+    diperbaruiPada: "2026-12-08T00:00:00.000Z",
+  });
+
+  it("membaca bentuk LAMA (satu bahasa langsung di bawah videoId)", () => {
+    // Data yang terlanjur tersimpan sebelum perbaikan harus TETAP terbaca —
+    // kalau tidak, subtitle yang sudah diisi owner terbaca "belum ada".
+    const hasil = normalkanIndeksSubtitle({ vid1: info("id") });
+    expect(hasil).toEqual({ vid1: { id: info("id") } });
+  });
+
+  it("membaca bentuk BARU (peta per bahasa)", () => {
+    const hasil = normalkanIndeksSubtitle({
+      vid1: { id: info("id"), zh: info("zh") },
+    });
+    expect(Object.keys(hasil.vid1).sort()).toEqual(["id", "zh"]);
+  });
+
+  it("dua bahasa dalam satu film tidak saling menghapus", () => {
+    const hasil = normalkanIndeksSubtitle({ vid1: { id: info("id"), zh: info("zh") } });
+    expect(bahasaFilm(hasil, "vid1")).toEqual(["id", "zh"]);
+  });
+
+  it("membuang kode bahasa yang tidak masuk akal", () => {
+    const hasil = normalkanIndeksSubtitle({
+      vid1: { id: info("id"), "bukan-bahasa": info("x") },
+    });
+    expect(bahasaFilm(hasil, "vid1")).toEqual(["id"]);
+  });
+
+  it("film tanpa entri memulangkan daftar kosong, bukan error", () => {
+    expect(bahasaFilm({}, "tidak-ada")).toEqual([]);
+  });
+
+  it("tahan terhadap isi cacat", () => {
+    expect(normalkanIndeksSubtitle(null)).toEqual({});
+    expect(normalkanIndeksSubtitle({ vid1: null, vid2: "teks" })).toEqual({});
+  });
+
+  it("ringkasSubtitle menghitung ukuran dari isi VTT-nya", () => {
+    const r = ringkasSubtitle({
+      lang: "id",
+      vtt: "WEBVTT\n\nhalo",
+      geserDetik: 1.5,
+      sumber: "cari",
+      alamat: "",
+      diperbaruiPada: "2026-12-08T00:00:00.000Z",
+    });
+    expect(r.bytes).toBe(Buffer.byteLength("WEBVTT\n\nhalo", "utf-8"));
+    expect(r.geserDetik).toBe(1.5);
+    expect(r.lang).toBe("id");
   });
 });

@@ -7,6 +7,7 @@ import {
   setPlaylyVideoSubtitle,
 } from "@/lib/store";
 import {
+  bahasaSah,
   BATAS_SUBTITLE_BYTE,
   periksaAlamatSubtitle,
   siapkanSubtitle,
@@ -70,7 +71,11 @@ export async function GET(req: NextRequest) {
       if (!ID_RE.test(videoId)) {
         return NextResponse.json({ error: "Id video tidak sah." }, { status: 400 });
       }
-      return NextResponse.json({ ok: true, subtitle: await getPlaylySubtitle(videoId) });
+      const lang = new URL(req.url).searchParams.get("lang")?.trim().toLowerCase() ?? "id";
+      if (!bahasaSah(lang)) {
+        return NextResponse.json({ error: "Kode bahasa tidak sah." }, { status: 400 });
+      }
+      return NextResponse.json({ ok: true, subtitle: await getPlaylySubtitle(videoId, lang) });
     }
     return NextResponse.json({ ok: true, indeks: await getPlaylySubtitleIndeks() });
   } catch (err) {
@@ -113,10 +118,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Video belum dipilih." }, { status: 400 });
   }
 
-  // HAPUS — jalan sah untuk mengembalikan film ke keadaan "tanpa subtitle".
+  // HAPUS satu BAHASA saja — bahasa lain milik film yang sama tidak tersentuh.
   if (body.hapus === true) {
+    const langHapus = String(body.lang ?? "id").trim().toLowerCase();
+    if (!bahasaSah(langHapus)) {
+      return NextResponse.json({ error: "Kode bahasa tidak sah." }, { status: 422 });
+    }
     try {
-      const indeks = await setPlaylyVideoSubtitle(videoId, null);
+      const indeks = await setPlaylyVideoSubtitle(videoId, langHapus, null);
       segarkanCachePublik();
       return NextResponse.json({ ok: true, indeks });
     } catch (err) {
@@ -168,7 +177,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const indeks = await setPlaylyVideoSubtitle(videoId, siap.nilai);
+    // Bahasanya diambil dari hasil `siapkanSubtitle`, bukan dari body mentah:
+    // di sanalah ia sudah dikecilkan hurufnya & divalidasi, jadi nama dokumen
+    // dan isi dokumen mustahil menyebut bahasa yang berbeda.
+    const indeks = await setPlaylyVideoSubtitle(videoId, siap.nilai.lang, siap.nilai);
     segarkanCachePublik();
     return NextResponse.json({ ok: true, indeks });
   } catch (err) {

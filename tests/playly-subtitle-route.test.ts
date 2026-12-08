@@ -31,7 +31,11 @@ const mitraDitanya: string[] = [];
 
 vi.mock("@/lib/store", () => ({
   getPlaylyHiddenIdsCached: async () => state.tersembunyi,
-  getPlaylySubtitle: async () => state.milikKita,
+  // Mencerminkan store yang SEBENARNYA sejak 2026-12-08: subtitle disimpan
+  // per bahasa (nama dokumennya memuat kode bahasa), jadi meminta bahasa yang
+  // tidak tersimpan memulangkan null — bukan subtitle bahasa lain.
+  getPlaylySubtitle: async (_id: string, lang: string) =>
+    state.milikKita && state.milikKita.lang === lang ? state.milikKita : null,
 }));
 
 vi.mock("@/lib/playly", () => ({

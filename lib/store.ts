@@ -55,7 +55,13 @@ import {
   type IsianBersih,
   type PetaIsian,
 } from "./isian-massal-video";
-import type { SubtitlePlayly } from "./playly-subtitle";
+import {
+  normalkanIndeksSubtitle,
+  ringkasSubtitle,
+  type PlaylySubtitleIndeks,
+  type PlaylySubtitleInfo,
+  type SubtitlePlayly,
+} from "./playly-subtitle";
 
 export type Admin = { email: string; name: string; addedAt: string };
 export type AdminsFile = { admins: Admin[] };
@@ -949,14 +955,21 @@ type PlaylyFile = {
   /** Tahun & durasi yang DIKETIK admin per video (opsional: file lama tak punya). */
   metaManual?: PlaylyMetaManualMap;
   /**
-   * Subtitle milik sendiri per video (opsional: file lama tak punya).
+   * Subtitle milik sendiri per video, per bahasa (opsional: file lama tak punya).
    *
    * Di mode berkas isinya SATU peta utuh, berbeda dengan Supabase yang memecah
-   * isi & indeks jadi dua dokumen. Alasan pemisahan itu (dokumen raksasa yang
-   * ikut tertarik tiap panel admin dibuka) tidak berlaku di sini: berkas lokal
-   * memang dibaca utuh sekali jalan, dan dev hanya memegang segelintir judul.
+   * isi & indeks jadi dokumen terpisah. Alasan pemisahan itu (dokumen raksasa
+   * yang ikut tertarik tiap panel admin dibuka) tidak berlaku di sini: berkas
+   * lokal memang dibaca utuh sekali jalan, dan dev hanya memegang segelintir
+   * judul.
+   *
+   * ⚠️ Tipe nilainya sengaja LONGGAR: berkas yang ditulis sebelum 2026-12-08
+   * menyimpan satu `SubtitlePlayly` langsung di bawah videoId (bukan peta per
+   * bahasa). `petaSubtitleLokal` yang menerjemahkan keduanya; mempersempit
+   * tipe di sini akan membuat berkas lama ditolak TypeScript padahal datanya
+   * masih sah dan masih dipakai.
    */
-  subtitle?: Record<string, SubtitlePlayly>;
+  subtitle?: Record<string, Record<string, SubtitlePlayly> | SubtitlePlayly>;
 };
 const EMPTY_PLAYLY: PlaylyFile = {
   key: null,
@@ -1783,31 +1796,35 @@ export async function setPlaylyVideoImdb(
 
 const PLAYLY_SUBTITLE_INDEKS_DOC = "playly:subtitle";
 
-/** Alamat dokumen isi subtitle satu video. */
-function docSubtitle(videoId: string): string {
+/**
+ * Alamat dokumen isi subtitle satu video DALAM SATU BAHASA.
+ *
+ * ⚠️ Kode bahasa masuk ke nama dokumen sejak 2026-12-08. Sebelumnya satu video
+ * cuma punya satu dokumen, jadi menyimpan bahasa kedua MENIMPA yang pertama —
+ * tanpa error, tanpa peringatan. `docSubtitleLama` di bawah tetap ada supaya
+ * subtitle yang terlanjur tersimpan dengan bentuk itu tidak hilang.
+ */
+function docSubtitle(videoId: string, lang: string): string {
+  return `playly:subtitle:${videoId}:${lang}`;
+}
+
+/** Nama dokumen bentuk LAMA (sebelum 2026-12-08) — hanya dibaca, tidak pernah ditulis lagi. */
+function docSubtitleLama(videoId: string): string {
   return `playly:subtitle:${videoId}`;
 }
 
-/** Keterangan ringkas satu subtitle — cukup untuk panel admin, tanpa isinya. */
-export type PlaylySubtitleInfo = {
-  lang: string;
-  /** Besar isi dalam byte; dipakai admin untuk mengenali berkas yang salah tempel. */
-  bytes: number;
-  geserDetik: number;
-  /** Diturunkan dari SubtitlePlayly, bukan diketik ulang: dua daftar yang bisa
-   *  menyimpang berarti pintu masuk baru lolos di satu tempat lalu ditolak
-   *  tipenya di tempat lain. */
-  sumber: SubtitlePlayly["sumber"];
-  alamat: string;
-  diperbaruiPada: string;
-};
+export type { PlaylySubtitleInfo, PlaylySubtitleIndeks };
 
-export type PlaylySubtitleIndeks = Record<string, PlaylySubtitleInfo>;
-
-/** Indeks "film mana saja yang sudah punya subtitle". Tanpa entri = belum ada. */
+/**
+ * Indeks "film mana saja yang sudah punya subtitle, dalam bahasa apa saja".
+ *
+ * SELALU lewat `normalkanIndeksSubtitle`: dokumen yang tersimpan sebelum
+ * 2026-12-08 memakai bentuk satu-bahasa, dan tanpa penerjemah itu subtitle yang
+ * sudah diisi admin akan terbaca sebagai "belum ada".
+ */
 export async function getPlaylySubtitleIndeks(): Promise<PlaylySubtitleIndeks> {
   if (useSupabase) {
-    return (await sbDocGet<PlaylySubtitleIndeks>(PLAYLY_SUBTITLE_INDEKS_DOC)) ?? {};
+    return normalkanIndeksSubtitle(await sbDocGet<unknown>(PLAYLY_SUBTITLE_INDEKS_DOC));
   }
   const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
   return ringkasSubtitleLokal(file.subtitle ?? {});
@@ -1816,47 +1833,79 @@ export async function getPlaylySubtitleIndeks(): Promise<PlaylySubtitleIndeks> {
 /** Versi ber-cache untuk HALAMAN PUBLIK — alasannya sama dengan getPlaylyKualitasCached. */
 export async function getPlaylySubtitleIndeksCached(): Promise<PlaylySubtitleIndeks> {
   if (useSupabase) {
-    return (
-      (await sbDocGet<PlaylySubtitleIndeks>(PLAYLY_SUBTITLE_INDEKS_DOC, {
+    return normalkanIndeksSubtitle(
+      await sbDocGet<unknown>(PLAYLY_SUBTITLE_INDEKS_DOC, {
         revalidate: CATALOG_TTL_SECONDS,
-      })) ?? {}
+      }),
     );
   }
   const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
-  return ringkasSubtitleLokal(file.subtitle ?? {});
+  return ringkasSubtitleLokal(file.subtitle);
 }
 
-/** Turunkan indeks dari peta lokal — di mode berkas tak ada gunanya menyimpan dua salinan. */
-function ringkasSubtitleLokal(
-  peta: Record<string, SubtitlePlayly>,
-): PlaylySubtitleIndeks {
-  const out: PlaylySubtitleIndeks = {};
-  for (const [id, s] of Object.entries(peta)) {
-    out[id] = {
-      lang: s.lang,
-      bytes: Buffer.byteLength(s.vtt, "utf-8"),
-      geserDetik: s.geserDetik,
-      sumber: s.sumber,
-      alamat: s.alamat,
-      diperbaruiPada: s.diperbaruiPada,
-    };
+/**
+ * Peta subtitle lokal, apa pun bentuknya, jadi videoId -> lang -> subtitle.
+ *
+ * Berkas lokal pun bisa berisi bentuk LAMA (satu subtitle langsung di bawah
+ * videoId) kalau sempat dipakai sebelum 2026-12-08. Dikenali dari field `vtt`.
+ */
+function petaSubtitleLokal(
+  mentah: PlaylyFile["subtitle"],
+): Record<string, Record<string, SubtitlePlayly>> {
+  const out: Record<string, Record<string, SubtitlePlayly>> = {};
+  for (const [id, nilai] of Object.entries(mentah ?? {})) {
+    if (!nilai || typeof nilai !== "object") continue;
+    const rec = nilai as Record<string, unknown>;
+    if (typeof rec.vtt === "string") {
+      const lama = rec as unknown as SubtitlePlayly;
+      out[id] = { [lama.lang]: lama };
+    } else {
+      out[id] = nilai as Record<string, SubtitlePlayly>;
+    }
   }
   return out;
 }
 
-/** Isi subtitle satu film, atau null kalau belum pernah diisi. */
-export async function getPlaylySubtitle(
-  videoId: string,
-  opts: { revalidate?: number } = {},
-): Promise<SubtitlePlayly | null> {
-  if (useSupabase) {
-    return await sbDocGet<SubtitlePlayly>(docSubtitle(videoId), opts);
+/** Turunkan indeks dari peta lokal — di mode berkas tak ada gunanya menyimpan dua salinan. */
+function ringkasSubtitleLokal(mentah: PlaylyFile["subtitle"]): PlaylySubtitleIndeks {
+  const out: PlaylySubtitleIndeks = {};
+  for (const [id, perBahasa] of Object.entries(petaSubtitleLokal(mentah))) {
+    const info: Record<string, PlaylySubtitleInfo> = {};
+    for (const [lang, s] of Object.entries(perBahasa)) info[lang] = ringkasSubtitle(s);
+    if (Object.keys(info).length) out[id] = info;
   }
-  return readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY).subtitle?.[videoId] ?? null;
+  return out;
 }
 
 /**
- * Simpan subtitle satu film, atau HAPUS dengan mengirim null.
+ * Isi subtitle satu film dalam SATU bahasa, atau null kalau belum diisi.
+ *
+ * Dokumen bentuk LAMA ikut dibaca sebagai cadangan — subtitle yang tersimpan
+ * sebelum 2026-12-08 ada di sana, dan tanpa ini ia akan hilang dari pemutar
+ * walau indeksnya masih mencatatnya (yang justru lebih membingungkan daripada
+ * hilang sama sekali: menu menawarkan bahasa yang kosong saat diklik).
+ */
+export async function getPlaylySubtitle(
+  videoId: string,
+  lang: string,
+  opts: { revalidate?: number } = {},
+): Promise<SubtitlePlayly | null> {
+  if (useSupabase) {
+    const baru = await sbDocGet<SubtitlePlayly>(docSubtitle(videoId, lang), opts);
+    if (baru) return baru;
+    const lama = await sbDocGet<SubtitlePlayly>(docSubtitleLama(videoId), opts);
+    return lama && lama.lang === lang ? lama : null;
+  }
+  return petaSubtitleLokal(readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY).subtitle)[videoId]?.[lang] ?? null;
+}
+
+/**
+ * Simpan subtitle satu film untuk SATU bahasa, atau HAPUS dengan mengirim null.
+ *
+ * ⚠️ Bahasa lain milik film yang sama TIDAK ikut tersentuh. Itulah seluruh
+ * alasan perubahan 2026-12-08: bentuk sebelumnya menyimpan satu subtitle per
+ * film, sehingga menambah bahasa kedua menimpa yang pertama tanpa satu pun
+ * peringatan — owner kehilangan subtitle Indonesia yang sudah diisi.
  *
  * Isi ditulis LEBIH DULU, indeks menyusul. Urutannya disengaja: kalau penulisan
  * kedua gagal, yang tertinggal adalah subtitle yang ada tapi belum tercatat di
@@ -1866,33 +1915,47 @@ export async function getPlaylySubtitle(
  */
 export async function setPlaylyVideoSubtitle(
   videoId: string,
+  lang: string,
   sub: SubtitlePlayly | null,
 ): Promise<PlaylySubtitleIndeks> {
   if (useSupabase) {
-    if (sub) await sbDocSet(docSubtitle(videoId), sub);
-    else await sbDelete("app_data", `key=${eq(docSubtitle(videoId))}`);
+    if (sub) await sbDocSet(docSubtitle(videoId, lang), sub);
+    else await sbDelete("app_data", `key=${eq(docSubtitle(videoId, lang))}`);
 
     const indeks = { ...(await getPlaylySubtitleIndeks()) };
-    if (sub) {
-      indeks[videoId] = {
-        lang: sub.lang,
-        bytes: Buffer.byteLength(sub.vtt, "utf-8"),
-        geserDetik: sub.geserDetik,
-        sumber: sub.sumber,
-        alamat: sub.alamat,
-        diperbaruiPada: sub.diperbaruiPada,
-      };
-    } else {
-      delete indeks[videoId];
-    }
+    const perBahasa = { ...(indeks[videoId] ?? {}) };
+    if (sub) perBahasa[lang] = ringkasSubtitle(sub);
+    else delete perBahasa[lang];
+
+    // Entri video yang kehabisan bahasa DIHAPUS, bukan ditinggal objek kosong:
+    // `{}` yang tertinggal terbaca "sudah punya subtitle" oleh penghitung di
+    // panel admin, dan angkanya ikut salah selamanya.
+    if (Object.keys(perBahasa).length) indeks[videoId] = perBahasa;
+    else delete indeks[videoId];
+
     await sbDocSet(PLAYLY_SUBTITLE_INDEKS_DOC, indeks);
+
+    // Dokumen bentuk LAMA ikut dibersihkan saat bahasanya dihapus — kalau
+    // dibiarkan, pembacaan cadangan di atas akan menghidupkannya kembali dan
+    // subtitle yang "sudah dihapus" muncul lagi di pemutar.
+    if (!sub) {
+      const lama = await sbDocGet<SubtitlePlayly>(docSubtitleLama(videoId));
+      if (lama && lama.lang === lang) {
+        await sbDelete("app_data", `key=${eq(docSubtitleLama(videoId))}`);
+      }
+    }
     return indeks;
   }
 
   const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
-  const peta = { ...(file.subtitle ?? {}) };
-  if (sub) peta[videoId] = sub;
+  const peta = petaSubtitleLokal(file.subtitle);
+  const perBahasa = { ...(peta[videoId] ?? {}) };
+  if (sub) perBahasa[lang] = sub;
+  else delete perBahasa[lang];
+
+  if (Object.keys(perBahasa).length) peta[videoId] = perBahasa;
   else delete peta[videoId];
+
   file.subtitle = peta;
   writeLocal("playly.json", file);
   return ringkasSubtitleLokal(peta);

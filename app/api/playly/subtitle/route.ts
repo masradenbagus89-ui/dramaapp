@@ -49,11 +49,10 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Subtitle tidak tersedia", { status: 404 });
   }
 
-  // 1 — milik sendiri.
-  const milikKita = await getPlaylySubtitle(id, { revalidate: 300 });
-  if (milikKita && milikKita.lang === lang) {
-    const isi = geserWaktu(milikKita.vtt, milikKita.geserDetik);
-    return balasVtt(isi);
+  // 1 — milik sendiri, bahasa yang diminta.
+  const milikKita = await getPlaylySubtitle(id, lang, { revalidate: 300 });
+  if (milikKita) {
+    return balasVtt(geserWaktu(milikKita.vtt, milikKita.geserDetik));
   }
 
   // 2 — cadangan dari mitra.

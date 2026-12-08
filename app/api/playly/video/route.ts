@@ -126,8 +126,10 @@ export async function GET(req: NextRequest) {
   // menambah satu perjalanan jaringan lagi hanya untuk menyalakan menunya.
   // Milik sendiri DIDAHULUKAN: kalau kita punya, subtitle mitra tidak dipakai
   // walau ada — itulah yang membuat situs ini berhenti bergantung pada mereka.
-  const milikKita = (await getPlaylySubtitleIndeksCached())[id];
-  const subtitleBahasa = milikKita ? [milikKita.lang] : subtitleMitra;
+  // Object.keys, bukan satu bahasa: sejak 2026-12-08 satu film boleh punya
+  // beberapa bahasa sekaligus, dan menu pemutar menggambar semuanya.
+  const milikKita = Object.keys((await getPlaylySubtitleIndeksCached())[id] ?? {}).sort();
+  const subtitleBahasa = milikKita.length ? milikKita : subtitleMitra;
 
   return NextResponse.json(
     { ok: true, videoUrl, subtitleBahasa },

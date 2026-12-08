@@ -12,11 +12,12 @@
 // PlaylyUnduhanManager: isian yang belum disimpan hidup di satu state, dan
 // membuka film kedua sementara yang pertama masih tergarap akan menukar isian
 // keduanya tanpa peringatan apa pun.
-import { useState } from "react";
-import { Captions, Loader2, Search, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Captions, Loader2, Search, Sparkles, Trash2 } from "lucide-react";
 import type { PlaylyVideo } from "@/lib/playly";
 import type { PlaylySubtitleIndeks } from "@/lib/store";
 import type { BahasaTersedia, KandidatSubtitle } from "@/lib/subtitle-cari";
+import { ambilBatch, saringCalonMassal, UKURAN_BATCH } from "@/lib/subtitle-massal";
 import { BATAS_GESER_DETIK } from "@/lib/playly-subtitle";
 import KotakCariDaftar from "./KotakCariDaftar";
 import PaginasiDaftar from "./PaginasiDaftar";
@@ -25,6 +26,14 @@ import { Button } from "@/components/ui/button";
 import BantuanSingkat from "./BantuanSingkat";
 
 type Pesan = { jenis: "ok" | "gagal"; teks: string };
+
+/** Satu baris balasan endpoint massal. */
+type BarisHasilMassal = {
+  videoId: string;
+  judul: string;
+  status: "terisi" | "nihil" | "gagal";
+  keterangan: string;
+};
 
 /** Bahasa yang disediakan. Daftar pendek — yang dipakai situs ini praktis cuma Indonesia. */
 const BAHASA = [
@@ -87,12 +96,134 @@ export default function PlaylySubtitleManager({
     pakaiImdb: false,
   });
 
+  /* ISI OTOMATIS SEMUA (owner 2026-12-08: "saya harus isi satu persatu dan itu
+     take time"). `jalan` null = belum/ sudah selesai; terisi = sedang berjalan. */
+  const [jalan, setJalan] = useState<null | {
+    lang: string;
+    total: number;
+    selesai: number;
+    terisi: number;
+    nihil: number;
+    gagal: number;
+    berhenti: boolean;
+  }>(null);
+  const [langMassal, setLangMassal] = useState("id");
+  const [laporan, setLaporan] = useState<
+    { judul: string; status: string; keterangan: string }[]
+  >([]);
+  /* Dibaca di dalam perulangan massal supaya tombol "Hentikan" berlaku
+     SEKARANG, bukan setelah seluruh giliran selesai. State biasa tidak bisa:
+     nilainya beku di dalam fungsi yang sedang berjalan. */
+  const mintaBerhenti = useRef(false);
+
   const daftar = useDaftarAdmin(videos, (v) => [v.title, v.id]);
   const sudahAda = Object.keys(indeks).length;
 
   /** Bahasa yang sudah dimiliki satu film, urut abjad supaya daftarnya stabil. */
   function bahasaFilm(videoId: string): string[] {
     return Object.keys(indeks[videoId] ?? {}).sort();
+  }
+
+  /**
+   * Jalankan isi otomatis untuk SELURUH film yang layak.
+   *
+   * Dikerjakan giliran demi giliran (UKURAN_BATCH film per permintaan), bukan
+   * sekali kirim: satu permintaan HTTP untuk ratusan film pasti diputus hosting
+   * di tengah jalan, dan tidak akan ada yang tahu sampai mana ia sempat
+   * mengerjakan.
+   */
+  async function isiOtomatisSemua() {
+    const { layak, dilewati } = saringCalonMassal(
+      videos.map((v) => ({
+        videoId: v.id,
+        judul: v.title,
+        imdbId: imdb[v.id]?.imdbId ?? "",
+      })),
+      // "Sudah punya" dinilai PER BAHASA: film yang sudah ada subtitle
+      // Indonesianya tetap layak diisi Mandarin.
+      (videoId) => Boolean(indeks[videoId]?.[langMassal]),
+    );
+
+    mintaBerhenti.current = false;
+    setPesan(null);
+    setLaporan([]);
+    setJalan({
+      lang: langMassal,
+      total: layak.length,
+      selesai: 0,
+      terisi: 0,
+      nihil: 0,
+      gagal: 0,
+      berhenti: false,
+    });
+
+    if (!layak.length) {
+      setJalan(null);
+      setPesan({
+        jenis: "gagal",
+        teks:
+          `Tidak ada film yang bisa diisi otomatis untuk bahasa itu. ` +
+          `${dilewati.filter((d) => d.alasan === "sudah-ada").length} sudah terisi, ` +
+          `${dilewati.filter((d) => d.alasan === "tanpa-imdb").length} belum punya nomor IMDb ` +
+          `(cocokkan dulu di menu IMDb supaya bisa ikut).`,
+      });
+      return;
+    }
+
+    for (let i = 0; i < layak.length; i += UKURAN_BATCH) {
+      if (mintaBerhenti.current) {
+        setJalan((j) => (j ? { ...j, berhenti: true } : j));
+        break;
+      }
+
+      const batch = ambilBatch(layak, i);
+      try {
+        const res = await fetch("/api/admin/playly/subtitle/massal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lang: langMassal, film: batch }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setPesan({
+            jenis: "gagal",
+            teks: data?.error ?? `Berhenti di tengah jalan (kode ${res.status}).`,
+          });
+          break;
+        }
+
+        if (data.indeks) setIndeks(data.indeks);
+
+        const baris = (data.hasil ?? []) as BarisHasilMassal[];
+        setLaporan((lama) => [
+          ...lama,
+          ...baris
+            // Yang berhasil tidak perlu dilaporkan satu per satu — angkanya
+            // sudah ada di ringkasan. Yang butuh mata admin cuma yang TIDAK
+            // terisi, dan menenggelamkannya di antara ratusan baris sukses
+            // sama saja dengan menyembunyikannya.
+            .filter((b) => b.status !== "terisi")
+            .map((b) => ({ judul: b.judul, status: b.status, keterangan: b.keterangan })),
+        ]);
+
+        setJalan((j) =>
+          j
+            ? {
+                ...j,
+                selesai: j.selesai + baris.length,
+                terisi: j.terisi + baris.filter((b) => b.status === "terisi").length,
+                nihil: j.nihil + baris.filter((b) => b.status === "nihil").length,
+                gagal: j.gagal + baris.filter((b) => b.status === "gagal").length,
+              }
+            : j,
+        );
+      } catch {
+        setPesan({ jenis: "gagal", teks: "Koneksi terputus. Yang sudah terisi tetap tersimpan." });
+        break;
+      }
+    }
+
+    setJalan((j) => (j ? { ...j, berhenti: true } : j));
   }
 
   function buka(v: PlaylyVideo) {
@@ -301,6 +432,106 @@ export default function PlaylySubtitleManager({
         <strong className="text-zinc-200">{videos.length}</strong> film sudah punya
         subtitle sendiri.
       </p>
+
+      {/* ISI OTOMATIS SEMUA — hanya lewat nomor IMDb; alasannya di
+          lib/subtitle-massal.ts (pencarian judul bisa memasang film lain). */}
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+        <h3 className="text-sm font-semibold text-amber-200">Isi otomatis semua film</h3>
+        <p className="mt-1 max-w-3xl text-xs text-zinc-400">
+          Mencarikan dan memasang subtitle untuk{" "}
+          <strong className="text-zinc-300">semua film sekaligus</strong>. Hanya film
+          yang sudah dicocokkan ke <strong className="text-zinc-300">IMDb</strong> yang
+          ikut — pencarian lewat nomor IMDb tidak pernah tertukar film, sedangkan
+          pencarian lewat judul bisa memasang subtitle film lain tanpa ketahuan.
+          Film yang bahasanya sudah terisi dilewati, jadi pekerjaan Anda tidak
+          tertimpa.
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="text-xs text-zinc-400">
+            Bahasa
+            <select
+              value={langMassal}
+              onChange={(e) => setLangMassal(e.target.value)}
+              disabled={Boolean(jalan && !jalan.berhenti)}
+              className="mt-1 block min-h-9 rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
+            >
+              {BAHASA.map((b) => (
+                <option key={b.kode} value={b.kode}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {jalan && !jalan.berhenti ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                mintaBerhenti.current = true;
+              }}
+              className="min-h-10 rounded-full px-5 text-sm text-rose-300"
+            >
+              Hentikan
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled={sibuk || mencari}
+              onClick={isiOtomatisSemua}
+              className="min-h-10 rounded-full px-5 text-sm font-semibold"
+            >
+              <Sparkles className="size-4" aria-hidden="true" />
+              Isi otomatis semua
+            </Button>
+          )}
+
+          {jalan && (
+            <p className="text-xs text-zinc-300">
+              {jalan.selesai} / {jalan.total} film ·{" "}
+              <strong className="text-emerald-400">{jalan.terisi} terisi</strong> ·{" "}
+              {jalan.nihil} tidak ada · {jalan.gagal} gagal
+              {jalan.berhenti ? " · selesai" : " · sedang berjalan..."}
+            </p>
+          )}
+        </div>
+
+        {jalan && !jalan.berhenti && (
+          <>
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+              <div
+                className="h-full bg-amber-400 transition-[width] duration-300"
+                style={{
+                  width: `${jalan.total ? Math.round((jalan.selesai / jalan.total) * 100) : 0}%`,
+                }}
+              />
+            </div>
+            <p className="mt-2 text-[11px] text-zinc-500">
+              Biarkan halaman ini terbuka sampai selesai. Yang sudah terisi tetap
+              tersimpan walau dihentikan di tengah.
+            </p>
+          </>
+        )}
+
+        {laporan.length > 0 && (
+          <details className="mt-3">
+            <summary className="cursor-pointer text-xs text-zinc-400">
+              {laporan.length} film tidak terisi — lihat daftarnya
+            </summary>
+            <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
+              {laporan.map((b, i) => (
+                <li key={`${b.judul}-${i}`} className="text-[11px] text-zinc-500">
+                  <span className={b.status === "gagal" ? "text-rose-300" : "text-zinc-400"}>
+                    {b.judul}
+                  </span>{" "}
+                  — {b.keterangan}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
 
       <KotakCariDaftar
         nilai={daftar.ketikan}

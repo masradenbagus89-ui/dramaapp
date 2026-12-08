@@ -1,0 +1,178 @@
+// Penjaga route ISI MASSAL (app/api/admin/playly/subtitle/massal/route.ts).
+//
+// Route ini MENULIS ke database untuk banyak film sekaligus, jadi kesalahannya
+// berlipat sebelum ada yang melihat. Yang dikunci:
+//   1. bukan admin = 401, dan NOL tulisan terjadi;
+//   2. pencarian SELALU lewat imdbid — tidak pernah jatuh ke query judul
+//      (kalau jatuh, subtitle film lain terpasang ke puluhan judul diam-diam);
+//   3. alamat unduh DIRAKIT server dari id angka — browser tak pernah
+//      menentukan alamat (anti-SSRF);
+//   4. film yang nihil/gagal DILEWATI, bukan disimpan dengan isi seadanya;
+//   5. batas jumlah per giliran ditolak tegas, bukan dipotong diam-diam.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { gzipSync } from "node:zlib";
+
+const sesi = { admin: true };
+vi.mock("@/lib/session", () => ({
+  getAdminEmail: async () => (sesi.admin ? "admin@contoh.test" : null),
+  isAdminRequest: async () => sesi.admin,
+}));
+vi.mock("@/lib/request-guard", () => ({ guardMutation: () => null }));
+vi.mock("@/lib/cache-publik", () => ({ segarkanCachePublik: () => undefined }));
+
+/** Semua penulisan ke database dicatat, bukan dijalankan. */
+const ditulis: { videoId: string; lang: string; ada: boolean }[] = [];
+vi.mock("@/lib/store", () => ({
+  setPlaylyVideoSubtitle: async (videoId: string, lang: string, sub: unknown) => {
+    ditulis.push({ videoId, lang, ada: Boolean(sub) });
+    return { [videoId]: { [lang]: { lang } } };
+  },
+}));
+
+const { POST } = await import("../app/api/admin/playly/subtitle/massal/route");
+
+const dipanggil: string[] = [];
+
+const SRT = "1\n00:01:00,000 --> 00:01:03,000\nDialog film.";
+
+function req(body: unknown) {
+  return { url: "https://s.test/api", headers: new Headers(), json: async () => body } as never;
+}
+
+/** fetch palsu: balasan pencarian + unduhan gzip. */
+function pasangFetch(opts: { hasil?: unknown } = {}) {
+  vi.stubGlobal("fetch", async (url: string) => {
+    dipanggil.push(String(url));
+    if (String(url).includes("rest.opensubtitles.org")) {
+      const isi = opts.hasil ?? [
+        {
+          IDSubtitleFile: "555",
+          SubFileName: "film.srt",
+          SubFormat: "srt",
+          SubSize: "90000",
+          SubDownloadsCnt: "100",
+        },
+      ];
+      return new Response(JSON.stringify(isi), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(new Uint8Array(gzipSync(Buffer.from(SRT, "utf-8"))), { status: 200 });
+  });
+}
+
+beforeEach(() => {
+  sesi.admin = true;
+  ditulis.length = 0;
+  dipanggil.length = 0;
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("POST /api/admin/playly/subtitle/massal", () => {
+  it("menolak yang bukan admin TANPA menulis apa pun", async () => {
+    sesi.admin = false;
+    pasangFetch();
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", imdbId: "5433140" }] }));
+    expect(res.status).toBe(401);
+    expect(ditulis).toHaveLength(0);
+    expect(dipanggil).toHaveLength(0);
+  });
+
+  it("mengisi film dan menyimpannya per bahasa", async () => {
+    pasangFetch();
+    const res = await POST(
+      req({ lang: "id", film: [{ videoId: "v1", judul: "Fast X", imdbId: "5433140" }] }),
+    );
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("terisi");
+    expect(ditulis).toEqual([{ videoId: "v1", lang: "id", ada: true }]);
+  });
+
+  it("SELALU mencari lewat imdbid — tidak pernah lewat judul", async () => {
+    pasangFetch();
+    await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "The Runner", imdbId: "5433140" }] }));
+    const cari = dipanggil.filter((u) => u.includes("rest.opensubtitles.org"));
+    expect(cari).toHaveLength(1);
+    expect(cari[0]).toContain("imdbid-5433140");
+    // Kalau suatu saat ada yang menambahkan jalan mundur ke judul, tes ini merah.
+    expect(cari[0]).not.toContain("query-");
+  });
+
+  it("MERAKIT alamat unduh sendiri dari id angka", async () => {
+    pasangFetch();
+    await POST(req({ lang: "id", film: [{ videoId: "v1", imdbId: "5433140" }] }));
+    const unduh = dipanggil.filter((u) => u.includes("dl.opensubtitles.org"));
+    expect(unduh).toEqual(["https://dl.opensubtitles.org/en/download/file/555.gz"]);
+  });
+
+  it("film yang nihil DILEWATI, tidak ditulis", async () => {
+    pasangFetch({ hasil: [] });
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "X", imdbId: "5433140" }] }));
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("nihil");
+    expect(ditulis).toHaveLength(0);
+  });
+
+  it("film dengan nomor IMDb ngawur dilaporkan gagal dan tidak disentuh", async () => {
+    pasangFetch();
+    const res = await POST(
+      req({ lang: "id", film: [{ videoId: "v1", judul: "X", imdbId: "bukan-angka" }] }),
+    );
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("gagal");
+    expect(ditulis).toHaveLength(0);
+    expect(dipanggil).toHaveLength(0);
+  });
+
+  it("menolak giliran yang melebihi batas, bukan memotongnya diam-diam", async () => {
+    pasangFetch();
+    const film = Array.from({ length: 50 }, (_, i) => ({ videoId: `v${i}`, imdbId: "5433140" }));
+    const res = await POST(req({ lang: "id", film }));
+    expect(res.status).toBe(422);
+    expect(ditulis).toHaveLength(0);
+  });
+
+  it("menolak daftar kosong dan bahasa yang tak didukung", async () => {
+    pasangFetch();
+    expect((await POST(req({ lang: "id", film: [] }))).status).toBe(422);
+    expect(
+      (await POST(req({ lang: "xx", film: [{ videoId: "v1", imdbId: "5433140" }] }))).status,
+    ).toBe(422);
+    expect(ditulis).toHaveLength(0);
+  });
+
+  it("satu film gagal tidak menggagalkan film lain di giliran yang sama", async () => {
+    let ke = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      dipanggil.push(String(url));
+      if (String(url).includes("rest.opensubtitles.org")) {
+        ke++;
+        // Pencarian PERTAMA gagal, kedua berhasil.
+        if (ke === 1) return new Response("", { status: 500 });
+        return new Response(
+          JSON.stringify([
+            { IDSubtitleFile: "777", SubFileName: "b.srt", SubFormat: "srt", SubDownloadsCnt: "1" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(new Uint8Array(gzipSync(Buffer.from(SRT, "utf-8"))), { status: 200 });
+    });
+
+    const res = await POST(
+      req({
+        lang: "id",
+        film: [
+          { videoId: "v1", judul: "Gagal", imdbId: "1111111" },
+          { videoId: "v2", judul: "Berhasil", imdbId: "2222222" },
+        ],
+      }),
+    );
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("gagal");
+    expect(data.hasil[1].status).toBe("terisi");
+    expect(ditulis).toEqual([{ videoId: "v2", lang: "id", ada: true }]);
+  });
+});

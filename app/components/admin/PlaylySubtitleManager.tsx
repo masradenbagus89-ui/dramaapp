@@ -35,6 +35,30 @@ type BarisHasilMassal = {
   keterangan: string;
 };
 
+/**
+ * Kelompokkan alasan gagal, terbanyak di atas.
+ *
+ * KENAPA ADA (owner 2026-12-08): jalan pertama memulangkan "396 gagal" sebagai
+ * satu angka telanjang, dan satu-satunya cara tahu sebabnya adalah membaca
+ * ratusan baris satu per satu. Angka tanpa sebab tidak bisa ditindaklanjuti
+ * siapa pun — termasuk oleh AI di sesi berikutnya.
+ */
+function kelompokkanSebab(
+  baris: { status: string; keterangan: string }[],
+): { sebab: string; jumlah: number }[] {
+  const hitung = new Map<string, number>();
+  for (const b of baris) {
+    // Angka di dalam pesan (kode status, ukuran) dibuang supaya pesan yang
+    // sejenis tidak terpecah jadi puluhan kelompok berbeda.
+    const kunci = b.keterangan.replace(/\d+/g, "N").slice(0, 110) || b.status;
+    hitung.set(kunci, (hitung.get(kunci) ?? 0) + 1);
+  }
+  return [...hitung.entries()]
+    .map(([sebab, jumlah]) => ({ sebab, jumlah }))
+    .sort((a, b) => b.jumlah - a.jumlah)
+    .slice(0, 6);
+}
+
 /** Bahasa yang disediakan. Daftar pendek — yang dipakai situs ini praktis cuma Indonesia. */
 const BAHASA = [
   { kode: "id", label: "Indonesia" },
@@ -512,6 +536,22 @@ export default function PlaylySubtitleManager({
               tersimpan walau dihentikan di tengah.
             </p>
           </>
+        )}
+
+        {/* SEBAB yang dikelompokkan, di ATAS daftar panjang. Tanpa ini admin
+            cuma melihat angka "396 gagal" dan harus membaca ratusan baris satu
+            per satu untuk menebak apa yang sebenarnya terjadi. */}
+        {laporan.length > 0 && (
+          <div className="mt-3 rounded-lg bg-zinc-900/70 p-3">
+            <p className="text-xs font-semibold text-zinc-300">Sebab paling sering:</p>
+            <ul className="mt-1 space-y-0.5">
+              {kelompokkanSebab(laporan).map((s) => (
+                <li key={s.sebab} className="text-[11px] text-zinc-400">
+                  <strong className="text-zinc-200">{s.jumlah}×</strong> {s.sebab}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {laporan.length > 0 && (

@@ -53,7 +53,10 @@ const CARI_TIMEOUT_MS = 15_000;
 const UNDUH_TIMEOUT_MS = 20_000;
 
 /** Jeda antar film dalam satu giliran — sopan ke layanan yang kita pakai gratis. */
-const JEDA_MS = 400;
+const JEDA_MS = 700;
+
+/** Jeda sebelum mencoba ulang panggilan yang gagal sementara. */
+const JEDA_ULANG_MS = 1_500;
 
 const ID_VIDEO_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -179,33 +182,100 @@ function jeda(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/**
+ * Panggil layanan luar; ulangi SEKALI kalau gagalnya bersifat sementara.
+ *
+ * KENAPA ADA (owner 2026-12-08): menjalankan 702 film berarti ~1.400 panggilan
+ * beruntun dari SATU alamat server. Logika yang sama diuji dari komputer biasa
+ * berhasil 10 dari 10, jadi yang berbeda adalah beban & alamat asalnya — dan
+ * layanan gratis wajar membatasi itu. Sekali coba-ulang dengan jeda lebih
+ * panjang menyelamatkan kegagalan sesaat tanpa mengubah apa pun untuk
+ * panggilan yang memang sehat.
+ *
+ * ⚠️ HANYA mengulang kegagalan SEMENTARA: galat jaringan/timeout, 429 (terlalu
+ * sering), dan 5xx. Status seperti 403/404 tidak diulang — mengulanginya cuma
+ * menggandakan beban untuk jawaban yang sudah pasti sama.
+ */
+async function cobaUlang(buat: () => Promise<Response>, apa: string): Promise<Response> {
+  let res: Response | null = null;
+  let galat: unknown = null;
+
+  for (let percobaan = 0; percobaan < 2; percobaan++) {
+    if (percobaan > 0) await jeda(JEDA_ULANG_MS);
+    try {
+      res = await buat();
+      if (res.ok || res.status < 400) return res;
+      if (res.status !== 429 && res.status < 500) {
+        throw new Error(`Layanan subtitle membalas ${res.status} saat ${apa}.`);
+      }
+      galat = new Error(`Layanan subtitle membalas ${res.status} saat ${apa}.`);
+    } catch (e) {
+      // Pesan yang kita lempar sendiri di atas tidak boleh diulang.
+      if (e instanceof Error && e.message.startsWith("Layanan subtitle membalas")) throw e;
+      galat = e;
+    }
+  }
+
+  if (res && (res.ok || res.status < 400)) return res;
+  throw galat instanceof Error
+    ? galat
+    : new Error(`Gagal menghubungi layanan subtitle saat ${apa}.`);
+}
+
 /** Cari + unduh subtitle satu film lewat nomor IMDb. null = tidak ada yang layak. */
 async function satuFilm(
   imdbId: string,
   sublang: string,
 ): Promise<{ isi: string } | null> {
-  const res = await fetch(`${SUMBER}/search/imdbid-${imdbId}/sublanguageid-${sublang}`, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(CARI_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`Layanan subtitle membalas ${res.status}.`);
+  const res = await cobaUlang(
+    () =>
+      fetch(`${SUMBER}/search/imdbid-${imdbId}/sublanguageid-${sublang}`, {
+        headers: { "User-Agent": UA, Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(CARI_TIMEOUT_MS),
+      }),
+    "pencarian",
+  );
 
-  const pilihan = pilihTerbaikDariImdb(await res.json());
-  if (!pilihan) return null;
+  // ⚠️ BALASAN YANG BUKAN DAFTAR ADALAH KEGAGALAN, BUKAN "TIDAK ADA SUBTITLE".
+  //
+  // Versi pertama meneruskan apa pun ke `pilihTerbaikDariImdb`, yang memulangkan
+  // null untuk balasan non-array — dan null di sini dibaca sebagai "nihil".
+  // Akibatnya layanan yang MENOLAK kita (halaman blokir, error JSON) dilaporkan
+  // ke admin sebagai "Belum ada subtitle untuk film ini". Owner menjalankan 702
+  // film pada 2026-12-08 dan mendapat "306 tidak ada" yang tidak bisa dipercaya
+  // justru karena ini. Kesalahan diagnosa jauh lebih mahal daripada kegagalan
+  // itu sendiri: ia menyuruh orang mencari di tempat yang salah.
+  let mentah: unknown;
+  try {
+    mentah = await res.json();
+  } catch {
+    throw new Error("Balasan layanan subtitle tidak terbaca sebagai JSON (mungkin diblokir).");
+  }
+  if (!Array.isArray(mentah)) {
+    throw new Error(
+      "Layanan subtitle membalas bentuk yang tidak dikenali — biasanya tanda permintaan kita sedang ditolak, bukan tanda filmnya tak punya subtitle.",
+    );
+  }
+
+  const pilihan = pilihTerbaikDariImdb(mentah);
+  if (!pilihan) return null; // daftar KOSONG yang sah = memang tidak ada
 
   // Alamat DIRAKIT di sini dari id angka — tidak ada alamat dari luar yang
   // pernah disentuh fetch (rak owasp §4, anti-SSRF).
-  const unduh = await fetch(`${UNDUH_BASE}/${pilihan.id}.gz`, {
-    headers: { "User-Agent": UA },
-    cache: "no-store",
-    redirect: "manual",
-    signal: AbortSignal.timeout(UNDUH_TIMEOUT_MS),
-  });
+  const unduh = await cobaUlang(
+    () =>
+      fetch(`${UNDUH_BASE}/${pilihan.id}.gz`, {
+        headers: { "User-Agent": UA },
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(UNDUH_TIMEOUT_MS),
+      }),
+    "unduhan",
+  );
   if (unduh.status >= 300 && unduh.status < 400) {
     throw new Error("Unduhan dialihkan ke tempat lain; demi keamanan tidak diikuti.");
   }
-  if (!unduh.ok) throw new Error(`Unduhan membalas ${unduh.status}.`);
 
   const buf = Buffer.from(await unduh.arrayBuffer());
   if (buf.byteLength > BATAS_SUBTITLE_BYTE) throw new Error("Berkasnya terlalu besar.");

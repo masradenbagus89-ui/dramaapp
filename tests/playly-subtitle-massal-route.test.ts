@@ -143,14 +143,14 @@ describe("POST /api/admin/playly/subtitle/massal", () => {
     expect(ditulis).toHaveLength(0);
   });
 
-  it("satu film gagal tidak menggagalkan film lain di giliran yang sama", async () => {
-    let ke = 0;
+  it("satu film gagal PERMANEN tidak menggagalkan film lain di giliran yang sama", async () => {
     vi.stubGlobal("fetch", async (url: string) => {
-      dipanggil.push(String(url));
-      if (String(url).includes("rest.opensubtitles.org")) {
-        ke++;
-        // Pencarian PERTAMA gagal, kedua berhasil.
-        if (ke === 1) return new Response("", { status: 500 });
+      const u = String(url);
+      dipanggil.push(u);
+      if (u.includes("rest.opensubtitles.org")) {
+        // 403 = penolakan PERMANEN; sengaja bukan 5xx, supaya yang diuji di
+        // sini isolasi kegagalan, bukan coba-ulang.
+        if (u.includes("imdbid-1111111")) return new Response("", { status: 403 });
         return new Response(
           JSON.stringify([
             { IDSubtitleFile: "777", SubFileName: "b.srt", SubFormat: "srt", SubDownloadsCnt: "1" },
@@ -174,5 +174,63 @@ describe("POST /api/admin/playly/subtitle/massal", () => {
     expect(data.hasil[0].status).toBe("gagal");
     expect(data.hasil[1].status).toBe("terisi");
     expect(ditulis).toEqual([{ videoId: "v2", lang: "id", ada: true }]);
+  });
+
+  it("MENGULANG sekali saat layanan gagal SEMENTARA (5xx), lalu berhasil", async () => {
+    // Owner menjalankan 702 film -> ~1.400 panggilan beruntun dari satu alamat
+    // server. Kegagalan sesaat di tengah itu wajar, dan tanpa coba-ulang satu
+    // kedipan menghanguskan filmnya.
+    let cari = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      dipanggil.push(u);
+      if (u.includes("rest.opensubtitles.org")) {
+        cari++;
+        if (cari === 1) return new Response("", { status: 503 });
+        return new Response(
+          JSON.stringify([
+            { IDSubtitleFile: "888", SubFileName: "c.srt", SubFormat: "srt", SubDownloadsCnt: "1" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(new Uint8Array(gzipSync(Buffer.from(SRT, "utf-8"))), { status: 200 });
+    });
+
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "X", imdbId: "5433140" }] }));
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("terisi");
+    expect(cari).toBe(2); // benar-benar diulang
+  });
+
+  it("TIDAK mengulang penolakan permanen (403) — mengulang cuma menggandakan beban", async () => {
+    let cari = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      dipanggil.push(String(url));
+      cari++;
+      return new Response("", { status: 403 });
+    });
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "X", imdbId: "5433140" }] }));
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("gagal");
+    expect(cari).toBe(1);
+  });
+
+  it("balasan yang BUKAN daftar dilaporkan GAGAL, bukan 'tidak ada subtitle'", async () => {
+    // Kerusakan diagnosa yang ditemukan 2026-12-08: layanan yang MENOLAK kita
+    // terbaca sebagai "filmnya memang tak punya subtitle", sehingga angka
+    // "306 tidak ada" menyesatkan siapa pun yang mendiagnosa.
+    vi.stubGlobal("fetch", async (url: string) => {
+      dipanggil.push(String(url));
+      return new Response("<html>Blocked</html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html" },
+      });
+    });
+    const res = await POST(req({ lang: "id", film: [{ videoId: "v1", judul: "X", imdbId: "5433140" }] }));
+    const data = await res.json();
+    expect(data.hasil[0].status).toBe("gagal");
+    expect(data.hasil[0].keterangan).toMatch(/tidak terbaca|tidak dikenali|ditolak/i);
+    expect(ditulis).toHaveLength(0);
   });
 });

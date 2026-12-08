@@ -179,11 +179,46 @@ const PENANDA_IKLAN = [
   "osdb.link",
   "opensubtitles",
   "subscene.com",
+  "getray.app", // ditemukan 2026-12-08 di subtitle Mandarin "Fast X" milik owner
   "watch online movies and series for free",
   "advertise your product or brand here",
   "support us and become vip member",
   "api.opensubtitles",
 ];
+
+/**
+ * Alamat web di dalam teks cue (mis. "getray.app", "situs.com").
+ *
+ * Dipakai BERSAMA batas waktu di bawah, tidak pernah sendirian — lihat
+ * `DETIK_RAWAN_IKLAN`.
+ */
+const POLA_DOMAIN =
+  /\b[a-z0-9][a-z0-9-]{1,30}\.(app|com|net|org|io|link|co|id|tv|me|xyz|info|site|online)\b/i;
+
+/**
+ * Sampai detik ke berapa sebuah cue ber-alamat-web dianggap iklan.
+ *
+ * KENAPA ADA (2026-12-08): daftar penanda di atas hanya mengenali iklan yang
+ * SUDAH pernah dilihat, dan penyedia baru terus bermunculan — subtitle "Fast X"
+ * milik owner membawa iklan `getray.app` yang lolos semuanya, lalu tampil ke
+ * penonton di detik ke-6.
+ *
+ * ⚠️ KENAPA PAKAI BATAS WAKTU, bukan "buang semua cue ber-alamat-web": dialog
+ * film sungguhan bisa menyebut situs, dan membuangnya menghapus kalimat asli
+ * tanpa ada yang tahu. Iklan penyisip nyaris selalu ditaruh SEBELUM film mulai
+ * bicara — cue pertama, detik 0-60 — sedangkan dialog yang kebetulan menyebut
+ * alamat web hampir tidak pernah berada di sana. 60 detik menukar risiko
+ * "iklan tayang ke semua penonton" dengan risiko "satu baris pembuka hilang",
+ * dan yang kedua jauh lebih kecil ongkosnya.
+ */
+const DETIK_RAWAN_IKLAN = 60;
+
+/** Detik mulai sebuah cue VTT; -1 kalau baris waktunya tidak terbaca. */
+function detikMulaiCue(blok: string): number {
+  const m = blok.match(/(\d{1,2}):(\d{2}):(\d{2})\.\d{1,3}\s*-->/);
+  if (!m) return -1;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
 
 /**
  * Buang cue yang isinya iklan, bukan dialog.
@@ -200,8 +235,19 @@ export function buangIklan(vtt: string): { teks: string; dibuang: number } {
 
   const sisa = blok.filter((b, i) => {
     if (i === 0 && b.trimStart().toUpperCase().startsWith("WEBVTT")) return true;
+
     const kecil = b.toLowerCase();
-    const iklan = PENANDA_IKLAN.some((p) => kecil.includes(p));
+    // Penanda yang sudah dikenali berlaku di SELURUH berkas — beberapa penyedia
+    // menaruh promosinya di tengah film, bukan di awal.
+    let iklan = PENANDA_IKLAN.some((p) => kecil.includes(p));
+
+    // Jaring kedua: alamat web di menit pertama. Menangkap penyedia yang belum
+    // pernah kita lihat tanpa menyentuh dialog di sepanjang film.
+    if (!iklan && POLA_DOMAIN.test(b)) {
+      const detik = detikMulaiCue(b);
+      if (detik >= 0 && detik <= DETIK_RAWAN_IKLAN) iklan = true;
+    }
+
     if (iklan) dibuang++;
     return !iklan;
   });

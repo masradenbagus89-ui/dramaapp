@@ -221,13 +221,62 @@ describe("buangIklan — iklan penyedia tidak boleh tampil ke penonton", () => {
     expect(h.teks).toBe(bersih);
   });
 
-  it("TIDAK membuang dialog yang kebetulan menyebut alamat web", () => {
-    // Pagar sengaja berupa daftar penanda spesifik, bukan "ada URL" — kalau
-    // tidak, kalimat asli film ikut terhapus dan tak ada yang tahu.
-    const dialog = "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.000\nBuka saja www.tokoonline.com nanti.";
-    const h = buangIklan(dialog);
+  it("membuang iklan penyedia yang BELUM pernah dikenali, lewat jaring 'domain di menit pertama'", () => {
+    // Kasus NYATA (owner, 2026-12-08): subtitle Mandarin "Fast X" miliknya
+    // membawa iklan `getray.app` di detik ke-6. Ia lolos seluruh daftar
+    // penanda dan tampil ke penonton. Penyedia iklan baru akan terus muncul,
+    // jadi daftar nama saja tidak akan pernah cukup.
+    const vtt = [
+      "WEBVTT",
+      "",
+      "1",
+      "00:00:06.000 --> 00:00:12.074",
+      "厌倦了搜索字幕?",
+      "Ray即刻生成字幕:  getray.app",
+      "",
+      "2",
+      "00:00:55.138 --> 00:00:58.641",
+      "父亲愿意为儿子做任何事。",
+    ].join("\n");
+
+    const h = buangIklan(vtt);
+    expect(h.dibuang).toBe(1);
+    expect(h.teks).not.toContain("getray.app");
+    expect(h.teks).toContain("父亲愿意为儿子做任何事。");
+  });
+
+  it("TIDAK membuang dialog ber-alamat-web yang muncul SETELAH menit pertama", () => {
+    // Batas waktu itulah yang membedakan iklan dari dialog. Kalimat film yang
+    // menyebut situs di menit ke-50 harus utuh.
+    const vtt = [
+      "WEBVTT",
+      "",
+      "1",
+      "00:50:00.000 --> 00:50:03.000",
+      "Cek saja di tokoonline.com nanti malam.",
+    ].join("\n");
+
+    const h = buangIklan(vtt);
     expect(h.dibuang).toBe(0);
     expect(h.teks).toContain("tokoonline.com");
+  });
+
+  it("HARGA YANG DISENGAJA: dialog ber-alamat-web di menit PERTAMA ikut terbuang", () => {
+    // Ini bukan kelalaian, melainkan pertukaran yang dipilih sadar 2026-12-08.
+    //   - Tidak membuang  -> iklan penyedia baru (mis. getray.app) tampil ke
+    //     SELURUH penonton di detik-detik pembuka film.
+    //   - Membuang        -> satu baris pembuka bisa hilang, dan hanya kalau
+    //     film sungguhan menyebut alamat web dalam 60 detik pertama — hal yang
+    //     nyaris tidak pernah terjadi (pembukaan film biasanya kredit/musik).
+    // Kalau suatu saat ini terbukti merepotkan, yang disetel DETIK_RAWAN_IKLAN,
+    // bukan aturannya dibuang.
+    const dialog = "WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.000\nBuka saja www.tokoonline.com nanti.";
+    const h = buangIklan(dialog);
+    expect(h.dibuang).toBe(1);
+
+    // Perlindungannya ada di batas waktu: cue yang sama di menit ke-50 utuh.
+    const lambat = "WEBVTT\n\n1\n00:50:00.000 --> 00:50:02.000\nBuka saja www.tokoonline.com nanti.";
+    expect(buangIklan(lambat).dibuang).toBe(0);
   });
 
   it("ikut jalan lewat siapkanSubtitle, apa pun pintu masuknya", () => {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPlaylyHiddenIdsCached, getPlaylySubtitle } from "@/lib/store";
-import { geserWaktu, keVtt } from "@/lib/playly-subtitle";
+import { buangIklan, geserWaktu, keVtt } from "@/lib/playly-subtitle";
 import { ambilSubtitlePlaylyMitra } from "@/lib/playly";
 
 export const runtime = "nodejs";
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   // 1 — milik sendiri, bahasa yang diminta.
   const milikKita = await getPlaylySubtitle(id, lang, { revalidate: 300 });
   if (milikKita) {
-    return balasVtt(geserWaktu(milikKita.vtt, milikKita.geserDetik));
+    return balasVtt(geserWaktu(bersihkan(milikKita.vtt), milikKita.geserDetik));
   }
 
   // 2 — cadangan dari mitra.
@@ -62,10 +62,27 @@ export async function GET(req: NextRequest) {
     // SRT yang diteruskan apa adanya akan diterima browser lalu diabaikan
     // diam-diam — subtitle "ada" tapi tak pernah muncul.
     const rapi = keVtt(mitra);
-    if (rapi.ok) return balasVtt(rapi.nilai);
+    if (rapi.ok) return balasVtt(bersihkan(rapi.nilai));
   }
 
   return new NextResponse("Subtitle tidak tersedia", { status: 404 });
+}
+
+/**
+ * Pagar iklan di TITIK KELUAR — lapis kedua, bukan pengganti.
+ *
+ * Lapis pertama ada di `siapkanSubtitle` (saat admin menyimpan). Tapi aturan
+ * iklan terus diperketat seiring penyedia baru ketahuan, dan subtitle yang
+ * SUDAH tersimpan tidak ikut dibersihkan ulang — dibuktikan 2026-12-08:
+ * subtitle Mandarin "Fast X" yang sudah tersimpan masih membawa iklan
+ * `getray.app` di detik ke-6, tampil ke setiap penonton.
+ *
+ * Dengan pagar di sini, aturan terbaru berlaku untuk SELURUH subtitle tanpa
+ * ada yang perlu menyimpan ulang apa pun. Ongkosnya satu operasi teks per
+ * permintaan, dan balasannya ber-cache 300 detik.
+ */
+function bersihkan(vtt: string): string {
+  return buangIklan(vtt).teks;
 }
 
 function balasVtt(isi: string) {

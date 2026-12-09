@@ -398,6 +398,8 @@ describe("jalur BERKUNCI (Wyzie) + saklar jalur cadangan", () => {
    */
   function pasang(opsi: {
     wyzie: () => Response;
+    /** Unduhan Wyzie (`/c/...`) — bawaannya satu berkas SRT yang sah. */
+    wyzieUnduh?: (url: string) => Response;
     osCari?: () => Response;
     osUnduh?: () => Response;
   }) {
@@ -405,7 +407,15 @@ describe("jalur BERKUNCI (Wyzie) + saklar jalur cadangan", () => {
       const u = String(url);
       pinta.push({ url: u, init });
       dipanggil.push(u);
-      if (u.includes("wyzie")) return opsi.wyzie();
+      // Pencarian dan unduhan sama-sama di host wyzie — dibedakan di sini,
+      // kalau tidak balasan pencarian ikut dibaca sebagai isi berkas subtitle.
+      if (u.includes("wyzie") && u.includes("/search?")) return opsi.wyzie();
+      if (u.includes("wyzie")) {
+        return (
+          opsi.wyzieUnduh?.(u) ??
+          new Response(SRT, { status: 200, headers: { "Content-Type": "text/plain" } })
+        );
+      }
       if (u.includes("rest.opensubtitles.org")) {
         return (
           opsi.osCari?.() ??
@@ -520,6 +530,93 @@ describe("jalur BERKUNCI (Wyzie) + saklar jalur cadangan", () => {
     expect(dipanggil.filter((u) => u.includes("rest.opensubtitles.org"))).toHaveLength(1);
     // Jalur berkunci tetap dicoba untuk SEMUA film.
     expect(dipanggil.filter((u) => u.includes("/search?"))).toHaveLength(3);
+  });
+
+  it("SATU pencarian untuk SEMUA bahasa, dan bahasa diminta paling depan", async () => {
+    // Penghematan jatah (keputusan owner 2026-12-09): 3 bahasa dalam 1
+    // pencarian = 1 permintaan, bukan 3. Untuk 786 film itu 1.572 permintaan
+    // yang tidak terbuang dari jatah 1.000/hari.
+    pasang({
+      wyzie: () =>
+        new Response(
+          JSON.stringify(
+            ["id", "en", "zh"].map((l) => ({
+              url: `https://sub.wyzie.io/c/abc/${l}/1?format=srt&tok=xyz`,
+              format: "srt",
+              language: l,
+            })),
+          ),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(1) }))).json();
+
+    const cari = pinta.filter((p) => p.url.includes("/search?"));
+    expect(cari).toHaveLength(1); // ← SATU pencarian, bukan tiga
+    expect(new URL(cari[0].url).searchParams.get("language")).toBe("id,en,zh");
+
+    // Ketiganya tersimpan dari satu pencarian itu.
+    expect(ditulis.map((d) => d.lang).sort()).toEqual(["en", "id", "zh"]);
+    expect(data.hasil[0].status).toBe("terisi");
+    // Bahasa tambahan DISEBUT, supaya admin tahu film ini sudah selesai untuk
+    // bahasa lain juga dan tidak menjalankan putaran bahasa itu lagi.
+    expect(data.hasil[0].keterangan).toContain("+en, zh ikut tersimpan");
+  });
+
+  it("bahasa yang diminta tetap PALING DEPAN walau bukan 'id'", async () => {
+    pasang({ wyzie: () => new Response("[]", { status: 200 }), osUnduh: () => new Response("", { status: 404 }) });
+    await POST(req({ lang: "zh", film: filmSebanyak(1) }));
+    const cari = pinta.find((p) => p.url.includes("/search?"));
+    // Pagar gagal-aman: kalau penyedia cuma menghormati bahasa pertama, yang
+    // didapat tetap yang DIMINTA — bukan bahasa lain yang salah label.
+    expect(new URL(cari!.url).searchParams.get("language")).toBe("zh,id,en");
+  });
+
+  it("berkas bahasa TAMBAHAN yang rusak tidak menggagalkan film", async () => {
+    pasang({
+      wyzie: () =>
+        new Response(
+          JSON.stringify([
+            { url: "https://sub.wyzie.io/c/a/id/1?tok=x", format: "srt", language: "id" },
+            { url: "https://sub.wyzie.io/c/a/en/1?tok=x", format: "srt", language: "en" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      // Unduhan bahasa Inggris gagal; Indonesia tetap sehat.
+      wyzieUnduh: (u) =>
+        u.includes("/en/")
+          ? new Response("", { status: 500 })
+          : new Response(SRT, { status: 200 }),
+    });
+
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(1) }))).json();
+    expect(data.hasil[0].status).toBe("terisi");
+    expect(data.kuotaHabis).toBe(false);
+    expect(ditulis.map((d) => d.lang)).toEqual(["id"]);
+    expect(data.hasil[0].keterangan).not.toContain("+en");
+  });
+
+  it("bahasa diminta NIHIL tapi bahasa lain ketemu: dilaporkan jujur, tetap disimpan", async () => {
+    pasang({
+      wyzie: () =>
+        new Response(
+          JSON.stringify([
+            { url: "https://sub.wyzie.io/c/a/en/1?tok=x", format: "srt", language: "en" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      // Jalur cadangan untuk bahasa Indonesia memang tidak punya apa pun.
+      osCari: () => new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }),
+    });
+
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(1) }))).json();
+    // Statusnya mengikuti bahasa yang DIMINTA — angka di panel tetap jujur
+    // soal Indonesia, bukan dibuat hijau oleh bahasa lain.
+    expect(data.hasil[0].status).toBe("nihil");
+    // Tapi yang ketemu TIDAK dibuang: jatah sudah terpakai untuk mengunduhnya.
+    expect(ditulis.map((d) => d.lang)).toEqual(["en"]);
+    expect(data.hasil[0].keterangan).toContain("+en ikut tersimpan");
   });
 
   it("TANPA kunci Wyzie, kuota OpenSubtitles habis tetap menghentikan (tak ada jalan lain)", async () => {

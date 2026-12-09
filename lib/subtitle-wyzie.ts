@@ -65,13 +65,31 @@ const FORMAT_DIPAKAI = new Set(["srt", "vtt"]);
 /**
  * Rakit alamat pencarian. Kunci masuk sebagai query param sesuai contoh resmi.
  *
+ * `lang` boleh SATU bahasa atau BEBERAPA sekaligus. Dokumentasi resminya
+ * menerima daftar dipisah koma (`/search?id=..&language=en,es`), dan ongkosnya
+ * tetap **1 permintaan** — jadi mencari tiga bahasa dalam satu panggilan
+ * menghemat dua permintaan per film dibanding memanggilnya tiga kali.
+ * Urutan yang dikirim DIPERTAHANKAN: pemanggil menaruh bahasa yang paling
+ * dibutuhkan paling depan, supaya kalau penyedia suatu saat cuma menghormati
+ * bahasa pertama, yang didapat tetap yang diminta.
+ *
  * Kunci TIDAK pernah ikut dicatat ke log mana pun — pemanggilnya hanya
  * memegang hasilnya, dan pesan galat di route sengaja tidak menyertakan URL.
  */
-export function urlCariWyzie(imdbId: string, lang: string, kunci: string): string {
+export function urlCariWyzie(
+  imdbId: string,
+  lang: string | readonly string[],
+  kunci: string,
+): string {
+  const mentah = typeof lang === "string" ? [lang] : lang;
+  // Set menjaga urutan kemunculan pertama, sekaligus membuang kembar — daftar
+  // ber-kembar membuat penyedia menghitung sumber dua kali tanpa manfaat.
+  const daftar = [
+    ...new Set(mentah.map((l) => l.trim().toLowerCase()).filter(Boolean)),
+  ];
   const q = new URLSearchParams({
     id: imdbId.startsWith("tt") ? imdbId : `tt${imdbId}`,
-    language: lang,
+    language: daftar.join(","),
     key: kunci,
   });
   return `${WYZIE_BASE}/search?${q.toString()}`;
@@ -263,7 +281,14 @@ export function bacaBalasanWyzie(mentah: unknown): SubtitleWyzie[] {
  */
 export function pilihWyzie(daftar: readonly SubtitleWyzie[], lang: string): SubtitleWyzie | null {
   const mau = lang.toLowerCase();
-  const cocok = daftar.filter((s) => !s.lang || s.lang === mau || s.lang.startsWith(`${mau}-`));
+  // ⚠️ BARIS TANPA BAHASA DIBUANG, bukan diterima (diperketat 2026-12-09).
+  // Versi lama menerimanya (`!s.lang`) dengan anggapan penyedia sudah
+  // menyaring di sisinya. Anggapan itu runtuh sejak satu pencarian meminta
+  // BEBERAPA bahasa sekaligus: balasannya memang bercampur, jadi baris tanpa
+  // label bahasa bisa dipasang sebagai bahasa APA PUN yang sedang ditanyakan —
+  // persis kerusakan senyap yang dijaga fungsi ini (penonton memilih Indonesia,
+  // mendapat teks Inggris, tanpa satu pun error).
+  const cocok = daftar.filter((s) => s.lang === mau || s.lang.startsWith(`${mau}-`));
   return cocok[0] ?? null;
 }
 

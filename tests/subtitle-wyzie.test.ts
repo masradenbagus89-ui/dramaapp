@@ -33,6 +33,20 @@ describe("urlCariWyzie", () => {
     const u = new URL(urlCariWyzie("tt5433140", "id", "K"));
     expect(u.searchParams.get("id")).toBe("tt5433140");
   });
+
+  it("menerima BEBERAPA bahasa dalam satu pencarian, urutannya dipertahankan", () => {
+    // Ongkos pencarian tetap 1 permintaan walau bahasanya tiga — inilah
+    // penghematannya. Urutan penting: bahasa yang diminta harus paling depan
+    // supaya kalau penyedia cuma menghormati yang pertama, hasilnya tetap
+    // benar, bukan bahasa lain yang salah label.
+    const u = new URL(urlCariWyzie("tt1", ["zh", "id", "en"], "K"));
+    expect(u.searchParams.get("language")).toBe("zh,id,en");
+  });
+
+  it("membuang bahasa kembar & spasi (kembar = sumber dihitung dua kali, nol manfaat)", () => {
+    const u = new URL(urlCariWyzie("tt1", [" ID ", "id", "", "en"], "K"));
+    expect(u.searchParams.get("language")).toBe("id,en");
+  });
 });
 
 describe("bacaBalasanWyzie — pagar alamat", () => {
@@ -98,6 +112,17 @@ describe("pilihWyzie — bahasa disaring ULANG di sisi kita", () => {
     // Kalau ini longgar, subtitle Inggris tersimpan berlabel Indonesia dan
     // penonton memilih Indonesia lalu mendapat teks Inggris — tanpa error.
     expect(pilihWyzie([s("en"), s("zh")], "id")).toBeNull();
+  });
+
+  it("baris TANPA label bahasa DIBUANG, bukan dipakai untuk bahasa apa pun", () => {
+    // Diperketat 2026-12-09. Versi lama menerimanya, dengan anggapan penyedia
+    // sudah menyaring di sisinya. Anggapan itu runtuh sejak satu pencarian
+    // meminta BEBERAPA bahasa sekaligus: balasannya memang bercampur, jadi
+    // baris tanpa label bisa dipasang sebagai bahasa APA PUN yang ditanyakan.
+    expect(pilihWyzie([s("")], "id")).toBeNull();
+    expect(pilihWyzie([s("")], "en")).toBeNull();
+    // Yang berlabel benar tetap dipilih walau ada baris tanpa label di depannya.
+    expect(pilihWyzie([s(""), s("id")], "id")?.lang).toBe("id");
   });
 });
 

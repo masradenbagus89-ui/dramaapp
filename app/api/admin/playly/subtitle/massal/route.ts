@@ -238,66 +238,92 @@ export async function POST(req: NextRequest) {
     if (i > 0) await jeda(JEDA_MS);
 
     try {
-      // Jalur berkunci DULU (jatah 1.000/hari UTC, jauh lebih longgar).
+      // Jalur berkunci DULU — SATU pencarian mencakup semua bahasa didukung.
       const dariKunci = await lewatWyzie(imdbId, lang);
-      let baris: { isi: string } | null =
-        dariKunci.jalur === "isi" ? { isi: dariKunci.isi } : null;
+      const kunciHidup = dariKunci.jalur !== "mati";
+      /** bahasa -> isi mentah yang siap diperiksa & disimpan. */
+      const temuan: Record<string, string> =
+        dariKunci.jalur === "isi" ? { ...dariKunci.isi } : {};
 
-      // Jalur cadangan tanpa kunci dicoba HANYA kalau masih ada gunanya:
-      // kuncinya tidak terpasang (satu-satunya jalan), atau Wyzie tidak punya
-      // film ini DAN jatah cadangannya belum dinyatakan habis.
-      if (!baris && !(dariKunci.jalur === "nihil" && tanpaKunciHabis)) {
+      // Jalur cadangan tanpa kunci dicoba HANYA untuk bahasa yang DIMINTA, dan
+      // hanya kalau masih ada gunanya: kuncinya tidak terpasang (satu-satunya
+      // jalan), atau jatah cadangannya belum dinyatakan habis.
+      if (!temuan[lang] && (!kunciHidup || !tanpaKunciHabis)) {
         try {
-          baris = await satuFilm(imdbId, sublang);
+          const baris = await satuFilm(imdbId, sublang);
+          if (baris) temuan[lang] = baris.isi;
         } catch (e) {
           // Jatah harian OpenSubtitles habis (~31 film) sementara kunci Wyzie
           // masih melayani: matikan saja jalur cadangannya, JANGAN hentikan
           // seluruh pekerjaan. Kalau kuncinya memang tidak terpasang, galatnya
           // diteruskan apa adanya — di situ tidak ada jalan lain lagi.
-          if (e instanceof GalatKuota && dariKunci.jalur === "nihil") {
-            tanpaKunciHabis = true;
-            baris = null;
-          } else throw e;
+          if (e instanceof GalatKuota && kunciHidup) tanpaKunciHabis = true;
+          else throw e;
         }
       }
 
-      if (!baris) {
+      // Tiap bahasa yang ketemu diperiksa & disimpan sendiri-sendiri. Satu
+      // bahasa tambahan yang isinya tak lolos pemeriksaan tidak boleh
+      // menggagalkan bahasa yang diminta — dan sebaliknya.
+      const tersimpan: string[] = [];
+      let galatDiminta = "";
+      let ringkasDiminta = "";
+
+      for (const [b, teks] of Object.entries(temuan)) {
+        const siap = siapkanSubtitle({
+          lang: b,
+          isi: teks,
+          geserDetik: 0,
+          sumber: "cari",
+          sekarang: new Date().toISOString(),
+        });
+        if (!siap.ok) {
+          if (b === lang) galatDiminta = siap.error;
+          continue;
+        }
+        indeks = await setPlaylyVideoSubtitle(videoId, siap.nilai.lang, siap.nilai);
+        adaYangTersimpan = true;
+        tersimpan.push(siap.nilai.lang);
+        if (b === lang) {
+          ringkasDiminta =
+            `${Math.round(Buffer.byteLength(siap.nilai.vtt, "utf-8") / 1024)} KB` +
+            (siap.nilai.iklanDibuang ? ` · ${siap.nilai.iklanDibuang} iklan dibuang` : "");
+        }
+      }
+
+      // Bahasa TAMBAHAN yang ikut tersimpan disebut apa adanya: tanpa ini
+      // admin tidak punya cara tahu bahwa film itu sudah selesai untuk bahasa
+      // lain juga, lalu menjalankan putaran bahasa itu untuk film yang sudah
+      // beres — membakar jatah untuk nol hasil.
+      const tambahan = tersimpan.filter((b) => b !== lang).sort();
+      const catatanTambahan = tambahan.length ? ` · +${tambahan.join(", ")} ikut tersimpan` : "";
+
+      if (tersimpan.includes(lang)) {
+        // Satu film yang lolos membuktikan penyedia masih melayani kita, jadi
+        // hitungan penolakan beruntun dimulai lagi dari nol.
+        beruntun429 = 0;
         hasil.push({
           videoId,
           judul,
-          status: "nihil",
-          keterangan:
-            dariKunci.jalur === "nihil" && tanpaKunciHabis
-              ? "Tidak ada di Wyzie, dan jalur cadangan tanpa kunci sudah habis jatah hariannya."
-              : "Belum ada subtitle untuk film ini.",
+          status: "terisi",
+          keterangan: ringkasDiminta + catatanTambahan,
         });
         continue;
       }
 
-      const siap = siapkanSubtitle({
-        lang,
-        isi: baris.isi,
-        geserDetik: 0,
-        sumber: "cari",
-        sekarang: new Date().toISOString(),
-      });
-      if (!siap.ok) {
-        hasil.push({ videoId, judul, status: "gagal", keterangan: siap.error });
+      if (galatDiminta) {
+        hasil.push({ videoId, judul, status: "gagal", keterangan: galatDiminta + catatanTambahan });
         continue;
       }
 
-      indeks = await setPlaylyVideoSubtitle(videoId, siap.nilai.lang, siap.nilai);
-      adaYangTersimpan = true;
-      // Satu film yang lolos membuktikan penyedia masih melayani kita, jadi
-      // hitungan penolakan beruntun dimulai lagi dari nol.
-      beruntun429 = 0;
       hasil.push({
         videoId,
         judul,
-        status: "terisi",
+        status: "nihil",
         keterangan:
-          `${Math.round(Buffer.byteLength(siap.nilai.vtt, "utf-8") / 1024)} KB` +
-          (siap.nilai.iklanDibuang ? ` · ${siap.nilai.iklanDibuang} iklan dibuang` : ""),
+          (kunciHidup && tanpaKunciHabis
+            ? "Tidak ada di Wyzie, dan jalur cadangan tanpa kunci sudah habis jatah hariannya."
+            : "Belum ada subtitle untuk film ini.") + catatanTambahan,
       });
     } catch (err) {
       hasil.push({
@@ -538,35 +564,42 @@ async function ambilWyzie(pinta: PintaWyzie): Promise<Response> {
 type HasilWyzie =
   | { jalur: "mati" }
   | { jalur: "nihil" }
-  | { jalur: "isi"; isi: string };
+  /** Isi mentah per bahasa, mis. `{ id: "...", en: "..." }`. */
+  | { jalur: "isi"; isi: Record<string, string> };
+
+/** Bahasa yang panel ini bisa menyimpan. */
+const BAHASA_DIDUKUNG = ["id", "en", "zh"] as const;
 
 /**
- * Jalur BERKUNCI (Wyzie) — dicoba lebih dulu kalau kuncinya terpasang.
+ * Bahasa apa saja yang ikut dicari dalam SATU permintaan.
  *
- * KENAPA ADA: jalur tanpa kunci berhenti di ~31 film per hari karena pelindung
- * anti-bot penyedia. Kunci Wyzie gratis memberi 1.000 permintaan per hari UTC,
- * jadi jauh lebih banyak film bisa dikerjakan dalam satu jalan.
+ * KENAPA SEKALIGUS (keputusan owner 2026-12-09, jalur "tetap gratis, bertahap"):
+ * dokumentasi Wyzie menerima beberapa bahasa dalam satu pencarian
+ * (`language=en,es`) dan ongkosnya tetap **1 permintaan**. Mencarinya satu per
+ * satu berarti 3 pencarian untuk film yang SAMA — dua di antaranya duplikasi
+ * murni. Untuk 786 film itu **1.572 permintaan terbuang** dari jatah yang cuma
+ * 1.000 per hari UTC.
  *
- * Melempar `GalatWyzie` kalau Wyzie menolak dengan sebab yang jelas; pemanggil
- * MENGHENTIKAN giliran, karena film berikutnya pasti ditolak juga.
+ * ⚠️ Bahasa yang DIMINTA selalu paling depan. Itu pagar gagal-aman: kalau
+ * penyedia suatu saat cuma menghormati bahasa pertama, yang kita dapat tetap
+ * yang diminta — perilakunya turun jadi sama seperti sebelumnya, bukan jadi
+ * SALAH.
  */
-async function lewatWyzie(imdbId: string, lang: string): Promise<HasilWyzie> {
-  const kunci = kunciWyzie();
-  if (!kunci) return { jalur: "mati" };
+function daftarBahasaCari(diminta: string): string[] {
+  return [diminta, ...BAHASA_DIDUKUNG.filter((b) => b !== diminta)];
+}
 
-  const res = await ambilWyzie({
-    url: urlCariWyzie(imdbId, lang, kunci),
-    apa: "pencarian",
-    timeoutMs: CARI_TIMEOUT_MS,
-  });
-
-  const pilihan = pilihWyzie(bacaBalasanWyzie(await bacaJsonAman(res)), lang);
-  if (!pilihan) return { jalur: "nihil" };
-
+/**
+ * Unduh satu berkas subtitle dari Wyzie jadi teks.
+ *
+ * Dipisah dari pencariannya karena satu pencarian kini bisa menghasilkan
+ * BEBERAPA berkas (satu per bahasa).
+ */
+async function unduhWyzie(alamat: string): Promise<string> {
   // Alamatnya SUDAH lolos periksaAlamatSubtitle di bacaBalasanWyzie (https +
   // tolak jaringan internal). Pengalihan tetap tidak diikuti.
   const unduh = await ambilWyzie({
-    url: pilihan.alamat,
+    url: alamat,
     apa: "unduhan",
     timeoutMs: UNDUH_TIMEOUT_MS,
     tolakPengalihan: true,
@@ -583,15 +616,58 @@ async function lewatWyzie(imdbId: string, lang: string): Promise<HasilWyzie> {
 
   const buf = Buffer.from(await unduh.arrayBuffer());
   if (buf.byteLength > BATAS_SUBTITLE_BYTE) throw new Error("Berkasnya terlalu besar.");
-  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return { jalur: "isi", isi: buf.toString("utf-8") };
+  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return buf.toString("utf-8");
   try {
-    return {
-      jalur: "isi",
-      isi: gunzipSync(buf, { maxOutputLength: BATAS_SUBTITLE_BYTE }).toString("utf-8"),
-    };
+    return gunzipSync(buf, { maxOutputLength: BATAS_SUBTITLE_BYTE }).toString("utf-8");
   } catch {
     throw new Error("Berkas subtitle dari Wyzie rusak atau mengembang melebihi batas.");
   }
+}
+
+/**
+ * Jalur BERKUNCI (Wyzie) — dicoba lebih dulu kalau kuncinya terpasang.
+ *
+ * KENAPA ADA: jalur tanpa kunci berhenti di ~31 film per hari karena pelindung
+ * anti-bot penyedia. Kunci Wyzie gratis memberi 1.000 permintaan per hari UTC,
+ * jadi jauh lebih banyak film bisa dikerjakan dalam satu jalan.
+ *
+ * SATU pencarian mencakup semua bahasa yang didukung, lalu tiap bahasa yang
+ * ketemu diunduh. Jadi film yang sudah dikunjungi SELESAI untuk semua bahasa —
+ * tidak perlu dikunjungi lagi di putaran bahasa lain.
+ *
+ * Melempar `GalatWyzie` kalau Wyzie menolak dengan sebab yang jelas; pemanggil
+ * MENGHENTIKAN giliran, karena film berikutnya pasti ditolak juga.
+ */
+async function lewatWyzie(imdbId: string, diminta: string): Promise<HasilWyzie> {
+  const kunci = kunciWyzie();
+  if (!kunci) return { jalur: "mati" };
+
+  const bahasa = daftarBahasaCari(diminta);
+  const res = await ambilWyzie({
+    url: urlCariWyzie(imdbId, bahasa, kunci),
+    apa: "pencarian",
+    timeoutMs: CARI_TIMEOUT_MS,
+  });
+
+  const daftar = bacaBalasanWyzie(await bacaJsonAman(res));
+  const isi: Record<string, string> = {};
+
+  for (const [urutan, b] of bahasa.entries()) {
+    const pilihan = pilihWyzie(daftar, b);
+    if (!pilihan) continue;
+    try {
+      isi[b] = await unduhWyzie(pilihan.alamat);
+    } catch (e) {
+      // Penolakan penyedia (jatah habis, kunci ditahan) WAJIB naik apa pun
+      // bahasanya — ia menghentikan seluruh pekerjaan. Begitu pula kegagalan
+      // pada bahasa yang DIMINTA (urutan 0), karena itu tujuan utamanya.
+      // Tapi berkas rusak pada bahasa TAMBAHAN tidak boleh menggagalkan film
+      // yang bahasa utamanya sudah berhasil didapat.
+      if (e instanceof GalatWyzie || urutan === 0) throw e;
+    }
+  }
+
+  return Object.keys(isi).length ? { jalur: "isi", isi } : { jalur: "nihil" };
 }
 
 /** Cari + unduh subtitle satu film lewat nomor IMDb. null = tidak ada yang layak. */

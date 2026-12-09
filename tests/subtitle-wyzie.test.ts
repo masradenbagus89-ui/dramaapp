@@ -13,9 +13,12 @@ import { describe, it, expect } from "vitest";
 import {
   adaKunciWyzie,
   bacaBalasanWyzie,
+  bacaPenolakanWyzie,
+  headerWyzie,
   kunciWyzie,
   pilihWyzie,
   urlCariWyzie,
+  WYZIE_BASE,
 } from "../lib/subtitle-wyzie";
 
 describe("urlCariWyzie", () => {
@@ -107,5 +110,103 @@ describe("kunci dari env", () => {
   it("env kosong / spasi dianggap TIDAK terpasang", () => {
     expect(adaKunciWyzie({})).toBe(false);
     expect(adaKunciWyzie({ WYZIE_API_KEY: "   " })).toBe(false);
+  });
+});
+
+describe("WYZIE_BASE — alamat yang MELAYANI, bukan yang mengalihkan", () => {
+  it("memakai sub.wyzie.io, bukan sub.wyzie.ru", () => {
+    // Diukur 2026-12-09: `.ru` membalas 301 ke `.io`. Jawabannya tetap benar,
+    // tapi tiap pencarian jadi dua perjalanan jaringan — untuk 786 film itu 786
+    // perjalanan sia-sia. Tes ini merah kalau alamatnya dikembalikan ke `.ru`.
+    expect(WYZIE_BASE).toBe("https://sub.wyzie.io");
+    expect(urlCariWyzie("tt1", "id", "K")).toContain("https://sub.wyzie.io/search?");
+    expect(urlCariWyzie("tt1", "id", "K")).not.toContain("wyzie.ru");
+  });
+});
+
+describe("headerWyzie — menjelaskan diri supaya kunci tidak ditahan", () => {
+  it("mengirim User-Agent bernama + Referer situs sendiri", () => {
+    const h = headerWyzie("https://layarindo.online");
+    expect(h["User-Agent"]).toContain("Layarindo");
+    expect(h["User-Agent"]).toContain("layarindo.online");
+    expect(h.Referer).toBe("https://layarindo.online/");
+    expect(h.Accept).toBe("application/json");
+  });
+
+  it("tidak menggandakan garis miring di ujung", () => {
+    expect(headerWyzie("https://a.test///").Referer).toBe("https://a.test/");
+  });
+});
+
+describe("bacaPenolakanWyzie — satu angka, sebab yang berbeda-beda", () => {
+  // KENAPA SEKSI INI PENTING: 2026-12-08 satu sesi penuh habis untuk menebak
+  // arti "429". Penjaga di bawah mengunci bahwa tiap sebab punya LANGKAH
+  // PERBAIKAN sendiri, bukan satu pesan seragam.
+  it("429 ber-reset_at = jatah harian, dan waktunya dibawa keluar", () => {
+    const p = bacaPenolakanWyzie(429, {
+      code: 429,
+      message: "Daily request limit reached",
+      reset_at: "2026-12-10T00:00:00Z",
+    });
+    expect(p?.sebab).toBe("jatah-harian");
+    expect(p?.kembaliPada).toBe("2026-12-10T00:00:00Z");
+    expect(p?.pesan).toContain("1.000");
+    expect(p?.pesan).toContain("07.00 WIB");
+  });
+
+  it("429 bertulisan daily TANPA reset_at tetap dibaca jatah harian", () => {
+    expect(bacaPenolakanWyzie(429, { message: "Daily request limit reached" })?.sebab).toBe(
+      "jatah-harian",
+    );
+  });
+
+  it("429 biasa = terlalu sering, dan pesannya BERBEDA dari jatah harian", () => {
+    const rapat = bacaPenolakanWyzie(429, { message: "Too many requests" });
+    const harian = bacaPenolakanWyzie(429, { reset_at: "2026-12-10T00:00:00Z" });
+    expect(rapat?.sebab).toBe("terlalu-sering");
+    // Inti perbaikannya: dua keadaan ini menuntut tindakan berbeda, jadi
+    // pesannya TIDAK BOLEH sama. Kalau kelak disatukan, tes ini merah.
+    expect(rapat?.pesan).not.toBe(harian?.pesan);
+    expect(rapat?.pesan).toContain("KECEPATAN");
+  });
+
+  it("403 'Key on hold' menunjuk cara memulihkannya", () => {
+    const p = bacaPenolakanWyzie(403, { code: 403, message: "Key on hold" });
+    expect(p?.sebab).toBe("kunci-ditahan");
+    expect(p?.pesan).toContain("sub.wyzie.io/verify");
+  });
+
+  it("403 kunci tidak sah dibedakan dari kunci yang dibatasi", () => {
+    expect(bacaPenolakanWyzie(403, { message: "Invalid API key" })?.sebab).toBe("kunci-salah");
+    expect(
+      bacaPenolakanWyzie(403, { message: "Request not allowed for this key" })?.sebab,
+    ).toBe("kunci-dibatasi");
+  });
+
+  it("402 = saldo berbayar habis, bukan jatah harian", () => {
+    const p = bacaPenolakanWyzie(402, { message: "Balance used up" });
+    expect(p?.sebab).toBe("saldo-habis");
+    expect(p?.pesan).toContain("topup");
+  });
+
+  it("status lain BUKAN penolakan yang dikenali -> null, bukan menebak", () => {
+    expect(bacaPenolakanWyzie(500, { message: "boom" })).toBeNull();
+    expect(bacaPenolakanWyzie(404, null)).toBeNull();
+    // Body yang bukan objek tidak boleh membuatnya melempar.
+    expect(bacaPenolakanWyzie(429, "bukan objek")?.sebab).toBe("terlalu-sering");
+  });
+
+  it("tiap pesan MENYEBUT NAMA penyedianya", () => {
+    // Pesan lama cuma berkata "layanan subtitle", padahal ada DUA jalur —
+    // dan justru itu yang membuat laporan kegagalan tak bisa didiagnosa.
+    const semua = [
+      bacaPenolakanWyzie(429, { reset_at: "2026-12-10T00:00:00Z" }),
+      bacaPenolakanWyzie(429, { message: "slow down" }),
+      bacaPenolakanWyzie(403, { message: "Key on hold" }),
+      bacaPenolakanWyzie(403, { message: "Invalid API key" }),
+      bacaPenolakanWyzie(403, { message: "Request not allowed for this key" }),
+      bacaPenolakanWyzie(402, {}),
+    ];
+    for (const p of semua) expect(p?.pesan).toMatch(/Wyzie/);
   });
 });

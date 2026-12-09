@@ -375,3 +375,166 @@ describe("POST /api/admin/playly/subtitle/massal", () => {
     expect(ditulis).toHaveLength(0);
   });
 });
+
+describe("jalur BERKUNCI (Wyzie) + saklar jalur cadangan", () => {
+  /** Permintaan yang tercatat lengkap dengan headernya. */
+  const pinta: { url: string; init?: RequestInit }[] = [];
+
+  /** Film sebanyak n, semuanya ber-nomor IMDb sah. */
+  const filmSebanyak = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ videoId: `v${i}`, judul: `F${i}`, imdbId: "5433140" }));
+
+  beforeEach(() => {
+    process.env.WYZIE_API_KEY = "wyzie-kunci-uji";
+    pinta.length = 0;
+  });
+  afterEach(() => {
+    delete process.env.WYZIE_API_KEY;
+  });
+
+  /**
+   * fetch palsu yang bisa disetel per-penyedia.
+   * `wyzie` dan `osCari`/`osUnduh` masing-masing memulangkan Response sendiri.
+   */
+  function pasang(opsi: {
+    wyzie: () => Response;
+    osCari?: () => Response;
+    osUnduh?: () => Response;
+  }) {
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      pinta.push({ url: u, init });
+      dipanggil.push(u);
+      if (u.includes("wyzie")) return opsi.wyzie();
+      if (u.includes("rest.opensubtitles.org")) {
+        return (
+          opsi.osCari?.() ??
+          new Response(
+            JSON.stringify([
+              {
+                IDSubtitleFile: "555",
+                SubFileName: "film.srt",
+                SubFormat: "srt",
+                SubSize: "90000",
+                SubDownloadsCnt: "100",
+              },
+            ]),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          )
+        );
+      }
+      return (
+        opsi.osUnduh?.() ??
+        new Response(new Uint8Array(gzipSync(Buffer.from(SRT, "utf-8"))), { status: 200 })
+      );
+    });
+  }
+
+  /** Balasan Wyzie yang BERISI, bentuknya sesuai kontrak resmi (field `url`). */
+  const wyzieBerisi = () =>
+    new Response(
+      JSON.stringify([
+        {
+          id: "1955024019",
+          url: "https://sub.wyzie.io/c/abc/id/1955024019?format=srt&tok=xyz",
+          format: "srt",
+          language: "id",
+          display: "Indonesian",
+        },
+      ]),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+
+  it("mencari ke sub.wyzie.io (bukan .ru) dengan kunci + User-Agent bernama", async () => {
+    pasang({ wyzie: wyzieBerisi });
+    await POST(req({ lang: "id", film: filmSebanyak(1) }));
+
+    const cari = pinta.find((p) => p.url.includes("/search?"));
+    expect(cari?.url).toContain("https://sub.wyzie.io/search?");
+    expect(cari?.url).not.toContain("wyzie.ru");
+    expect(cari?.url).toContain("key=wyzie-kunci-uji");
+    const h = cari?.init?.headers as Record<string, string>;
+    expect(h["User-Agent"]).toContain("Layarindo");
+    expect(h.Referer).toBeTruthy();
+    // Jalur berkunci berhasil -> OpenSubtitles tidak disentuh sama sekali.
+    expect(dipanggil.some((u) => u.includes("opensubtitles"))).toBe(false);
+  });
+
+  it("429 ber-reset_at dari Wyzie: berhenti, dan pesannya menyebut JATAH HARIAN", async () => {
+    pasang({
+      wyzie: () =>
+        new Response(
+          JSON.stringify({ code: 429, message: "Daily request limit reached", reset_at: "2026-12-10T00:00:00Z" }),
+          { status: 429, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+    const res = await POST(req({ lang: "id", film: filmSebanyak(4) }));
+    const data = await res.json();
+
+    expect(data.kuotaHabis).toBe(true);
+    expect(data.pesanKuota).toContain("Jatah harian");
+    expect(data.pesanKuota).toContain("Wyzie");
+    // BUKAN pesan jalur tanpa kunci — dua penyedia tak boleh tertukar lagi.
+    expect(data.pesanKuota).not.toContain("OpenSubtitles");
+    // Berhenti SEKETIKA: film ke-2 dan seterusnya tidak digilas.
+    expect(data.hasil).toHaveLength(1);
+    expect(ditulis).toHaveLength(0);
+  });
+
+  it("kunci yang ditahan (403) memberi tahu cara memulihkannya", async () => {
+    pasang({
+      wyzie: () =>
+        new Response(JSON.stringify({ code: 403, message: "Key on hold" }), {
+          status: 403,
+          headers: { "Content-Type": "application/json" },
+        }),
+    });
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(2) }))).json();
+    expect(data.kuotaHabis).toBe(true);
+    expect(data.pesanKuota).toContain("sub.wyzie.io/verify");
+  });
+
+  it("JATAH JALUR CADANGAN HABIS tidak lagi menghentikan pekerjaan", async () => {
+    // ⚠️ INI PENJAGA BUG 2026-12-09. Dulu: satu film yang tidak ada di Wyzie
+    // menyeret pekerjaan ke OpenSubtitles, lalu kuota harian OpenSubtitles
+    // (~31 film) MENGHENTIKAN SELURUH giliran — padahal kunci Wyzie masih
+    // sehat dan masih punya ratusan jatah.
+    pasang({
+      // Wyzie sehat, cuma tidak punya film ini.
+      wyzie: () =>
+        new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }),
+      // Jalur cadangan: unduhannya dialihkan ke halaman verifikasi manusia.
+      osUnduh: () =>
+        new Response("", { status: 302, headers: { Location: "https://dl.opensubtitles.org/captcha2/x" } }),
+    });
+
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(3) }))).json();
+
+    // Pekerjaan JALAN TERUS sampai film terakhir.
+    expect(data.kuotaHabis).toBe(false);
+    expect(data.hasil).toHaveLength(3);
+    expect(data.hasil.every((b: { status: string }) => b.status === "nihil")).toBe(true);
+    // Alasannya ditulis APA ADANYA, bukan "belum ada subtitle" yang menyesatkan.
+    expect(data.hasil[2].keterangan).toMatch(/cadangan tanpa kunci sudah habis/i);
+    // SAKLAR bekerja: jalur cadangan diketuk untuk film PERTAMA saja.
+    expect(dipanggil.filter((u) => u.includes("rest.opensubtitles.org"))).toHaveLength(1);
+    // Jalur berkunci tetap dicoba untuk SEMUA film.
+    expect(dipanggil.filter((u) => u.includes("/search?"))).toHaveLength(3);
+  });
+
+  it("TANPA kunci Wyzie, kuota OpenSubtitles habis tetap menghentikan (tak ada jalan lain)", async () => {
+    delete process.env.WYZIE_API_KEY;
+    pasang({
+      wyzie: () => new Response("[]", { status: 200 }),
+      osUnduh: () =>
+        new Response("", { status: 302, headers: { Location: "https://dl.opensubtitles.org/captcha2/x" } }),
+    });
+
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(3) }))).json();
+    expect(data.pakaiKunci).toBe(false);
+    expect(data.kuotaHabis).toBe(true);
+    expect(data.hasil).toHaveLength(1);
+    // Wyzie tidak disentuh sama sekali saat kuncinya tidak terpasang.
+    expect(dipanggil.some((u) => u.includes("wyzie"))).toBe(false);
+  });
+});

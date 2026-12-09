@@ -11,10 +11,14 @@ import { pilihTerbaikDariImdb, rapikanImdbId, UKURAN_BATCH } from "@/lib/subtitl
 import {
   adaKunciWyzie,
   bacaBalasanWyzie,
+  bacaPenolakanWyzie,
+  headerWyzie,
   kunciWyzie,
+  type PenolakanWyzie,
   pilihWyzie,
   urlCariWyzie,
 } from "@/lib/subtitle-wyzie";
+import { SITE_URL } from "@/lib/site";
 import { setPlaylyVideoSubtitle } from "@/lib/store";
 import { segarkanCachePublik } from "@/lib/cache-publik";
 
@@ -88,10 +92,19 @@ const BATAS_429_BERUNTUN = 3;
 
 const ID_VIDEO_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** Pesan tunggal untuk keadaan "kuota penyedia habis" — dipakai route & panel. */
+/**
+ * Pesan tunggal untuk keadaan "kuota penyedia habis" — dipakai route & panel.
+ *
+ * PENYEDIANYA DISEBUT NAMANYA dengan sengaja. Ada DUA jalur di berkas ini
+ * (Wyzie yang berkunci dan OpenSubtitles yang tanpa kunci), dan pesan lama
+ * cuma berkata "penyedia subtitle" — sehingga membaca laporan kegagalan tidak
+ * memberi tahu jalur mana yang mentok. Itu menghabiskan satu sesi penuh pada
+ * 2026-12-08 untuk menebak sesuatu yang seharusnya tertulis.
+ */
 export const PESAN_KUOTA =
-  "Batas unduhan harian penyedia subtitle sudah tercapai — mereka menuntut verifikasi manusia. " +
-  "Yang sudah terisi tetap tersimpan. Coba lagi besok, atau pasang kunci API supaya batasnya jauh lebih besar.";
+  "Batas unduhan harian OpenSubtitles (jalur tanpa kunci) sudah tercapai — mereka menuntut " +
+  "verifikasi manusia. Yang sudah terisi tetap tersimpan. Coba lagi besok, atau pasang kunci " +
+  "API Wyzie supaya batasnya jauh lebih besar.";
 
 /**
  * Kuota penyedia habis.
@@ -122,8 +135,24 @@ export const PESAN_429 =
  */
 class Galat429 extends Error {
   constructor(apa: string) {
-    super(`Penyedia menolak karena terlalu sering (429) saat ${apa}.`);
+    super(`OpenSubtitles menolak karena terlalu sering (429) saat ${apa}.`);
     this.name = "Galat429";
+  }
+}
+
+/**
+ * Wyzie menolak dengan sebab yang SUDAH JELAS (jatah harian habis, kunci
+ * ditahan, kunci salah, saldo habis).
+ *
+ * Kelas sendiri karena akibatnya sama untuk semua sebab itu: jalur berkunci
+ * mati untuk giliran ini, jadi meneruskan ratusan film berikutnya hanya
+ * membuang waktu admin dan memperdalam pembatasan di sisi penyedia. Pesannya
+ * sudah bahasa yang dibaca admin — tinggal diteruskan ke panel.
+ */
+class GalatWyzie extends Error {
+  constructor(readonly penolakan: PenolakanWyzie) {
+    super(penolakan.pesan);
+    this.name = "GalatWyzie";
   }
 }
 
@@ -180,6 +209,15 @@ export async function POST(req: NextRequest) {
   let beruntun429 = 0;
   /** Pesan berhenti yang ditampilkan panel; berbeda antara kuota & laju. */
   let pesanBerhenti = PESAN_KUOTA;
+  /**
+   * SAKLAR jalur cadangan: true = OpenSubtitles (tanpa kunci) sudah menyatakan
+   * jatah hariannya habis, jadi berhenti mengetuknya untuk giliran ini.
+   *
+   * Dipisahkan dari `kuotaHabis` dengan sengaja. Jatah jalur cadangan yang
+   * habis BUKAN alasan menghentikan pekerjaan selama jalur berkunci masih
+   * sehat — itu persis kegagalan yang dibetulkan 2026-12-09.
+   */
+  let tanpaKunciHabis = false;
 
   for (const [i, mentah] of (body.film as unknown[]).entries()) {
     const f = (mentah ?? {}) as Record<string, unknown>;
@@ -200,15 +238,38 @@ export async function POST(req: NextRequest) {
     if (i > 0) await jeda(JEDA_MS);
 
     try {
-      // Jalur berkunci DULU (kuota 1.000/hari, 15 sumber); kalau kuncinya tidak
-      // dipasang atau tidak ketemu, jatuh ke jalur lama tanpa kunci.
-      const baris = (await lewatWyzie(imdbId, lang)) ?? (await satuFilm(imdbId, sublang));
+      // Jalur berkunci DULU (jatah 1.000/hari UTC, jauh lebih longgar).
+      const dariKunci = await lewatWyzie(imdbId, lang);
+      let baris: { isi: string } | null =
+        dariKunci.jalur === "isi" ? { isi: dariKunci.isi } : null;
+
+      // Jalur cadangan tanpa kunci dicoba HANYA kalau masih ada gunanya:
+      // kuncinya tidak terpasang (satu-satunya jalan), atau Wyzie tidak punya
+      // film ini DAN jatah cadangannya belum dinyatakan habis.
+      if (!baris && !(dariKunci.jalur === "nihil" && tanpaKunciHabis)) {
+        try {
+          baris = await satuFilm(imdbId, sublang);
+        } catch (e) {
+          // Jatah harian OpenSubtitles habis (~31 film) sementara kunci Wyzie
+          // masih melayani: matikan saja jalur cadangannya, JANGAN hentikan
+          // seluruh pekerjaan. Kalau kuncinya memang tidak terpasang, galatnya
+          // diteruskan apa adanya — di situ tidak ada jalan lain lagi.
+          if (e instanceof GalatKuota && dariKunci.jalur === "nihil") {
+            tanpaKunciHabis = true;
+            baris = null;
+          } else throw e;
+        }
+      }
+
       if (!baris) {
         hasil.push({
           videoId,
           judul,
           status: "nihil",
-          keterangan: "Belum ada subtitle untuk film ini.",
+          keterangan:
+            dariKunci.jalur === "nihil" && tanpaKunciHabis
+              ? "Tidak ada di Wyzie, dan jalur cadangan tanpa kunci sudah habis jatah hariannya."
+              : "Belum ada subtitle untuk film ini.",
         });
         continue;
       }
@@ -245,6 +306,15 @@ export async function POST(req: NextRequest) {
         status: "gagal",
         keterangan: err instanceof Error ? err.message : "Gagal diproses.",
       });
+      // Wyzie menolak dengan sebab yang jelas = berhenti SEKARANG, dan pakai
+      // pesannya sendiri: ia sudah menyebut sebab + langkah perbaikannya
+      // (jatah harian / kunci ditahan / saldo habis), bukan sekadar "ditolak".
+      if (err instanceof GalatWyzie) {
+        kuotaHabis = true;
+        pesanBerhenti = err.penolakan.pesan;
+        break;
+      }
+
       // Kuota habis = berhenti SEKARANG, termasuk film berikutnya di giliran
       // ini. Panel ikut berhenti lewat tanda `kuotaHabis` di balasan.
       if (err instanceof GalatKuota) {
@@ -334,13 +404,13 @@ async function cobaUlang(buat: () => Promise<Response>, apa: string): Promise<Re
       }
 
       if (res.status < 500) {
-        throw new Error(`Layanan subtitle membalas ${res.status} saat ${apa}.`);
+        throw new Error(`OpenSubtitles membalas ${res.status} saat ${apa}.`);
       }
-      galat = new Error(`Layanan subtitle membalas ${res.status} saat ${apa}.`);
+      galat = new Error(`OpenSubtitles membalas ${res.status} saat ${apa}.`);
     } catch (e) {
       // Galat yang kita lempar sendiri di atas tidak boleh diulang.
       if (e instanceof Galat429) throw e;
-      if (e instanceof Error && e.message.startsWith("Layanan subtitle membalas")) throw e;
+      if (e instanceof Error && e.message.startsWith("OpenSubtitles membalas")) throw e;
       galat = e;
     }
   }
@@ -368,69 +438,163 @@ function msRetryAfter(res: Response): number | null {
   return Number.isFinite(waktu) ? Math.max(0, waktu - Date.now()) : null;
 }
 
-/** Cari + unduh subtitle satu film lewat nomor IMDb. null = tidak ada yang layak. */
-/**
- * Jalur BERKUNCI (Wyzie) — dicoba lebih dulu kalau kuncinya terpasang.
- *
- * KENAPA ADA: jalur tanpa kunci berhenti di ~31 film per hari karena pelindung
- * anti-bot penyedia. Kunci Wyzie gratis memberi 1.000 permintaan/hari dan
- * mencari ke 15 sumber sekaligus, jadi seluruh katalog bisa selesai dalam satu
- * jalan.
- *
- * Memulangkan null = kunci tidak ada ATAU tidak ketemu, dan pemanggil lanjut
- * mencoba jalur lama. Gagal-AMAN: kunci yang salah tidak pernah menghentikan
- * seluruh fitur, cuma membuatnya kembali ke perilaku sebelumnya.
- */
-async function lewatWyzie(
-  imdbId: string,
-  lang: string,
-): Promise<{ isi: string } | null> {
-  const kunci = kunciWyzie();
-  if (!kunci) return null;
-
-  const res = await cobaUlang(
-    () =>
-      fetch(urlCariWyzie(imdbId, lang, kunci), {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(CARI_TIMEOUT_MS),
-      }),
-    "pencarian",
-  );
-
-  let mentah: unknown;
+/** Baca body sebagai JSON; null kalau bukan JSON (halaman blokir, body kosong). */
+async function bacaJsonAman(res: Response): Promise<unknown> {
   try {
-    mentah = await res.json();
-  } catch {
-    return null; // bentuk tak terduga -> jatuh ke jalur lama, bukan menebak
-  }
-
-  const pilihan = pilihWyzie(bacaBalasanWyzie(mentah), lang);
-  if (!pilihan) return null;
-
-  // Alamatnya SUDAH lolos periksaAlamatSubtitle di bacaBalasanWyzie (https +
-  // tolak jaringan internal). Pengalihan tetap tidak diikuti.
-  const unduh = await cobaUlang(
-    () =>
-      fetch(pilihan.alamat, {
-        cache: "no-store",
-        redirect: "manual",
-        signal: AbortSignal.timeout(UNDUH_TIMEOUT_MS),
-      }),
-    "unduhan",
-  );
-  if (unduh.status >= 300 && unduh.status < 400) return null;
-
-  const buf = Buffer.from(await unduh.arrayBuffer());
-  if (buf.byteLength > BATAS_SUBTITLE_BYTE) throw new Error("Berkasnya terlalu besar.");
-  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return { isi: buf.toString("utf-8") };
-  try {
-    return { isi: gunzipSync(buf, { maxOutputLength: BATAS_SUBTITLE_BYTE }).toString("utf-8") };
+    return await res.json();
   } catch {
     return null;
   }
 }
 
+/** Satu permintaan ke Wyzie, beserta apa yang sedang dikerjakannya. */
+type PintaWyzie = {
+  url: string;
+  /**
+   * Dipakai di pesan galat ("pencarian"/"unduhan"). Alamatnya sendiri TIDAK
+   * pernah ikut ke pesan mana pun: di dalamnya ada kunci API (rak backend §1,
+   * "Rahasia: secret TAK PERNAH masuk log atau body respons error").
+   */
+  apa: string;
+  timeoutMs: number;
+  /** true = jangan ikuti pengalihan (dipakai untuk unduhan). */
+  tolakPengalihan?: boolean;
+};
+
+/**
+ * Panggil Wyzie, dan terjemahkan penolakannya jadi sebab yang bisa
+ * ditindaklanjuti.
+ *
+ * KENAPA TIDAK memakai `cobaUlang`: kebijakan mengulangnya BERBEDA. Penolakan
+ * Wyzie yang sudah jelas (jatah harian habis, kunci ditahan, saldo habis)
+ * adalah jawaban FINAL — mengulanginya tidak mengubah hasil dan justru
+ * memperdalam pembatasan, hal yang dokumentasi resminya memang melarang. Yang
+ * diulang sekali hanya kegagalan SEMENTARA: galat jaringan dan 5xx.
+ *
+ * Ini pola "saklar" dari rak backend §2 butir 6 (layanan luar rapuh):
+ * berhenti mengetuk pintu yang sudah jelas dikunci.
+ */
+async function ambilWyzie(pinta: PintaWyzie): Promise<Response> {
+  let galat: unknown = null;
+
+  for (let percobaan = 0; percobaan < 2; percobaan++) {
+    if (percobaan > 0) await jeda(JEDA_ULANG_MS);
+
+    let res: Response;
+    try {
+      res = await fetch(pinta.url, {
+        headers: headerWyzie(SITE_URL),
+        cache: "no-store",
+        redirect: pinta.tolakPengalihan ? "manual" : "follow",
+        signal: AbortSignal.timeout(pinta.timeoutMs),
+      });
+    } catch (e) {
+      galat = e;
+      continue;
+    }
+
+    if (res.status < 400) return res;
+
+    const tolak = bacaPenolakanWyzie(res.status, await bacaJsonAman(res));
+    if (tolak) {
+      // Hanya "terlalu rapat" yang masuk akal ditunggu — dan menunggu
+      // `Retry-After` memang saran resmi penyedianya sendiri. Jatah harian
+      // TIDAK ditunggu: resetnya bisa belasan jam, dan menunggunya akan
+      // menggantung permintaan admin sampai diputus hosting.
+      const tunggu = msRetryAfter(res);
+      if (
+        tolak.sebab === "terlalu-sering" &&
+        percobaan === 0 &&
+        tunggu !== null &&
+        tunggu <= JEDA_429_MAKS_MS
+      ) {
+        await jeda(tunggu);
+        continue;
+      }
+      throw new GalatWyzie(tolak);
+    }
+
+    // Bukan penolakan yang dikenali: 4xx = jawaban final, 5xx = layak diulang.
+    const pesan = `Wyzie membalas ${res.status} saat ${pinta.apa}.`;
+    if (res.status < 500) throw new Error(pesan);
+    galat = new Error(pesan);
+  }
+
+  throw galat instanceof Error ? galat : new Error(`Gagal menghubungi Wyzie saat ${pinta.apa}.`);
+}
+
+/**
+ * Hasil jalur berkunci — TIGA keadaan, bukan dua.
+ *
+ * ⚠️ KENAPA DIBEDAKAN (bug yang dibetulkan 2026-12-09). Versi lama memulangkan
+ * `null` untuk "kunci tidak terpasang" DAN untuk "Wyzie menjawab baik tapi
+ * film ini tidak ada di sana". Pemanggilnya memperlakukan keduanya sama: jatuh
+ * ke jalur tanpa kunci. Akibatnya satu film yang kebetulan tidak ada di Wyzie
+ * menyeret pekerjaan ke OpenSubtitles — yang jatah hariannya cuma ~31 film —
+ * lalu `GalatKuota` dari jalur cadangan itu MENGHENTIKAN SELURUH giliran,
+ * padahal kunci Wyzie-nya masih sehat dan masih punya ratusan jatah. Dengan
+ * tiga keadaan ini, "tidak ada di Wyzie" bisa dijawab apa adanya.
+ */
+type HasilWyzie =
+  | { jalur: "mati" }
+  | { jalur: "nihil" }
+  | { jalur: "isi"; isi: string };
+
+/**
+ * Jalur BERKUNCI (Wyzie) — dicoba lebih dulu kalau kuncinya terpasang.
+ *
+ * KENAPA ADA: jalur tanpa kunci berhenti di ~31 film per hari karena pelindung
+ * anti-bot penyedia. Kunci Wyzie gratis memberi 1.000 permintaan per hari UTC,
+ * jadi jauh lebih banyak film bisa dikerjakan dalam satu jalan.
+ *
+ * Melempar `GalatWyzie` kalau Wyzie menolak dengan sebab yang jelas; pemanggil
+ * MENGHENTIKAN giliran, karena film berikutnya pasti ditolak juga.
+ */
+async function lewatWyzie(imdbId: string, lang: string): Promise<HasilWyzie> {
+  const kunci = kunciWyzie();
+  if (!kunci) return { jalur: "mati" };
+
+  const res = await ambilWyzie({
+    url: urlCariWyzie(imdbId, lang, kunci),
+    apa: "pencarian",
+    timeoutMs: CARI_TIMEOUT_MS,
+  });
+
+  const pilihan = pilihWyzie(bacaBalasanWyzie(await bacaJsonAman(res)), lang);
+  if (!pilihan) return { jalur: "nihil" };
+
+  // Alamatnya SUDAH lolos periksaAlamatSubtitle di bacaBalasanWyzie (https +
+  // tolak jaringan internal). Pengalihan tetap tidak diikuti.
+  const unduh = await ambilWyzie({
+    url: pilihan.alamat,
+    apa: "unduhan",
+    timeoutMs: UNDUH_TIMEOUT_MS,
+    tolakPengalihan: true,
+  });
+  if (unduh.status >= 300 && unduh.status < 400) {
+    // Diukur 2026-12-09: alamat unduh Wyzie (`/c/...`) menjawab LANGSUNG —
+    // tanpa `tok` ia membalas 401 JSON, bukan mengalihkan. Jadi cabang ini
+    // semestinya tak pernah kena. Kalau toh kena, ia DILAPORKAN sebagai
+    // kegagalan: versi lama memulangkannya sebagai "tidak ada subtitle", dan
+    // penyamaran itu bisa membuat seluruh katalog terbaca "tak punya subtitle"
+    // tanpa satu pun gejala.
+    throw new Error("Wyzie mengalihkan unduhan ke tempat lain; demi keamanan tidak diikuti.");
+  }
+
+  const buf = Buffer.from(await unduh.arrayBuffer());
+  if (buf.byteLength > BATAS_SUBTITLE_BYTE) throw new Error("Berkasnya terlalu besar.");
+  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return { jalur: "isi", isi: buf.toString("utf-8") };
+  try {
+    return {
+      jalur: "isi",
+      isi: gunzipSync(buf, { maxOutputLength: BATAS_SUBTITLE_BYTE }).toString("utf-8"),
+    };
+  } catch {
+    throw new Error("Berkas subtitle dari Wyzie rusak atau mengembang melebihi batas.");
+  }
+}
+
+/** Cari + unduh subtitle satu film lewat nomor IMDb. null = tidak ada yang layak. */
 async function satuFilm(
   imdbId: string,
   sublang: string,
@@ -462,7 +626,7 @@ async function satuFilm(
   }
   if (!Array.isArray(mentah)) {
     throw new Error(
-      "Layanan subtitle membalas bentuk yang tidak dikenali — biasanya tanda permintaan kita sedang ditolak, bukan tanda filmnya tak punya subtitle.",
+      "OpenSubtitles membalas bentuk yang tidak dikenali — biasanya tanda permintaan kita sedang ditolak, bukan tanda filmnya tak punya subtitle.",
     );
   }
 

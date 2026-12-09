@@ -7,27 +7,44 @@
 // "Making sure you're not a bot!" — batas harian tercapai, dan itu TIDAK bisa
 // (dan tidak boleh) diakali dari kode.
 //
-// Wyzie menyediakan kunci GRATIS dengan 1.000 permintaan/hari (dibaca dari
-// halaman resminya 2026-12-08: "Keys are free", "每日 1,000 次请求"), dan satu
-// kunci itu mencari ke 15 sumber sekaligus. 720 film = 720 pencarian, masih di
-// bawah batas.
+// Wyzie menyediakan kunci GRATIS dengan 1.000 permintaan per hari UTC.
 //
-// ⚠️ BATAS JUJUR: bentuk balasan Wyzie BELUM pernah dilihat utuh — endpointnya
-// menolak semua permintaan tanpa kunci, dan kunci itu milik owner (tidak boleh
-// lewat chat). Yang diketahui pasti dari contoh di halaman resminya:
+// ✅ KONTRAK RESMINYA SUDAH DIBACA 2026-12-09 (docs.wyzie.io/subs/usage/direct
+// dan /subs/usage/api-keys) — catatan lama di sini mengaku "bentuk balasan
+// belum pernah dilihat utuh", dan itu TIDAK BERLAKU LAGI. Yang terkonfirmasi:
 //
-//   GET /search?id=tt1727587&key=KUNCI&language=en
-//   [ { "language": "en", "display": "English", "format": "srt", "source": "charlie" } ]
+//   GET /search?id=tt3659388&key=KUNCI&language=en
+//   [ { "id": "1955024019",
+//       "url": "https://sub.wyzie.io/c/<..>?format=srt&encoding=UTF-8&tok=..",
+//       "format": "srt", "encoding": "UTF-8",
+//       "display": "English", "language": "en", ... } ]
 //
-// Nama field ALAMAT berkasnya tidak terlihat di contoh itu. Karena itu pembaca
-// di bawah mencoba beberapa nama yang lazim dan — kalau tak satu pun cocok —
-// memulangkan daftar KOSONG dengan sebab yang bisa dibaca admin, bukan menebak.
+// Jadi nama field alamatnya `url` — entri PERTAMA di FIELD_ALAMAT di bawah,
+// sehingga pembacanya memang cocok. Daftar nama lain tetap ditahan sebagai
+// gagal-aman kalau penyedia menambah bentuk baru; ia tidak merugikan apa pun.
+//
+// 💰 ONGKOS tiap panggilan (dari /subs/usage/api-keys, tabel "Hitting the
+// Limit") — angka ini yang menentukan berapa film bisa dikerjakan per hari:
+//   • pencarian = 1 permintaan per SUMBER yang dijalankan (bawaan: 1 sumber,
+//     namanya `charlie`; `source=all` memakai semua sumber = jauh lebih mahal)
+//   • unduhan   = 1 permintaan
+// Jadi satu film = 1 permintaan kalau subtitle-nya tak ada, 2 kalau ada.
 // -------------------------------------------------------------------------
 
 import { periksaAlamatSubtitle } from "./playly-subtitle";
 
-/** Alamat dasar API. Dipisah supaya bisa diganti tanpa menyentuh logika. */
-export const WYZIE_BASE = "https://sub.wyzie.ru";
+/**
+ * Alamat dasar API. Dipisah supaya bisa diganti tanpa menyentuh logika.
+ *
+ * ⚠️ WAJIB `.io`, JANGAN dikembalikan ke `.ru`. Diukur 2026-12-09:
+ * `https://sub.wyzie.ru/search?...` membalas `301 Moved Permanently` ke
+ * `https://sub.wyzie.io/search?...` — seluruh query ikut terbawa (kunci
+ * termasuk), jadi jawabannya tetap BENAR, tapi tiap pencarian menempuh dua
+ * perjalanan jaringan: satu cuma untuk diberi tahu "pindah ke sana".
+ * Untuk 786 film itu 786 perjalanan sia-sia plus satu titik gagal tambahan
+ * yang tidak membeli apa pun.
+ */
+export const WYZIE_BASE = "https://sub.wyzie.io";
 
 /** Nama field yang mungkin memuat alamat berkas subtitle. */
 const FIELD_ALAMAT = ["url", "link", "download", "file", "src", "subtitle", "href"];
@@ -58,6 +75,139 @@ export function urlCariWyzie(imdbId: string, lang: string, kunci: string): strin
     key: kunci,
   });
   return `${WYZIE_BASE}/search?${q.toString()}`;
+}
+
+/**
+ * Header yang menyertai TIAP permintaan ke Wyzie.
+ *
+ * KENAPA PERLU — bukan hiasan. Dokumentasi resminya ("Rate Limits and Avoiding
+ * Flags", docs.wyzie.io/subs/usage/rate-limits, dibaca 2026-12-09) menyebut
+ * kunci bisa DITAHAN OTOMATIS kalau lalu lintasnya bervolume tinggi dan datang
+ * dari IP datacenter/hosting — dan server kita memang di hosting (Railway),
+ * persis profil yang disebut itu. Dari daftar saran resminya, dua hal bisa
+ * dipenuhi dari kode: kirim `User-Agent` yang menjelaskan diri, dan `Referer`
+ * situs yang sungguhan memakai kunci itu. Sisanya (verifikasi domain) hanya
+ * bisa dikerjakan pemilik akun.
+ *
+ * Fungsi MURNI: alamat situs dikirim pemanggil, bukan dibaca dari env di sini,
+ * supaya bisa diuji tanpa merakit env palsu.
+ */
+export function headerWyzie(situs: string): Record<string, string> {
+  const bersih = situs.trim().replace(/\/+$/, "");
+  return {
+    Accept: "application/json",
+    "User-Agent": `Layarindo/1.0 (+${bersih})`,
+    Referer: `${bersih}/`,
+  };
+}
+
+/** Sebab penolakan Wyzie; tiap sebab punya LANGKAH PERBAIKAN yang berbeda. */
+export type SebabPenolakan =
+  | "jatah-harian"
+  | "terlalu-sering"
+  | "kunci-ditahan"
+  | "kunci-salah"
+  | "kunci-dibatasi"
+  | "saldo-habis";
+
+/** Penolakan Wyzie yang sudah diterjemahkan jadi sebab + langkah perbaikan. */
+export type PenolakanWyzie = {
+  sebab: SebabPenolakan;
+  /** Penjelasan + langkah perbaikan; tampil APA ADANYA ke admin. */
+  pesan: string;
+  /** Kapan penyedia bilang boleh kembali (ISO), kalau ia menyebutkannya. */
+  kembaliPada?: string;
+};
+
+/**
+ * Terjemahkan penolakan Wyzie jadi sebab yang bisa ditindaklanjuti.
+ *
+ * KENAPA ADA (pelajaran 2026-12-08, mahal): seluruh sesi habis untuk menebak
+ * ARTI satu angka. Owner menjalankan 701 film dan mendapat 376 kegagalan
+ * bertuliskan "Layanan subtitle membalas 429 saat pencarian" — satu pesan yang
+ * (a) tidak menyebut penyedia MANA yang menolak, padahal ada dua jalur, dan
+ * (b) tidak membedakan "jatah hari ini habis" dari "permintaanmu terlalu
+ * rapat". Keduanya menuntut tindakan yang BERBEDA: yang pertama ditunggu
+ * sampai tengah malam UTC, yang kedua diperlambat jedanya. Tanpa pembedaan
+ * itu, satu-satunya jalan maju adalah mencoba-coba.
+ *
+ * Pemetaannya diambil dari dokumentasi resmi, bukan dikira-kira
+ * (docs.wyzie.io/subs/usage/api-keys §"Hitting the Limit" + §"Key on Hold",
+ * dan /subs/usage/rate-limits §"What Gets a Key Flagged").
+ *
+ * Fungsi MURNI. `null` = bukan penolakan yang kita kenali; pemanggil
+ * menanganinya sebagai kegagalan biasa, BUKAN menebak sebabnya.
+ */
+export function bacaPenolakanWyzie(status: number, mentah: unknown): PenolakanWyzie | null {
+  const r = (mentah && typeof mentah === "object" ? mentah : {}) as Record<string, unknown>;
+  const kata = `${r.message ?? ""} ${r.details ?? ""}`.toLowerCase();
+  const kembaliPada = typeof r.reset_at === "string" && r.reset_at.trim() ? r.reset_at : undefined;
+
+  if (status === 402) {
+    return {
+      sebab: "saldo-habis",
+      pesan:
+        "Saldo berbayar Wyzie sudah habis, jadi pencarian & unduhan ditolak. Yang sudah terisi " +
+        "tetap tersimpan. Isi ulang di https://sub.wyzie.io/topup lalu jalankan lagi.",
+    };
+  }
+
+  if (status === 403) {
+    // "Key on hold" = ditahan OTOMATIS karena volume tinggi dari IP hosting.
+    // Ini risiko nyata bagi kita, bukan kemungkinan teoretis: server kita di
+    // Railway, dan dokumennya menyebut IP datacenter sebagai pemicunya.
+    if (/on hold|hold|paused/.test(kata)) {
+      return {
+        sebab: "kunci-ditahan",
+        pesan:
+          "Kunci Wyzie DITAHAN otomatis — biasanya karena banyak permintaan dari IP hosting, dan " +
+          "server kita memang di hosting. Yang sudah terisi tetap tersimpan. Cara memulihkannya " +
+          "seketika: verifikasi domain layarindo.online di https://sub.wyzie.io/verify (lewat DNS " +
+          "TXT atau meta tag). Kunci yang domainnya sudah terverifikasi tidak pernah ditahan " +
+          "otomatis lagi.",
+      };
+    }
+    if (/not allowed/.test(kata)) {
+      return {
+        sebab: "kunci-dibatasi",
+        pesan:
+          "Kunci Wyzie dibatasi hanya untuk IP/situs tertentu, dan server kita tidak termasuk. " +
+          "Buka dash.wyzie.io → API keys → \"Where Keys Work\", lalu longgarkan aturannya.",
+      };
+    }
+    return {
+      sebab: "kunci-salah",
+      pesan:
+        "Wyzie menolak kuncinya (tidak sah). Periksa WYZIE_API_KEY di panel hosting: bentuknya " +
+        "\"wyzie-\" + 32 karakter, dan pastikan tidak ada tanda kutip atau spasi yang ikut " +
+        "tersimpan.",
+    };
+  }
+
+  if (status === 429) {
+    // Dokumennya tegas: jatah gratis habis -> 429 "Daily request limit reached"
+    // DENGAN `reset_at` di JSON. Jadi dua penanda itulah yang dipakai, bukan
+    // tebakan dari banyaknya kegagalan.
+    if (kembaliPada || /daily|per day|limit reached/.test(kata)) {
+      return {
+        sebab: "jatah-harian",
+        kembaliPada,
+        pesan:
+          "Jatah harian kunci Wyzie sudah habis (paket gratis = 1.000 permintaan per hari UTC). " +
+          "Yang sudah terisi tetap tersimpan, dan tidak ada yang rusak. Jatahnya berganti tengah " +
+          "malam UTC = pukul 07.00 WIB; jalankan lagi sesudah itu.",
+      };
+    }
+    return {
+      sebab: "terlalu-sering",
+      pesan:
+        "Wyzie menolak karena permintaan kita terlalu rapat — ini soal KECEPATAN, bukan jatah " +
+        "harian. Yang sudah terisi tetap tersimpan. Coba lagi beberapa menit lagi; kalau " +
+        "berulang terus, jedanya perlu diperlambat.",
+    };
+  }
+
+  return null;
 }
 
 /**

@@ -99,43 +99,70 @@ galat jaringan & 5xx.
 
 ## 5. Bukti
 
-- Gerbang **LOLOS 5/5**: build ✓ · `tsc` 0 error · **233 berkas / 3.360 tes** (3.344 + 16 penjaga
-  baru, klop) · nol berkas rahasia di antrean.
-- **Uji-balik 3 titik, semuanya MERAH lalu hijau lagi:**
-  1. `WYZIE_BASE` dikembalikan ke `.ru` → **2 tes merah**.
-  2. Saklar jalur cadangan dicabut (fallback tak bersyarat + `GalatKuota` menghentikan) →
-     **1 tes merah** (yang persis mengunci bug §3).
-  3. Pesan "jatah harian" & "terlalu sering" disamakan + nama penyedia dihapus → **2 tes merah**.
+- Gerbang **LOLOS 5/5** (dijalankan 3×, terakhir atas `874833a`): build ✓ · `tsc` 0 error ·
+  **233 berkas / 3.367 tes** (3.344 + 23 penjaga baru, klop) · nol berkas rahasia di antrean.
+- **Uji-balik 8 titik, SEMUANYA merah lalu hijau lagi** — tiap angka di bawah = jumlah tes yang
+  jatuh saat perbaikannya dicabut:
+  1. `WYZIE_BASE` dikembalikan ke `.ru` → **2**.
+  2. Saklar jalur cadangan dicabut (fallback tak bersyarat + `GalatKuota` menghentikan) → **1**
+     (yang persis mengunci bug §3).
+  3. Pesan "jatah harian" & "terlalu sering" disamakan + nama penyedia dihapus → **2**.
+  4. Hanya bahasa pertama yang dikirim ke penyedia → **4**.
+  5. Bahasa yang diminta tidak lagi ditaruh paling depan → **1**.
+  6. `pilihWyzie` dilonggarkan lagi (menerima baris tanpa label bahasa) → **1**.
+  7. Pencarian disempitkan jadi satu bahasa → **3**.
+  8. Unduhan bahasa lain dihidupkan (ongkos per film naik) → **3**.
+- Tayang & diverifikasi di situs sungguhan **dua kali** (lihat §6 dan `HANDOFF.md` `## 2026-12-09`).
 - Pengukuran langsung ke penyedia (tanpa kunci, jadi nol jatah owner terpakai):
   `.ru` → **301** ke `.io` (query utuh) · `.io` tanpa kunci → **401** · kunci palsu → **403
   `{"code":403,"message":"Invalid API key"}`** (jadi 403 ≠ 429, dua keadaan yang beda) ·
   `/c/...` tanpa `tok` → **401 JSON, tanpa pengalihan**.
 
-## 6. Giliran owner — keputusan yang belum diambil
+## 6. Keputusan owner (diambil 2026-12-09) + penghematan yang menyusul
 
-Jatah gratis **1.000/hari UTC** tidak cukup untuk satu bahasa sekalipun (786 film). Tiga jalan,
-dan ini keputusan owner karena menyangkut uang:
+Jatah gratis **1.000/hari UTC** tidak cukup untuk satu bahasa sekalipun (786 film). Tiga jalan
+disajikan; owner memilih **"tetap gratis, bertahap"** — bukan Pro $5, bukan Discord.
 
-1. **Bayar Pro $5 sekali** (±Rp80.000) → 2.000.000 permintaan, **tidak kedaluwarsa**. Seluruh
-   katalog × 3 bahasa ≈ 3.500 permintaan, jadi $5 menutupinya ratusan kali. Ini **rekomendasi**:
-   sekali bayar, masalahnya hilang permanen, dan nol kode tambahan.
-2. **Tetap gratis, jalan bertahap** — ±1.000 permintaan/hari, jadi 3 bahasa selesai dalam ±4 hari.
-   Nol biaya, tapi owner harus menekan tombolnya tiap hari sesudah 07.00 WIB.
-3. **Tautkan akun Discord** → banner resmi di situsnya menjanjikan **+2.500 permintaan gratis**
-   (sekali). Nol biaya, meringankan, tapi tidak menghilangkan batasnya.
+✅ **Rilis `9a4730b`** (bug jalur cadangan + pesan penolakan yang bisa ditindaklanjuti) disetujui
+dan **TAYANG**: push `03:43:42Z`, `/api/health` `mulai` **`03:44:56Z`** → 74 detik.
 
-⚠️ **Dua hal lain yang BELUM dikerjakan dan sengaja menunggu keputusan di atas** (keduanya
-mengubah ongkos per film, jadi tak boleh dipasang diam-diam):
+### Penghematan yang menyusul — dan kenapa bentuk AKHIRNYA berbeda dari yang pertama dibangun
 
-- **`language=id,en,zh` dalam SATU pencarian.** Dokumennya menerima beberapa bahasa sekaligus
-  (`/search?id=..&language=en,es`). Artinya 3 bahasa bisa selesai dengan **786 pencarian**, bukan
-  2.358 — hemat ±67%. Ini mengubah arti tombol "jalankan satu bahasa" di panel, jadi perlu
-  persetujuan.
+Karena jatahnya tetap 1.000/hari, yang paling berguna adalah berhenti membuang permintaan.
+Dokumentasinya menerima beberapa bahasa dalam SATU pencarian (`language=en,es`).
+
+⚠️ **ANGKA YANG MENGUBAH KEPUTUSAN — ongkos pencarian ≠ ongkos unduhan:**
+
+| | pencarian | unduhan | per film |
+|---|---|---|---|
+| Satu bahasa (lama) | 1 | 1 | **2** |
+| Tiga bahasa, semua diunduh (`5a42acf`) | 1 | 3 | **4** |
+| Tiga bahasa DITANYAKAN, satu diunduh (`874833a`, dipakai) | 1 | 1 | **2** |
+
+`5a42acf` membuat **total** untuk menuntaskan katalog lebih murah (±3.144 vs ±4.716 permintaan),
+tapi **film yang dapat subtitle INDONESIA per hari turun separuh** — dan itu tujuan utama owner.
+Disajikan apa adanya, owner memilih **"Indonesia dulu, bahasa lain nanti"**, jadi `5a42acf`
+diarahkan ulang oleh `874833a` **sebelum tayang**.
+
+⭐ **Yang tetap dipertahankan dari pertanyaan yang lebih luas, tanpa satu permintaan tambahan:**
+kita jadi TAHU bahasa lain mana yang tersedia untuk film itu, lalu memberitahukannya ke admin
+(*"tersedia juga: en, zh"*). Itu menegakkan aturan yang lahir 2026-12-08 (`1ee5ec3`): pesan "tidak
+ketemu" wajib menyebut jalan yang MASIH terbuka. Film yang Indonesianya nihil tapi punya English
+sekarang mengatakannya.
+
+🔒 **Dijaga penjaga ONGKOS, bukan cuma penjaga tampilan:** satu tes mengunci 3 film = **6**
+permintaan ke penyedia. Kalau kelak unduhan bahasa lain ikut dihidupkan, jatah harian terbakar dua
+kali lebih cepat **tanpa satu pun error yang terlihat** — tes itulah yang merah.
+
+### Masih terbuka (belum dikerjakan, sengaja)
+
 - **`source=all`.** Bawaannya cuma **1** sumber (`charlie`); `all` memakai semua sumber yang
   dijangkau kunci → kemungkinan ketemu jauh lebih besar, **tapi ongkosnya 1 permintaan per
-  sumber**. Hanya masuk akal kalau jalan nomor 1 dipilih.
+  sumber**. Dengan jatah 1.000/hari ini justru memperlambat; baru masuk akal kalau kelak Pro.
 - **Verifikasi domain `layarindo.online` di `sub.wyzie.io/verify`** (DNS TXT atau meta tag, gratis).
   Bukan soal jatah, soal **ketahanan**: dokumennya menyebut kunci bisa ditahan otomatis karena
   volume tinggi dari **IP hosting**, dan server kita di Railway memang begitu. Kunci yang domainnya
-  terverifikasi "never auto-paused again". Kalau owner mau, meta tag-nya bisa saya pasang di kode —
-  tokennya harus owner ambil dari dashboard.
+  terverifikasi "never auto-paused again". Meta tag-nya bisa dipasang di kode — **tokennya harus
+  owner ambil dari dashboard**.
+- **Pro $5 sekali bayar** tetap tersedia kapan pun kalau owner berubah pikiran: 2.000.000
+  permintaan, tidak kedaluwarsa, dan seluruh katalog × 3 bahasa cuma ±3.500.

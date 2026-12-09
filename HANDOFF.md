@@ -90,7 +90,7 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-12-09 — ⏸️ **COMMIT `9a4730b` SIAP TAPI BELUM DI-PUSH — menunggu izin rilis owner + SATU keputusan berbiaya.** Lanjutan dari titik lanjut 2026-12-08 (ke-5). Keadaan: `main` lokal = **`9a4730b`**, sedangkan `origin/main` = `dramaku/main` = **`beaeeba`** (= **belum tayang**); pohon kerja bersih, antrean **KOSONG**. ✅ **Gerbang LOLOS 5/5** (build ✓ · `tsc` 0 error · **233 berkas / 3.360 tes** — 3.344 + 16 penjaga baru, klop · nol berkas rahasia), **uji-balik 3 titik MERAH** lalu hijau. 🪤 **PELAJARAN TERBESAR HARI INI: "dokumentasinya 404" BUKAN bukti dokumentasinya tidak ada.** Catatan kemarin menulis *"batas laju Wyzie TIDAK dipublikasikan"* sesudah `sub.wyzie.io/pricing|/docs|/api-reference` membalas 404 — padahal nav situsnya sendiri menunjuk host LAIN: **`docs.wyzie.io`**. Cukup ambil daftar `href` halaman depan penyedia lalu ikuti nav-nya; satu perintah, dan langkah pertama yang direncanakan ("owner cek dashboard dulu") jadi tak perlu lagi. ✅ **Angka resminya sekarang hitam-putih:** gratis **1.000 permintaan/hari UTC** (reset tengah malam UTC = **07.00 WIB**) · **Pro $5 SEKALI BAYAR → 2.000.000 permintaan, tidak kedaluwarsa** · pencarian = **1 permintaan per SUMBER** (bawaan cuma **1** sumber, `charlie`) + unduhan 1 · jatah gratis habis → **429 `Daily request limit reached` + `reset_at`**. ⭐ **Dugaan kemarin TERBUKTI BENAR** (tiga bahasa ≈ 2.075 pencarian di atas jatah 1.000), **tapi ada akibat yang belum terhitung: SATU bahasa untuk 786 film sudah menembus 1.000/hari** — jadi rencana "jalankan Indonesia saja" pasti berhenti lagi di sekitar film ke-700, bukan karena rusak. 🐛 **BUG NYATA ditemukan dari MEMBACA KODE, bukan dari gejala:** `lewatWyzie` memulangkan `null` untuk dua keadaan berbeda ("kunci tak terpasang" & "Wyzie tak punya film ini"), sehingga satu film yang tidak ada di Wyzie menyeret pekerjaan ke OpenSubtitles yang jatahnya cuma **~31 film/hari** — lalu `GalatKuota` dari jalur **CADANGAN** itu menghentikan **SELURUH** giliran, padahal kunci Wyzie masih sehat dengan ratusan jatah sisa. Diperbaiki: `HasilWyzie` jadi **3 keadaan** + **saklar** jalur cadangan (pola rak backend §2 butir 6) → pekerjaan jalan terus. ⭐ **ATURAN BARU: pesan galat WAJIB menyebut NAMA penyedia kalau ada lebih dari satu jalur** — *"Layanan subtitle membalas 429"* tak bisa menjawab "yang menolak Wyzie atau OpenSubtitles?", dan kekaburan satu kata itu menghabiskan sesi 2026-12-08. 🔴 **Giliran owner (2 hal, rincian di seksi):** (a) **izin push** — ini TOMBOL RILIS, bukan milik AI; (b) **keputusan $5 Pro vs tetap gratis vs tautkan Discord (+2.500 gratis)**. ⬇️ Rincian di seksi `## 2026-12-09`.
+**Terakhir diisi:** 2026-12-09 — ✅ **DUA RILIS TAYANG (`9a4730b` lalu `874833a`), antrean KOSONG.** Keadaan: `main` = `origin/main` = `dramaku/main` = **`874833a`**, pohon kerja bersih. Lanjutan dari titik lanjut 2026-12-08 (ke-5). 🪤 **PELAJARAN TERBESAR: "dokumentasinya 404" BUKAN bukti dokumentasinya tidak ada.** Catatan kemarin menulis *"batas laju Wyzie TIDAK dipublikasikan"* sesudah `sub.wyzie.io/pricing|/docs|/api-reference` membalas 404 — padahal nav situsnya sendiri menunjuk host LAIN: **`docs.wyzie.io`**. Cukup ambil daftar `href` halaman depan penyedia lalu ikuti nav-nya; satu perintah, dan langkah pertama yang direncanakan ("owner cek dashboard dulu") jadi tak perlu. ✅ **Angka resminya:** gratis **1.000 permintaan/hari UTC** (reset tengah malam UTC = **07.00 WIB**) · **Pro $5 SEKALI BAYAR → 2.000.000 permintaan tak kedaluwarsa** · **pencarian = 1 permintaan apa pun banyaknya bahasa yang ditanyakan** · **unduhan = 1 permintaan** · jatah habis → **429 `Daily request limit reached` + `reset_at`**. ⭐ Dugaan kemarin TERBUKTI BENAR (tiga bahasa ≈ 2.075 pencarian di atas jatah 1.000), **tapi satu bahasa untuk 786 film pun sudah menembus 1.000/hari** — jadi rencana "jalankan Indonesia saja" tetap akan berhenti, bukan karena rusak. 🐛 **BUG NYATA ditemukan dari MEMBACA KODE, bukan dari gejala (`9a4730b`):** `lewatWyzie` memulangkan `null` untuk dua keadaan berbeda ("kunci tak terpasang" & "Wyzie tak punya film ini"), sehingga satu film yang tidak ada di Wyzie menyeret pekerjaan ke OpenSubtitles yang jatahnya cuma **~31 film/hari** — lalu `GalatKuota` dari jalur **CADANGAN** itu menghentikan **SELURUH** giliran, padahal kunci Wyzie masih sehat dengan ratusan jatah sisa. Diperbaiki: 3 keadaan + **saklar** jalur cadangan (pola rak backend §2 butir 6). ⭐ **ATURAN BARU: pesan galat WAJIB menyebut NAMA penyedia kalau ada lebih dari satu jalur** — *"Layanan subtitle membalas 429"* tak bisa menjawab "yang menolak Wyzie atau OpenSubtitles?", dan kekaburan satu kata itu menghabiskan sesi 2026-12-08. Satu angka 429 kini dipisah jadi 6 sebab, masing-masing dengan langkah perbaikannya. 💰 **KEPUTUSAN OWNER: tetap pakai jatah GRATIS, bertahap** (menolak Pro $5 dan bonus Discord), lalu — sesudah melihat hitungan ongkos — **"Indonesia dulu, bahasa lain nanti"**. Itu mengarahkan ulang `5a42acf` lewat `874833a` **sebelum tayang**: pencarian tetap menanyakan `id,en,zh` (gratis) tapi **hanya bahasa yang diminta yang DIUNDUH**, jadi ongkos per film tetap **2 permintaan**, bukan 4. ⭐ Yang tetap dibeli pertanyaan lebih luas itu, nol permintaan tambahan: film yang Indonesianya nihil kini **menyebut bahasa lain yang tersedia** (*"tersedia juga: en, zh"*) — menegakkan aturan `1ee5ec3`. 🔒 Dikunci **penjaga ONGKOS**, bukan cuma tampilan: 3 film = **6** permintaan; kalau unduhan bahasa lain kelak dihidupkan, jatah terbakar 2× lebih cepat tanpa error apa pun — tes itu yang merah. ✅ **Gerbang LOLOS 5/5 tiga kali** (build ✓ · `tsc` 0 error · **233 berkas / 3.367 tes**, 3.344 + 23 penjaga baru), **uji-balik 8 titik SEMUANYA merah** lalu hijau. 🎯 **Bukti tayang (dua kali, diukur bukan ditebak):** push `03:43:42Z` → `mulai` **`03:44:56Z`** (74 detik); push `04:03:04Z` → `mulai` **`04:03:59Z`** (55 detik); 8 alamat penonton **200**; `POST /api/admin/playly/subtitle/massal` tetap **401** tanpa sesi. ⚠️ **BATAS JUJUR: seluruh jalur berkunci disusun dari dokumentasi resmi, BUKAN dari pemanggilan nyata ber-kunci** — kuncinya ada di Railway, tidak di komputer ini, jadi yang bisa membuktikannya hanya owner menjalankan isi massal. Kalau penyedia menolak daftar bahasa, gagalnya **KERAS di film pertama**, bukan senyap. 🔴 **Sisa milik owner:** buka `/admin/videos/playly#subtitle` sesudah **07.00 WIB** (jatah berganti), jalankan **Indonesia**, amati 10 film pertama. ⬇️ Rincian di seksi `## 2026-12-09`.
 
 **Sebelumnya:** 2026-12-08 (LIMA sesi: subtitle sendiri → banyak bahasa → iklan penyedia → isi massal → batas penyedia) — ⚠️ **KEPALA BERKAS INI SEMPAT TERTINGGAL LIMA SESI.** Baris "Terakhir diisi" di bawah masih bercerita 2026-12-07 (ke-5) padahal seksi `## 2026-12-07 (ke-6)`, `(ke-7)`, dan **lima** seksi `## 2026-12-08` sudah ada di bawahnya — kelimanya menambah seksi tanpa memperbarui ringkasan di kepala. Akibatnya nyata: sesi 2026-12-09 membaca dari atas dan **tertuju ke pekerjaan yang salah**, baru menemukan titik lanjut sesudah `grep ^## 2026-12-0`. ⭐ **Jadi: tiap sesi WAJIB memperbarui baris "Terakhir diisi" ini, bukan cuma menambah seksi.** Isi kelima sesi 12-08 (semuanya **SUDAH TAYANG**): `1ee5ec3` pesan "tidak ketemu" berhenti menyembunyikan jalan terbuka · `26da708` satu film boleh BANYAK bahasa · `8d25d7b` iklan penyedia yang belum dikenali berhenti tampil ke penonton · `9549115` isi subtitle OTOMATIS untuk semua film sekaligus · lalu `4b9e836` + `24a8dba` + `912c8d9` + `1f7dd0d` menangani penolakan penyedia (429 + kunci berkuota besar). Film bersubtitle saat itu **64 dari 786**, mutunya **diverifikasi bagus** (120 film diperiksa, nol salah bahasa). ⬇️ Rincian di seksi `## 2026-12-08` sampai `## 2026-12-08 (ke-5)`.
 
@@ -166,21 +166,55 @@
 
 ---
 
-## 2026-12-09 — ⏸️ `9a4730b` siap, BELUM di-push: kontrak Wyzie dibaca resmi + bug jalur cadangan ditutup
+## 2026-12-09 — ✅ DUA RILIS TAYANG: kontrak Wyzie dibaca resmi, bug jalur cadangan ditutup, ongkos per film dijaga
 
 > Menjawab titik lanjut seksi `## 2026-12-08 (ke-5)` di bawah. **Tidak ada yang rusak hari ini** —
-> yang dikerjakan: membaca kontrak penyedia dari sumber resminya, lalu menutup satu bug yang
-> ditemukan dari pembacaan kode.
+> yang dikerjakan: membaca kontrak penyedia dari sumber resminya, menutup satu bug yang ditemukan
+> dari pembacaan kode, lalu menghemat jatah sesuai arahan owner.
 
 ### Keadaan sekarang
 
 | Hal | Status |
 |---|---|
-| `main` lokal | **`9a4730b`** |
-| `origin/main` & `dramaku/main` | **`beaeeba`** — jadi perbaikan ini **BELUM tayang** |
+| `main` = `origin/main` = `dramaku/main` | **`874833a`** — **TAYANG** |
 | Pohon kerja | bersih · antrean **KOSONG** |
-| Gerbang | **LOLOS 5/5** · **233 berkas / 3.360 tes** · uji-balik **3 titik merah** lalu hijau |
-| Produksi | sehat: `/` `/film` `/api/dramas` → **200** · `/api/health` `mulai` `2026-12-08T12:41:13Z` |
+| Gerbang | **LOLOS 5/5 tiga kali** · **233 berkas / 3.367 tes** · uji-balik **8 titik merah** lalu hijau |
+| Produksi | 8 alamat penonton **200** · admin **401** tanpa sesi · `/api/health` `mulai` **`04:03:59Z`** |
+
+### Empat commit hari ini
+
+| Commit | Isi | Keadaan |
+|---|---|---|
+| `9a4730b` | Bug jalur cadangan + penolakan Wyzie yang bisa ditindaklanjuti | ✅ tayang (push `03:43:42Z` → `mulai` `03:44:56Z`, **74 detik**) |
+| `2c38106` | Catatan + kepala `HANDOFF`/`antrean` yang tertinggal 5 sesi | ✅ tayang bersamanya |
+| `5a42acf` | Satu pencarian untuk semua bahasa, **semua** diunduh | ⚠️ **diarahkan ulang sebelum tayang** — lihat di bawah |
+| `874833a` | Tanyakan semua bahasa, **unduh hanya yang diminta** | ✅ tayang (push `04:03:04Z` → `mulai` `04:03:59Z`, **55 detik**) |
+
+### 💰 Keputusan owner + angka yang mengubahnya
+
+Owner memilih **tetap pakai jatah GRATIS, bertahap** (menolak Pro $5 dan bonus Discord).
+
+Lalu muncul angka yang membalikkan rancangan pertama — **ongkos pencarian ≠ ongkos unduhan**:
+
+| | pencarian | unduhan | per film |
+|---|---|---|---|
+| Satu bahasa (lama) | 1 | 1 | **2** |
+| Tiga bahasa, semua diunduh (`5a42acf`) | 1 | 3 | **4** |
+| Tiga bahasa DITANYAKAN, satu diunduh (`874833a`, dipakai) | 1 | 1 | **2** |
+
+`5a42acf` memang membuat TOTAL untuk menuntaskan katalog lebih murah (±3.144 vs ±4.716), **tapi
+film yang dapat subtitle INDONESIA per hari turun separuh** — dan itu tujuan utama owner. Disajikan
+apa adanya, owner memilih **"Indonesia dulu, bahasa lain nanti"**, jadi `874833a` mengarahkannya
+ulang **sebelum tayang**.
+
+⭐ **Yang tetap dibeli oleh pertanyaan yang lebih luas, nol permintaan tambahan:** kita jadi tahu
+bahasa lain mana yang TERSEDIA, lalu menyebutkannya ke admin (*"tersedia juga: en, zh"*). Film yang
+Indonesianya nihil tapi punya English sekarang mengatakannya — menegakkan aturan `1ee5ec3`
+(2026-12-08): pesan "tidak ketemu" wajib menyebut jalan yang MASIH terbuka.
+
+🔒 **Dikunci penjaga ONGKOS, bukan cuma penjaga tampilan:** satu tes mengunci 3 film = **6**
+permintaan ke penyedia. Kalau kelak unduhan bahasa lain ikut dihidupkan, jatah harian terbakar dua
+kali lebih cepat **tanpa satu pun error yang terlihat** — tes itulah yang merah.
 
 ### Langkah 1 handoff kemarin: TIDAK PERLU lagi (sudah terjawab tanpa dashboard)
 
@@ -251,33 +285,38 @@ Satu angka `429` juga dipisah jadi sebab-sebab yang **langkah perbaikannya berbe
 (tunggu 07.00 WIB) · terlalu rapat (perlambat jeda) · kunci ditahan (verifikasi domain) · kunci
 salah (periksa env) · kunci dibatasi (aturan di dashboard) · saldo habis (isi ulang).
 
-### 🔴 Giliran owner — DUA hal
+### ⚠️ BATAS JUJUR — apa yang BELUM terbukti
 
-1. **Izin push.** Commit `9a4730b` lolos gerbang tapi **sengaja belum di-push**: push ke
-   `origin main` = **TOMBOL RILIS**, izinnya milik owner (AGENTS.md §5.5). Kalau disetujui:
-   `git push dramaku main` lalu `git push origin main`.
-2. **Keputusan berbiaya — jatah gratis tidak cukup untuk satu bahasa sekalipun.** Tiga jalan:
-   - 💰 **Pro $5 sekali bayar** (±Rp80.000) → 2.000.000 permintaan, tak kedaluwarsa. Seluruh
-     katalog × 3 bahasa ≈ 3.500 permintaan, jadi $5 menutupinya **ratusan kali**.
-     **← rekomendasi:** sekali bayar, batasnya hilang permanen, nol kode tambahan.
-   - 🆓 **Tetap gratis, bertahap** — ±1.000/hari, 3 bahasa selesai ±4 hari, tapi owner menekan
-     tombolnya tiap hari sesudah 07.00 WIB.
-   - 🔗 **Tautkan akun Discord** → banner resmi situsnya menjanjikan **+2.500 permintaan gratis**
-     (sekali). Meringankan, tidak menghilangkan batas.
+Seluruh jalur berkunci di atas disusun dari **dokumentasi resmi**, BUKAN dari pemanggilan nyata
+ber-kunci: kuncinya ada di Railway, tidak di komputer ini. Yang sudah terbukti dari pengukuran
+langsung cuma bagian tanpa kunci (`.ru` → 301 · `.io` tanpa kunci → 401 · kunci palsu → 403 ·
+`/c/...` tanpa `tok` → 401 tanpa pengalihan). **Yang bisa membuktikan sisanya hanya owner
+menjalankan isi massal.** Kalau penyedia menolak daftar bahasa, gagalnya **KERAS di film pertama**
+— bukan senyap, jadi akan langsung terlihat.
 
-⏳ **Tiga hal yang SENGAJA belum dikerjakan** karena mengubah ongkos per film / butuh token owner
-(jangan dipasang diam-diam):
+### 🔴 Sisa milik owner
 
-- **`language=id,en,zh` dalam SATU pencarian** — dokumennya menerima beberapa bahasa sekaligus,
-  jadi 3 bahasa bisa selesai dengan **786 pencarian** bukan 2.358 (**hemat ±67%**). Ini mengubah
-  arti tombol "jalankan satu bahasa" di panel, jadi perlu persetujuan.
-- **`source=all`** — bawaannya cuma **1** sumber, jadi kemungkinan ketemu bisa jauh lebih besar,
-  **tapi ongkosnya 1 permintaan per sumber**. Hanya masuk akal kalau Pro dipilih.
+Buka `/admin/videos/playly#subtitle` **sesudah 07.00 WIB** (saat itu jatah harian Wyzie berganti),
+pastikan muncul hijau **"✓ Kunci API terpasang"**, lalu jalankan **satu bahasa: Indonesia**. Amati
+10 film pertama:
+
+- ada yang **"terisi"** → jalan; biarkan sampai selesai atau sampai jatah 1.000 habis (pesannya
+  akan menyebut sendiri "jatah harian … berganti tengah malam UTC = 07.00 WIB");
+- berhenti dengan pesan **"kunci … DITAHAN"** → kerjakan verifikasi domain di bawah;
+- berhenti dengan pesan **"kuncinya tidak sah"** → `WYZIE_API_KEY` di Railway perlu diperiksa
+  (bentuknya `wyzie-` + 32 karakter, tanpa tanda kutip ikut tersimpan).
+
+⏳ **Dua hal yang SENGAJA belum dikerjakan:**
+
 - **Verifikasi domain `layarindo.online` di `sub.wyzie.io/verify`** (gratis, DNS TXT atau meta tag).
   Bukan soal jatah, soal **ketahanan**: dokumennya menyebut kunci bisa ditahan otomatis karena
   volume tinggi dari **IP hosting**, dan server kita di Railway memang begitu; kunci yang domainnya
-  terverifikasi *"never auto-paused again"*. Meta tag-nya bisa saya pasang di kode — **tokennya
-  harus owner ambil dari dashboard**.
+  terverifikasi *"never auto-paused again"*. Meta tag-nya bisa dipasang di kode — **tokennya harus
+  owner ambil dari dashboard**.
+- **`source=all`** — bawaannya cuma **1** sumber (`charlie`), jadi kemungkinan ketemu bisa jauh
+  lebih besar, **tapi ongkosnya 1 permintaan per sumber**. Dengan jatah 1.000/hari ini justru
+  memperlambat; baru masuk akal kalau kelak Pro ($5 sekali bayar → 2.000.000 permintaan, tidak
+  kedaluwarsa) dipilih.
 
 📄 Rincian + angka lengkap: `docs/lintasai/rencana/2026-12-09-kontrak-wyzie-dan-saklar-jalur-cadangan.md`
 

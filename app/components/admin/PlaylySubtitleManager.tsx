@@ -132,6 +132,18 @@ export default function PlaylySubtitleManager({
     berhenti: boolean;
   }>(null);
   const [langMassal, setLangMassal] = useState("id");
+  /**
+   * Pesan milik KOTAK ISI MASSAL — sengaja TERPISAH dari `pesan` di atas.
+   *
+   * ⚠️ KENAPA DIPISAH (bug 2026-12-09, ketemu dari tangkapan layar owner):
+   * `pesan` hanya digambar DI DALAM kartu film yang sedang dibuka. Isi massal
+   * memakai state yang sama untuk melaporkan alasan berhentinya, sehingga
+   * kalimat sepenting "Jatah harian kunci Wyzie sudah habis…" disimpan dengan
+   * benar lalu TIDAK PERNAH TERLIHAT — layar cuma menulis "1 gagal · selesai"
+   * tanpa sebab. Satu state untuk dua tempat yang berbeda = pesan mendarat di
+   * tempat yang salah, tanpa error apa pun.
+   */
+  const [pesanMassal, setPesanMassal] = useState<Pesan | null>(null);
   const [laporan, setLaporan] = useState<
     { judul: string; status: string; keterangan: string }[]
   >([]);
@@ -206,7 +218,7 @@ export default function PlaylySubtitleManager({
     const { layak, dilewati } = calon;
 
     mintaBerhenti.current = false;
-    setPesan(null);
+    setPesanMassal(null);
     setLaporan([]);
     setJalan({
       lang: langMassal,
@@ -220,7 +232,7 @@ export default function PlaylySubtitleManager({
 
     if (!layak.length) {
       setJalan(null);
-      setPesan({
+      setPesanMassal({
         jenis: "gagal",
         teks:
           `Tidak ada film yang bisa diisi otomatis untuk bahasa itu. ` +
@@ -246,7 +258,7 @@ export default function PlaylySubtitleManager({
         });
         const data = await res.json().catch(() => null);
         if (!res.ok) {
-          setPesan({
+          setPesanMassal({
             jenis: "gagal",
             teks: data?.error ?? `Berhenti di tengah jalan (kode ${res.status}).`,
           });
@@ -274,7 +286,17 @@ export default function PlaylySubtitleManager({
                 }
               : j,
           );
-          setPesan({
+          // Baris giliran TERAKHIR tetap dicatat. Sebelumnya `break` di bawah
+          // melompatinya, jadi film yang memicu berhentinya tidak pernah masuk
+          // daftar "lihat daftarnya" — satu-satunya tempat yang memuat pesan
+          // mentah penyedia berikut angka statusnya hilang bersamanya.
+          setLaporan((lama) => [
+            ...lama,
+            ...baris
+              .filter((b) => b.status !== "terisi")
+              .map((b) => ({ judul: b.judul, status: b.status, keterangan: b.keterangan })),
+          ]);
+          setPesanMassal({
             jenis: "gagal",
             teks: data.pesanKuota ?? "Batas unduhan penyedia tercapai. Coba lagi besok.",
           });
@@ -303,7 +325,7 @@ export default function PlaylySubtitleManager({
             : j,
         );
       } catch {
-        setPesan({ jenis: "gagal", teks: "Koneksi terputus. Yang sudah terisi tetap tersimpan." });
+        setPesanMassal({ jenis: "gagal", teks: "Koneksi terputus. Yang sudah terisi tetap tersimpan." });
         break;
       }
     }
@@ -592,8 +614,17 @@ export default function PlaylySubtitleManager({
 
           {jalan && (
             <p className="text-xs text-zinc-300">
-              {jalan.selesai} / {jalan.total} film ·{" "}
-              <strong className="text-emerald-400">{jalan.terisi} terisi</strong> ·{" "}
+              {/* BAHASANYA DISEBUT (bug 2026-12-09). Angka ini beku sejak
+                  pekerjaan dimulai, sedangkan baris "siap diisi" di atas ikut
+                  pilihan dropdown SEKARANG. Begitu admin mengganti dropdown
+                  sesudah menjalankan, keduanya terbaca saling bertentangan
+                  ("1 / 722 film" vs "48 siap diisi") padahal dua-duanya benar
+                  — cuma untuk bahasa yang berbeda. */}
+              {jalan.selesai} / {jalan.total} film{" "}
+              <span className="text-zinc-400">
+                ({BAHASA.find((b) => b.kode === jalan.lang)?.label ?? jalan.lang})
+              </span>{" "}
+              · <strong className="text-emerald-400">{jalan.terisi} terisi</strong> ·{" "}
               {jalan.nihil} tidak ada · {jalan.gagal} gagal
               {jalan.berhenti ? " · selesai" : " · sedang berjalan..."}
             </p>
@@ -614,6 +645,26 @@ export default function PlaylySubtitleManager({
                 hari karena penyedia menuntut verifikasi manusia.
               </span>
             )}
+          </p>
+        )}
+
+        {/* ALASAN BERHENTI — digambar DI SINI, di kotak isi massal.
+            Sebelum 2026-12-09 pesannya memakai state `pesan` yang hanya
+            tergambar di dalam kartu film yang sedang dibuka, jadi kalimat
+            sepenting "Jatah harian kunci Wyzie sudah habis…" tersimpan dengan
+            benar lalu tak pernah terlihat — layar cuma menulis "1 gagal ·
+            selesai" tanpa sebab, dan owner tak punya jalan untuk tahu apakah
+            itu kerusakan atau hal biasa. */}
+        {pesanMassal && (
+          <p
+            role="status"
+            className={
+              pesanMassal.jenis === "ok"
+                ? "mt-2 text-xs text-emerald-400"
+                : "mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-200"
+            }
+          >
+            {pesanMassal.teks}
           </p>
         )}
 

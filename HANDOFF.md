@@ -90,7 +90,7 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-12-09 — ✅ **EMPAT RILIS TAYANG (`9a4730b` → `874833a` → `0946e94` → `e06c8a7`), antrean KOSONG, dan FITURNYA TERBUKTI BEKERJA PADA DATA NYATA.** Keadaan: `main` = `origin/main` = `dramaku/main` = **`e06c8a7`**, pohon kerja bersih. 🎉 **Owner menjalankan isi massal: 676 dari 793 film kini bersubtitle** — kemarin masih **64 dari 786**. Satu putaran: `148/148 film · 120 terisi · 0 tidak ada · 28 gagal`. ⭐ **BUKTI multi-bahasa bekerja, dari aritmetika owner sendiri:** jalur cadangan tanpa kunci mentok **~31 film/hari**, jadi dari 120 yang terisi **minimal 89 PASTI dari Wyzie**. ✅ **Mutu diperiksa pada hasil hari ini, bukan ditebak:** 5 film disampel lewat `/api/playly/subtitle?id=..&lang=id` → semuanya **200**, isinya **benar-benar bahasa Indonesia**, dan cocok filmnya (*Esok Tanpa Ibu* → "Ibu, apakah kamu sudah selesai?" · *Qodrat* → "Audzubillah… Bismillahirrahmanirrahim." · *Dead Howling* → "Virus yang sangat menular…"). ⭐ **Dead Howling** justru film yang 2026-12-08 tercatat **NOL subtitle Indonesia** lewat jalur lama — sekarang ada, 68 KB. 🐛 **TEMUAN DARI LAYAR OWNER: "0 tidak ada" padahal "28 gagal" itu MUSTAHIL secara wajar, dan itu petunjuknya.** Tabel galat resmi Wyzie (`docs.wyzie.io/subs/usage/direct` §Errors) menyebut **404 = "No subtitles found"** — JAWABAN, bukan kerusakan. Kode memperlakukan tiap 4xx sebagai kegagalan, jadi film yang memang tak punya subtitle dilaporkan sebagai error. ❗ **BUKAN bug rilis pagi ini** — diperiksa ke `beaeeba`: `if (res.status < 500) throw` sudah ada di sana; `9a4730b` membawanya ikut, tidak menciptakannya. **Dua kerugiannya**, yang kedua lebih mahal: (1) owner melihat "28 gagal" lalu wajar mencoba ulang, membakar jatah untuk film yang memang kosong; (2) karena 404 dilempar sebagai galat, **jalur cadangan OpenSubtitles TIDAK PERNAH dicoba** untuk ke-28 film itu. Diperbaiki lewat `terima404` pada pinta PENCARIAN saja — unduhan sengaja tetap menganggap 404 kegagalan, karena di situ pencarian barusan sudah menjanjikan berkasnya ada. ➕ Dua sebab lain dari tabel resmi yang belum dikenali: **401 "API key required"** (kunci tak terkirim — env kosong) dibedakan dari **403 "Invalid API key"** (isinya salah), dan **403 "Provider not available on free plan"** (sumber Pro-only; gratis cuma boleh charlie/oscar/quebec/xray) yang tadinya jatuh ke tuduhan keliru "kuncinya tidak sah". 💰 **Ongkos yang baru diketahui: 404 TETAP menghabiskan 1 permintaan, 400 tidak ditagih.** Putaran tadi memakai ±**268** dari **1.000** jatah harian. 🔢 **Sisa 117 film tanpa subtitle Indonesia = 28 (404, memang tak ada) + 89 (BELUM dicocokkan ke IMDb)** — angkanya klop persis, jadi **pengungkit terbesar berikutnya ada di menu IMDb, bukan di subtitle**. ✅ **Celah itu LANGSUNG DITUTUP atas permintaan owner (`e06c8a7`):** hitungan "belum punya nomor IMDb" dulu hanya muncul kalau daftar layaknya KOSONG, jadi ke-89 film yang terhalang tak pernah disebut dan angkanya cuma ketahuan lewat aritmetika. Panel kini menulis pembagiannya SEBELUM tombol ditekan ("148 siap diisi · 89 tidak bisa ikut · 556 sudah terisi"), dihitung di SATU tempat lalu dipakai tampilan DAN tombolnya supaya angka yang dibaca tak pernah menyimpang dari yang dikerjakan. Terbukti sampai ke browser: teksnya ada di chunk produksi `/_next/static/chunks/20r36i_-07yhu.js`. ✅ **Gerbang LOLOS 5/5 lima kali** (build ✓ · `tsc` 0 error · **234 berkas / 3.378 tes**), **uji-balik 12 titik SEMUANYA merah** lalu hijau. 🎯 **Bukti tayang, tiga kali diukur:** push `03:43:42Z`→`mulai` `03:44:56Z` (74 dtk) · `04:03:04Z`→`04:03:59Z` (55 dtk) · `04:40:35Z`→`04:41:31Z` (56 dtk). 🔴 **Sisa milik owner:** jalankan lagi isi massal (sisa jatah ±732) — ke-28 film itu kini akan terbaca **"tidak ada"**, dan jalur cadangan akhirnya dicoba untuk mereka sehingga sebagian mungkin justru terisi. ⬇️ Rincian di seksi `## 2026-12-09`.
+**Terakhir diisi:** 2026-12-09 — ✅ **LIMA RILIS TAYANG (`9a4730b` → `874833a` → `0946e94` → `e06c8a7` → `6ca2e99`), antrean KOSONG, dan FITURNYA TERBUKTI BEKERJA PADA DATA NYATA.** Keadaan: `main` = `origin/main` = `dramaku/main` = **`6ca2e99`**, pohon kerja bersih. 🎉 **Owner menjalankan isi massal: 676 dari 793 film kini bersubtitle** — kemarin masih **64 dari 786**. Satu putaran: `148/148 film · 120 terisi · 0 tidak ada · 28 gagal`. ⭐ **BUKTI multi-bahasa bekerja, dari aritmetika owner sendiri:** jalur cadangan tanpa kunci mentok **~31 film/hari**, jadi dari 120 yang terisi **minimal 89 PASTI dari Wyzie**. ✅ **Mutu diperiksa pada hasil hari ini, bukan ditebak:** 5 film disampel lewat `/api/playly/subtitle?id=..&lang=id` → semuanya **200**, isinya **benar-benar bahasa Indonesia**, dan cocok filmnya (*Esok Tanpa Ibu* → "Ibu, apakah kamu sudah selesai?" · *Qodrat* → "Audzubillah… Bismillahirrahmanirrahim." · *Dead Howling* → "Virus yang sangat menular…"). ⭐ **Dead Howling** justru film yang 2026-12-08 tercatat **NOL subtitle Indonesia** lewat jalur lama — sekarang ada, 68 KB. 🐛 **TEMUAN DARI LAYAR OWNER: "0 tidak ada" padahal "28 gagal" itu MUSTAHIL secara wajar, dan itu petunjuknya.** Tabel galat resmi Wyzie (`docs.wyzie.io/subs/usage/direct` §Errors) menyebut **404 = "No subtitles found"** — JAWABAN, bukan kerusakan. Kode memperlakukan tiap 4xx sebagai kegagalan, jadi film yang memang tak punya subtitle dilaporkan sebagai error. ❗ **BUKAN bug rilis pagi ini** — diperiksa ke `beaeeba`: `if (res.status < 500) throw` sudah ada di sana; `9a4730b` membawanya ikut, tidak menciptakannya. **Dua kerugiannya**, yang kedua lebih mahal: (1) owner melihat "28 gagal" lalu wajar mencoba ulang, membakar jatah untuk film yang memang kosong; (2) karena 404 dilempar sebagai galat, **jalur cadangan OpenSubtitles TIDAK PERNAH dicoba** untuk ke-28 film itu. Diperbaiki lewat `terima404` pada pinta PENCARIAN saja — unduhan sengaja tetap menganggap 404 kegagalan, karena di situ pencarian barusan sudah menjanjikan berkasnya ada. ➕ Dua sebab lain dari tabel resmi yang belum dikenali: **401 "API key required"** (kunci tak terkirim — env kosong) dibedakan dari **403 "Invalid API key"** (isinya salah), dan **403 "Provider not available on free plan"** (sumber Pro-only; gratis cuma boleh charlie/oscar/quebec/xray) yang tadinya jatuh ke tuduhan keliru "kuncinya tidak sah". 💰 **Ongkos yang baru diketahui: 404 TETAP menghabiskan 1 permintaan, 400 tidak ditagih.** Putaran tadi memakai ±**268** dari **1.000** jatah harian. 🔢 **Sisa 117 film tanpa subtitle Indonesia = 28 (404, memang tak ada) + 89 (BELUM dicocokkan ke IMDb)** — angkanya klop persis, jadi **pengungkit terbesar berikutnya ada di menu IMDb, bukan di subtitle**. ✅ **Celah itu LANGSUNG DITUTUP atas permintaan owner (`e06c8a7`):** hitungan "belum punya nomor IMDb" dulu hanya muncul kalau daftar layaknya KOSONG, jadi ke-89 film yang terhalang tak pernah disebut dan angkanya cuma ketahuan lewat aritmetika. Panel kini menulis pembagiannya SEBELUM tombol ditekan ("148 siap diisi · 89 tidak bisa ikut · 556 sudah terisi"), dihitung di SATU tempat lalu dipakai tampilan DAN tombolnya supaya angka yang dibaca tak pernah menyimpang dari yang dikerjakan. Terbukti sampai ke browser: teksnya ada di chunk produksi `/_next/static/chunks/20r36i_-07yhu.js`. ✅ **Gerbang LOLOS 5/5 enam kali** (build ✓ · `tsc` 0 error · **235 berkas / 3.382 tes**), **uji-balik 15 titik SEMUANYA merah** lalu hijau. 🎯 **Bukti tayang, tiga kali diukur:** push `03:43:42Z`→`mulai` `03:44:56Z` (74 dtk) · `04:03:04Z`→`04:03:59Z` (55 dtk) · `04:40:35Z`→`04:41:31Z` (56 dtk). 🔴 **Sisa milik owner:** jalankan lagi isi massal (sisa jatah ±732) — ke-28 film itu kini akan terbaca **"tidak ada"**, dan jalur cadangan akhirnya dicoba untuk mereka sehingga sebagian mungkin justru terisi. 🐛 **BUG KETIGA, ketemu lagi dari tangkapan layar owner (`6ca2e99`): isi massal berhenti TANPA menyebut sebabnya** — layar cuma menulis "1 / 722 film · 1 gagal · selesai". ⭐ **Pelajarannya: SATU STATE UNTUK DUA TEMPAT = pesan mendarat di tempat yang salah, tanpa error apa pun.** Isi massal memakai state `pesan` yang sama dengan editor per-film, padahal `pesan` HANYA digambar di dalam kartu film yang sedang dibuka — jadi kalimat yang baru dibuat tepat hari itu ("Jatah harian kunci Wyzie sudah habis…") tersimpan benar lalu TAK PERNAH TERLIHAT. Dua sebab lain ikut ditutup: `break` melompati `setLaporan` sehingga film pemicu berhentinya hilang dari daftar, dan baris kemajuan tak menyebut bahasa sehingga "1 / 722" terbaca bertentangan dengan "48 siap diisi" padahal dua-duanya benar untuk bahasa berbeda. 4 penjaga baru BENAR-BENAR menjalankan panelnya (`createRoot`+`act`), bukan membaca kode. ⬇️ Rincian di seksi `## 2026-12-09`.
 
 **Sebelumnya:** 2026-12-08 (LIMA sesi: subtitle sendiri → banyak bahasa → iklan penyedia → isi massal → batas penyedia) — ⚠️ **KEPALA BERKAS INI SEMPAT TERTINGGAL LIMA SESI.** Baris "Terakhir diisi" di bawah masih bercerita 2026-12-07 (ke-5) padahal seksi `## 2026-12-07 (ke-6)`, `(ke-7)`, dan **lima** seksi `## 2026-12-08` sudah ada di bawahnya — kelimanya menambah seksi tanpa memperbarui ringkasan di kepala. Akibatnya nyata: sesi 2026-12-09 membaca dari atas dan **tertuju ke pekerjaan yang salah**, baru menemukan titik lanjut sesudah `grep ^## 2026-12-0`. ⭐ **Jadi: tiap sesi WAJIB memperbarui baris "Terakhir diisi" ini, bukan cuma menambah seksi.** Isi kelima sesi 12-08 (semuanya **SUDAH TAYANG**): `1ee5ec3` pesan "tidak ketemu" berhenti menyembunyikan jalan terbuka · `26da708` satu film boleh BANYAK bahasa · `8d25d7b` iklan penyedia yang belum dikenali berhenti tampil ke penonton · `9549115` isi subtitle OTOMATIS untuk semua film sekaligus · lalu `4b9e836` + `24a8dba` + `912c8d9` + `1f7dd0d` menangani penolakan penyedia (429 + kunci berkuota besar). Film bersubtitle saat itu **64 dari 786**, mutunya **diverifikasi bagus** (120 film diperiksa, nol salah bahasa). ⬇️ Rincian di seksi `## 2026-12-08` sampai `## 2026-12-08 (ke-5)`.
 
@@ -176,13 +176,13 @@
 
 | Hal | Status |
 |---|---|
-| `main` = `origin/main` = `dramaku/main` | **`e06c8a7`** — **TAYANG** |
+| `main` = `origin/main` = `dramaku/main` | **`6ca2e99`** — **TAYANG** |
 | Pohon kerja | bersih · antrean **KOSONG** |
-| Gerbang | **LOLOS 5/5 lima kali** · **234 berkas / 3.378 tes** · uji-balik **12 titik merah** lalu hijau |
+| Gerbang | **LOLOS 5/5 enam kali** · **235 berkas / 3.382 tes** · uji-balik **15 titik merah** lalu hijau |
 | Produksi | 8 alamat penonton **200** · admin **401** tanpa sesi |
 | Hasil nyata | **676 dari 793 film** bersubtitle Indonesia (kemarin 64 dari 786) |
 
-### Delapan commit hari ini
+### Sepuluh commit hari ini
 
 | Commit | Isi | Keadaan |
 |---|---|---|
@@ -193,7 +193,9 @@
 | `0b3c62f` | Catatan: tandai tayang + angka yang membalikkan rancangan | ✅ tayang bersamanya |
 | `0946e94` | **404 Wyzie = "tidak ada subtitle", bukan kegagalan** + sebab 401 & 403 free-plan | ✅ tayang (push `04:40:35Z` → `mulai` `04:41:31Z`, **56 detik**) |
 | `361a842` | Catatan: tandai tayang + pelajaran "keganjilan di angka" | ✅ tayang bersamanya |
-| `e06c8a7` | **Angka film yang TERHALANG belum punya IMDb ditampilkan terus** | ✅ tayang (push `06:58:32Z`) |
+| `e06c8a7` | **Angka film yang TERHALANG belum punya IMDb ditampilkan terus** | ✅ tayang (push `06:58:32Z` → `mulai` `06:59:34Z`, **62 detik**) |
+| `dc5574a` | Catatan: tandai tayang + pelajaran "hitungan yang cuma muncul saat kosong" | ✅ tayang bersamanya |
+| `6ca2e99` | **Isi massal menjelaskan KENAPA ia berhenti** (pesan · daftar · label bahasa) | ✅ tayang (push `07:45:32Z`) |
 
 ### 💰 Keputusan owner + angka yang mengubahnya
 
@@ -364,6 +366,33 @@ sama sekali kalau nol** (jangan bising tanpa sebab).
 
 💰 **Ongkos yang baru diketahui:** **404 TETAP menghabiskan 1 permintaan**; **400 tidak ditagih**.
 Putaran tadi memakai ±**268** dari **1.000** jatah harian.
+
+### 🐛 Bug ketiga: isi massal berhenti TANPA menyebut sebabnya (`6ca2e99`)
+
+Owner mengirim tangkapan layar: `1 / 722 film · 0 terisi · 1 gagal · selesai` — **tanpa satu kata
+pun tentang sebabnya**. Tidak ada jalan untuk tahu apakah itu kerusakan atau hal biasa.
+
+⭐ **Pelajaran intinya: SATU STATE UNTUK DUA TEMPAT = pesan mendarat di tempat yang salah, tanpa
+error apa pun.** Isi massal memakai state `pesan` yang sama dengan editor per-film, padahal `pesan`
+**hanya digambar di dalam kartu film yang sedang dibuka**. Jadi kalimat yang justru dibuat tepat
+hari itu (*"Jatah harian kunci Wyzie sudah habis…"*) tersimpan dengan benar lalu **tidak pernah
+terlihat**.
+
+Tiga sebab, ketiganya senyap, ketiganya diperbaiki:
+
+| # | Sebab | Perbaikan |
+|---|---|---|
+| 1 | Alasannya ditaruh di state yang tak tergambar di kotak itu | Kotak isi massal punya state sendiri (`pesanMassal`) |
+| 2 | `break` di cabang `kuotaHabis` melompati `setLaporan` | Baris giliran terakhir tetap dicatat — di situlah pesan MENTAH penyedia + angka statusnya |
+| 3 | Baris kemajuan tak menyebut bahasa | `1 / 722 film (English)` — angkanya beku sejak mulai, "siap diisi" ikut dropdown sekarang |
+
+🪤 **Kenapa nomor 3 penting:** tanpa label bahasa, `1 / 722` dan `48 siap diisi` terbaca **saling
+bertentangan** padahal dua-duanya benar — cuma untuk bahasa yang berbeda. Itu persis yang terjadi
+di layar owner, dan membuat laporan yang benar terbaca seperti kerusakan.
+
+✅ **4 penjaga baru BENAR-BENAR menjalankan panelnya** (`createRoot` + `act`, `fetch` distub
+membalas `kuotaHabis`) lalu memeriksa layarnya — bukan membaca kode. Uji-balik 3 titik, semuanya
+merah.
 
 ### ⚠️ BATAS JUJUR — apa yang BELUM terbukti
 

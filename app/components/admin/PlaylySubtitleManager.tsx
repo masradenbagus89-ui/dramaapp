@@ -12,7 +12,7 @@
 // PlaylyUnduhanManager: isian yang belum disimpan hidup di satu state, dan
 // membuka film kedua sementara yang pertama masih tergarap akan menukar isian
 // keduanya tanpa peringatan apa pun.
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Captions, Loader2, Search, Sparkles, Trash2 } from "lucide-react";
 import type { PlaylyVideo } from "@/lib/playly";
 import type { PlaylySubtitleIndeks } from "@/lib/store";
@@ -147,6 +147,46 @@ export default function PlaylySubtitleManager({
   const daftar = useDaftarAdmin(videos, (v) => [v.title, v.id]);
   const sudahAda = Object.keys(indeks).length;
 
+  /**
+   * Pembagian film untuk bahasa yang SEDANG dipilih: mana yang siap diisi,
+   * mana yang terhalang, mana yang sudah selesai.
+   *
+   * ⚠️ DIHITUNG DI SATU TEMPAT lalu dipakai tampilan DAN tombolnya. Kalau
+   * dihitung dua kali, angka yang dibaca admin bisa menyimpang dari yang
+   * benar-benar dikerjakan — dan penyimpangan seperti itu tidak memunculkan
+   * error apa pun.
+   *
+   * Ikut berubah sendiri saat pekerjaan berjalan, karena `indeks` diperbarui
+   * tiap giliran selesai.
+   */
+  const calon = useMemo(
+    () =>
+      saringCalonMassal(
+        videos.map((v) => ({
+          videoId: v.id,
+          judul: v.title,
+          imdbId: imdb[v.id]?.imdbId ?? "",
+        })),
+        // "Sudah punya" dinilai PER BAHASA: film yang sudah ada subtitle
+        // Indonesianya tetap layak diisi Mandarin.
+        (videoId) => Boolean(indeks[videoId]?.[langMassal]),
+      ),
+    [videos, imdb, indeks, langMassal],
+  );
+
+  /**
+   * Film yang TIDAK BISA ikut karena belum punya nomor IMDb.
+   *
+   * KENAPA DITAMPILKAN TERUS (owner 2026-12-09): angka ini sebelumnya hanya
+   * muncul kalau daftar layaknya KOSONG. Selama masih ada film yang bisa
+   * dikerjakan, puluhan film yang terhalang tak pernah disebut sama sekali —
+   * jadi owner menjalankan isi massal berulang kali dan tak pernah tahu
+   * sebagian katalognya memang tidak ikut. Terukur hari itu: 89 film.
+   */
+  const tanpaImdb = calon.dilewati.filter((d) => d.alasan === "tanpa-imdb").length;
+  const sudahBahasaIni = calon.dilewati.filter((d) => d.alasan === "sudah-ada").length;
+  const labelBahasa = BAHASA.find((b) => b.kode === langMassal)?.label ?? langMassal;
+
   /** Bahasa yang sudah dimiliki satu film, urut abjad supaya daftarnya stabil. */
   function bahasaFilm(videoId: string): string[] {
     return Object.keys(indeks[videoId] ?? {}).sort();
@@ -161,16 +201,9 @@ export default function PlaylySubtitleManager({
    * mengerjakan.
    */
   async function isiOtomatisSemua() {
-    const { layak, dilewati } = saringCalonMassal(
-      videos.map((v) => ({
-        videoId: v.id,
-        judul: v.title,
-        imdbId: imdb[v.id]?.imdbId ?? "",
-      })),
-      // "Sudah punya" dinilai PER BAHASA: film yang sudah ada subtitle
-      // Indonesianya tetap layak diisi Mandarin.
-      (videoId) => Boolean(indeks[videoId]?.[langMassal]),
-    );
+    // Dari `calon` di atas — SATU hitungan untuk tampilan dan untuk pekerjaan,
+    // supaya angka yang dilihat admin tidak pernah beda dari yang dikerjakan.
+    const { layak, dilewati } = calon;
 
     mintaBerhenti.current = false;
     setPesan(null);
@@ -497,6 +530,24 @@ export default function PlaylySubtitleManager({
           pencarian lewat judul bisa memasang subtitle film lain tanpa ketahuan.
           Film yang bahasanya sudah terisi dilewati, jadi pekerjaan Anda tidak
           tertimpa.
+        </p>
+
+        {/* Pembagian film SEBELUM tombol ditekan. Tanpa baris ini, film yang
+            terhalang (belum punya nomor IMDb) tak pernah disebut selama masih
+            ada film lain yang bisa dikerjakan — admin menjalankan isi massal
+            berulang kali tanpa pernah tahu sebagian katalognya tidak ikut. */}
+        <p className="mt-2 text-xs text-zinc-400">
+          Untuk bahasa <strong className="text-zinc-200">{labelBahasa}</strong>:{" "}
+          <strong className="text-zinc-200">{calon.layak.length}</strong> film siap diisi
+          {tanpaImdb > 0 && (
+            <>
+              {" · "}
+              <strong className="text-amber-200">{tanpaImdb}</strong> tidak bisa ikut —
+              belum punya nomor IMDb, cocokkan dulu di menu{" "}
+              <strong className="text-zinc-300">IMDb</strong>
+            </>
+          )}
+          {sudahBahasaIni > 0 && <> · {sudahBahasaIni} sudah terisi</>}.
         </p>
 
         <div className="mt-3 flex flex-wrap items-end gap-3">

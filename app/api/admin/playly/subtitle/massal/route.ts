@@ -467,6 +467,15 @@ type PintaWyzie = {
   timeoutMs: number;
   /** true = jangan ikuti pengalihan (dipakai untuk unduhan). */
   tolakPengalihan?: boolean;
+  /**
+   * true = 404 dipulangkan apa adanya, bukan dilempar sebagai kegagalan.
+   *
+   * Dipakai PENCARIAN saja. Di tabel galat resmi Wyzie, **404 = "No subtitles
+   * found"** — jawaban SAH yang berarti "film ini memang tidak punya
+   * subtitle", bukan kerusakan. Unduhan tetap menganggap 404 kegagalan: di
+   * situ berkasnya sudah dijanjikan ada oleh pencarian barusan.
+   */
+  terima404?: boolean;
 };
 
 /**
@@ -502,6 +511,14 @@ async function ambilWyzie(pinta: PintaWyzie): Promise<Response> {
     }
 
     if (res.status < 400) return res;
+
+    // 404 di PENCARIAN = "No subtitles found" menurut tabel galat resmi Wyzie
+    // — itu jawaban, bukan kerusakan. Dipulangkan apa adanya supaya pemanggil
+    // bisa melaporkannya sebagai "tidak ada", dan supaya jalur cadangan tanpa
+    // kunci tetap dicoba. (Sebelum 2026-12-09 ia dilempar sebagai kegagalan:
+    // 28 film terbaca "gagal" padahal cuma tak punya subtitle, dan cadangannya
+    // tak pernah sempat jalan.)
+    if (res.status === 404 && pinta.terima404) return res;
 
     const tolak = bacaPenolakanWyzie(res.status, await bacaJsonAman(res));
     if (tolak) {
@@ -632,7 +649,11 @@ async function lewatWyzie(imdbId: string, diminta: string): Promise<HasilWyzie> 
     url: urlCariWyzie(imdbId, bahasa, kunci),
     apa: "pencarian",
     timeoutMs: CARI_TIMEOUT_MS,
+    terima404: true,
   });
+  // "No subtitles found" — jawaban sah, bukan kegagalan. Pemanggil lanjut ke
+  // jalur cadangan tanpa kunci, yang mungkin punya film ini.
+  if (res.status === 404) return { jalur: "nihil", adaBahasa: [] };
 
   const daftar = bacaBalasanWyzie(await bacaJsonAman(res));
   // Nol permintaan tambahan: ini cuma membaca balasan yang sudah ada di tangan.

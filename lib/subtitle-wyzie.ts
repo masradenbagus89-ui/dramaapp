@@ -26,9 +26,19 @@
 // 💰 ONGKOS tiap panggilan (dari /subs/usage/api-keys, tabel "Hitting the
 // Limit") — angka ini yang menentukan berapa film bisa dikerjakan per hari:
 //   • pencarian = 1 permintaan per SUMBER yang dijalankan (bawaan: 1 sumber,
-//     namanya `charlie`; `source=all` memakai semua sumber = jauh lebih mahal)
+//     namanya `charlie`; `source=all` memakai semua sumber = jauh lebih mahal.
+//     Paket gratis cuma boleh charlie, oscar, quebec, xray)
 //   • unduhan   = 1 permintaan
+//   • 404 "No subtitles found" TETAP menghabiskan 1 permintaan; 400 (permintaan
+//     kita yang salah bentuk) tidak ditagih sama sekali
 // Jadi satu film = 1 permintaan kalau subtitle-nya tak ada, 2 kalau ada.
+//
+// ⚠️ 404 BUKAN KEGAGALAN — ini sudah pernah salah dibaca. Tabel galat resmi
+// (/subs/usage/direct §Errors) menyebut 404 = "No subtitles found", yaitu
+// jawaban SAH "film ini memang tidak punya subtitle". Sampai 2026-12-09 kode
+// memperlakukannya sebagai kerusakan, sehingga panel owner menampilkan
+// "28 gagal · 0 tidak ada" — hitungan "tidak ada" tak pernah terisi, dan jalur
+// cadangan tanpa kunci tak pernah sempat dicoba untuk film-film itu.
 // -------------------------------------------------------------------------
 
 import { periksaAlamatSubtitle } from "./playly-subtitle";
@@ -126,6 +136,8 @@ export type SebabPenolakan =
   | "kunci-ditahan"
   | "kunci-salah"
   | "kunci-dibatasi"
+  | "kunci-hilang"
+  | "sumber-berbayar"
   | "saldo-habis";
 
 /** Penolakan Wyzie yang sudah diterjemahkan jadi sebab + langkah perbaikan. */
@@ -170,7 +182,33 @@ export function bacaPenolakanWyzie(status: number, mentah: unknown): PenolakanWy
     };
   }
 
+  // 401 "API key required" = kuncinya TIDAK IKUT terkirim sama sekali.
+  // Dibedakan dari 403 "Invalid API key" (kunci terkirim tapi tidak dikenali)
+  // karena langkah perbaikannya berbeda: yang ini env-nya kosong/tak terbaca,
+  // yang itu isinya yang salah.
+  if (status === 401) {
+    return {
+      sebab: "kunci-hilang",
+      pesan:
+        "Wyzie bilang permintaan kita datang TANPA kunci. Artinya WYZIE_API_KEY di panel hosting " +
+        "kosong atau tidak terbaca server. Isi/ulangi nilainya di Railway, lalu jalankan lagi.",
+    };
+  }
+
   if (status === 403) {
+    // "Provider not available on free plan" — sumber yang diminta Pro-only.
+    // Didahulukan dari cabang kunci-salah di bawah: tanpa ini pesannya akan
+    // menuduh kuncinya tidak sah, dan admin mencari masalah di tempat yang
+    // salah padahal kuncinya baik-baik saja.
+    if (/free plan|not available on free/.test(kata)) {
+      return {
+        sebab: "sumber-berbayar",
+        pesan:
+          "Sumber subtitle yang diminta hanya untuk paket Pro, sedangkan kunci kita paket gratis. " +
+          "Paket gratis bisa memakai sumber charlie, oscar, quebec, dan xray — jangan paksa " +
+          "sumber lain lewat parameter `source`.",
+      };
+    }
     // "Key on hold" = ditahan OTOMATIS karena volume tinggi dari IP hosting.
     // Ini risiko nyata bagi kita, bukan kemungkinan teoretis: server kita di
     // Railway, dan dokumennya menyebut IP datacenter sebagai pemicunya.

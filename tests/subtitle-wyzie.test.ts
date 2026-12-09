@@ -208,6 +208,35 @@ describe("bacaPenolakanWyzie — satu angka, sebab yang berbeda-beda", () => {
     ).toBe("kunci-dibatasi");
   });
 
+  it("401 = kunci TIDAK terkirim, dibedakan dari 403 kunci salah", () => {
+    // Langkah perbaikannya berbeda: 401 = env-nya kosong/tak terbaca server,
+    // 403 = isinya yang salah. Satu pesan untuk keduanya menyuruh admin
+    // memeriksa hal yang keliru.
+    const p = bacaPenolakanWyzie(401, { code: 401, message: "API key required" });
+    expect(p?.sebab).toBe("kunci-hilang");
+    expect(p?.pesan).toContain("WYZIE_API_KEY");
+    expect(p?.pesan).not.toBe(bacaPenolakanWyzie(403, { message: "Invalid API key" })?.pesan);
+  });
+
+  it("403 'free plan' = sumber berbayar, BUKAN tuduhan kunci tidak sah", () => {
+    // Tanpa cabang ini pesannya menuduh kuncinya rusak, dan admin mencari
+    // masalah di tempat yang salah padahal kuncinya baik-baik saja.
+    const p = bacaPenolakanWyzie(403, {
+      code: 403,
+      message: "Provider not available on free plan",
+    });
+    expect(p?.sebab).toBe("sumber-berbayar");
+    expect(p?.pesan).toContain("charlie");
+    expect(p?.pesan).not.toMatch(/tidak sah/);
+  });
+
+  it("404 BUKAN urusan fungsi ini — ia jawaban sah, ditangani pemanggil", () => {
+    // Tabel galat resmi: 404 = "No subtitles found". Kalau suatu saat ia
+    // dipetakan jadi penolakan di sini, film tanpa subtitle akan kembali
+    // terbaca sebagai kerusakan.
+    expect(bacaPenolakanWyzie(404, { code: 404, message: "No subtitles found" })).toBeNull();
+  });
+
   it("402 = saldo berbayar habis, bukan jatah harian", () => {
     const p = bacaPenolakanWyzie(402, { message: "Balance used up" });
     expect(p?.sebab).toBe("saldo-habis");

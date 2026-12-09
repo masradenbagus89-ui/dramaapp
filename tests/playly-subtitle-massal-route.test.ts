@@ -616,6 +616,60 @@ describe("jalur BERKUNCI (Wyzie) + saklar jalur cadangan", () => {
     expect(pinta.filter((p) => p.url.includes("wyzie") && !p.url.includes("/search?"))).toHaveLength(0);
   });
 
+  it("404 dari PENCARIAN = 'tidak ada', BUKAN gagal — dan cadangan tetap dicoba", async () => {
+    // ⚠️ PENJAGA BUG 2026-12-09 (putaran kedua). Tabel galat resmi Wyzie:
+    // 404 = "No subtitles found" — itu JAWABAN, bukan kerusakan. Versi
+    // sebelumnya melemparnya sebagai kegagalan, jadi di layar owner muncul
+    // "28 gagal · 0 tidak ada" (hitungan "tidak ada" tak pernah terisi), DAN
+    // jalur cadangan tanpa kunci tak pernah sempat jalan untuk film-film itu.
+    pasang({
+      wyzie: () =>
+        new Response(JSON.stringify({ code: 404, message: "No subtitles found" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        }),
+      // OpenSubtitles ternyata PUNYA film ini.
+    });
+
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(1) }))).json();
+
+    // Cadangan jalan -> filmnya justru terisi, bukan dilaporkan gagal.
+    expect(data.hasil[0].status).toBe("terisi");
+    expect(data.kuotaHabis).toBe(false);
+    expect(dipanggil.some((u) => u.includes("rest.opensubtitles.org"))).toBe(true);
+  });
+
+  it("404 di Wyzie DAN cadangan kosong = 'nihil', bukan 'gagal'", async () => {
+    pasang({
+      wyzie: () => new Response(JSON.stringify({ code: 404 }), { status: 404 }),
+      osCari: () => new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }),
+    });
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(2) }))).json();
+    expect(data.hasil.map((b: { status: string }) => b.status)).toEqual(["nihil", "nihil"]);
+    // Satu 404 tidak boleh menghentikan giliran — film ke-2 tetap dikerjakan.
+    expect(data.hasil).toHaveLength(2);
+    expect(data.kuotaHabis).toBe(false);
+  });
+
+  it("404 saat UNDUHAN tetap kegagalan (berkas yang dijanjikan ternyata tak ada)", async () => {
+    // Sengaja BEDA dari pencarian: di sini pencarian barusan sudah bilang
+    // berkasnya ada, jadi 404 berarti ada yang salah — bukan "tidak punya".
+    pasang({
+      wyzie: () =>
+        new Response(
+          JSON.stringify([
+            { url: "https://sub.wyzie.io/c/a/id/1?tok=x", format: "srt", language: "id" },
+          ]),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      wyzieUnduh: () => new Response("", { status: 404 }),
+    });
+    const data = await (await POST(req({ lang: "id", film: filmSebanyak(1) }))).json();
+    expect(data.hasil[0].status).toBe("gagal");
+    expect(data.hasil[0].keterangan).toContain("404");
+    expect(ditulis).toHaveLength(0);
+  });
+
   it("TANPA kunci Wyzie, kuota OpenSubtitles habis tetap menghentikan (tak ada jalan lain)", async () => {
     delete process.env.WYZIE_API_KEY;
     pasang({

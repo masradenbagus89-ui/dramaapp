@@ -90,7 +90,7 @@
 > aftermarket** dari pemilik sekarang, harganya **jauh di atas** Rp200.000 dan belum pernah dicek.
 > Nama lain yang masih bebas jauh lebih murah.
 
-**Terakhir diisi:** 2026-12-09 — ✅ **DUA RILIS TAYANG (`9a4730b` lalu `874833a`), antrean KOSONG.** Keadaan: `main` = `origin/main` = `dramaku/main` = **`874833a`**, pohon kerja bersih. Lanjutan dari titik lanjut 2026-12-08 (ke-5). 🪤 **PELAJARAN TERBESAR: "dokumentasinya 404" BUKAN bukti dokumentasinya tidak ada.** Catatan kemarin menulis *"batas laju Wyzie TIDAK dipublikasikan"* sesudah `sub.wyzie.io/pricing|/docs|/api-reference` membalas 404 — padahal nav situsnya sendiri menunjuk host LAIN: **`docs.wyzie.io`**. Cukup ambil daftar `href` halaman depan penyedia lalu ikuti nav-nya; satu perintah, dan langkah pertama yang direncanakan ("owner cek dashboard dulu") jadi tak perlu. ✅ **Angka resminya:** gratis **1.000 permintaan/hari UTC** (reset tengah malam UTC = **07.00 WIB**) · **Pro $5 SEKALI BAYAR → 2.000.000 permintaan tak kedaluwarsa** · **pencarian = 1 permintaan apa pun banyaknya bahasa yang ditanyakan** · **unduhan = 1 permintaan** · jatah habis → **429 `Daily request limit reached` + `reset_at`**. ⭐ Dugaan kemarin TERBUKTI BENAR (tiga bahasa ≈ 2.075 pencarian di atas jatah 1.000), **tapi satu bahasa untuk 786 film pun sudah menembus 1.000/hari** — jadi rencana "jalankan Indonesia saja" tetap akan berhenti, bukan karena rusak. 🐛 **BUG NYATA ditemukan dari MEMBACA KODE, bukan dari gejala (`9a4730b`):** `lewatWyzie` memulangkan `null` untuk dua keadaan berbeda ("kunci tak terpasang" & "Wyzie tak punya film ini"), sehingga satu film yang tidak ada di Wyzie menyeret pekerjaan ke OpenSubtitles yang jatahnya cuma **~31 film/hari** — lalu `GalatKuota` dari jalur **CADANGAN** itu menghentikan **SELURUH** giliran, padahal kunci Wyzie masih sehat dengan ratusan jatah sisa. Diperbaiki: 3 keadaan + **saklar** jalur cadangan (pola rak backend §2 butir 6). ⭐ **ATURAN BARU: pesan galat WAJIB menyebut NAMA penyedia kalau ada lebih dari satu jalur** — *"Layanan subtitle membalas 429"* tak bisa menjawab "yang menolak Wyzie atau OpenSubtitles?", dan kekaburan satu kata itu menghabiskan sesi 2026-12-08. Satu angka 429 kini dipisah jadi 6 sebab, masing-masing dengan langkah perbaikannya. 💰 **KEPUTUSAN OWNER: tetap pakai jatah GRATIS, bertahap** (menolak Pro $5 dan bonus Discord), lalu — sesudah melihat hitungan ongkos — **"Indonesia dulu, bahasa lain nanti"**. Itu mengarahkan ulang `5a42acf` lewat `874833a` **sebelum tayang**: pencarian tetap menanyakan `id,en,zh` (gratis) tapi **hanya bahasa yang diminta yang DIUNDUH**, jadi ongkos per film tetap **2 permintaan**, bukan 4. ⭐ Yang tetap dibeli pertanyaan lebih luas itu, nol permintaan tambahan: film yang Indonesianya nihil kini **menyebut bahasa lain yang tersedia** (*"tersedia juga: en, zh"*) — menegakkan aturan `1ee5ec3`. 🔒 Dikunci **penjaga ONGKOS**, bukan cuma tampilan: 3 film = **6** permintaan; kalau unduhan bahasa lain kelak dihidupkan, jatah terbakar 2× lebih cepat tanpa error apa pun — tes itu yang merah. ✅ **Gerbang LOLOS 5/5 tiga kali** (build ✓ · `tsc` 0 error · **233 berkas / 3.367 tes**, 3.344 + 23 penjaga baru), **uji-balik 8 titik SEMUANYA merah** lalu hijau. 🎯 **Bukti tayang (dua kali, diukur bukan ditebak):** push `03:43:42Z` → `mulai` **`03:44:56Z`** (74 detik); push `04:03:04Z` → `mulai` **`04:03:59Z`** (55 detik); 8 alamat penonton **200**; `POST /api/admin/playly/subtitle/massal` tetap **401** tanpa sesi. ⚠️ **BATAS JUJUR: seluruh jalur berkunci disusun dari dokumentasi resmi, BUKAN dari pemanggilan nyata ber-kunci** — kuncinya ada di Railway, tidak di komputer ini, jadi yang bisa membuktikannya hanya owner menjalankan isi massal. Kalau penyedia menolak daftar bahasa, gagalnya **KERAS di film pertama**, bukan senyap. 🔴 **Sisa milik owner:** buka `/admin/videos/playly#subtitle` sesudah **07.00 WIB** (jatah berganti), jalankan **Indonesia**, amati 10 film pertama. ⬇️ Rincian di seksi `## 2026-12-09`.
+**Terakhir diisi:** 2026-12-09 — ✅ **TIGA RILIS TAYANG (`9a4730b` → `874833a` → `0946e94`), antrean KOSONG, dan FITURNYA TERBUKTI BEKERJA PADA DATA NYATA.** Keadaan: `main` = `origin/main` = `dramaku/main` = **`0946e94`**, pohon kerja bersih. 🎉 **Owner menjalankan isi massal: 676 dari 793 film kini bersubtitle** — kemarin masih **64 dari 786**. Satu putaran: `148/148 film · 120 terisi · 0 tidak ada · 28 gagal`. ⭐ **BUKTI multi-bahasa bekerja, dari aritmetika owner sendiri:** jalur cadangan tanpa kunci mentok **~31 film/hari**, jadi dari 120 yang terisi **minimal 89 PASTI dari Wyzie**. ✅ **Mutu diperiksa pada hasil hari ini, bukan ditebak:** 5 film disampel lewat `/api/playly/subtitle?id=..&lang=id` → semuanya **200**, isinya **benar-benar bahasa Indonesia**, dan cocok filmnya (*Esok Tanpa Ibu* → "Ibu, apakah kamu sudah selesai?" · *Qodrat* → "Audzubillah… Bismillahirrahmanirrahim." · *Dead Howling* → "Virus yang sangat menular…"). ⭐ **Dead Howling** justru film yang 2026-12-08 tercatat **NOL subtitle Indonesia** lewat jalur lama — sekarang ada, 68 KB. 🐛 **TEMUAN DARI LAYAR OWNER: "0 tidak ada" padahal "28 gagal" itu MUSTAHIL secara wajar, dan itu petunjuknya.** Tabel galat resmi Wyzie (`docs.wyzie.io/subs/usage/direct` §Errors) menyebut **404 = "No subtitles found"** — JAWABAN, bukan kerusakan. Kode memperlakukan tiap 4xx sebagai kegagalan, jadi film yang memang tak punya subtitle dilaporkan sebagai error. ❗ **BUKAN bug rilis pagi ini** — diperiksa ke `beaeeba`: `if (res.status < 500) throw` sudah ada di sana; `9a4730b` membawanya ikut, tidak menciptakannya. **Dua kerugiannya**, yang kedua lebih mahal: (1) owner melihat "28 gagal" lalu wajar mencoba ulang, membakar jatah untuk film yang memang kosong; (2) karena 404 dilempar sebagai galat, **jalur cadangan OpenSubtitles TIDAK PERNAH dicoba** untuk ke-28 film itu. Diperbaiki lewat `terima404` pada pinta PENCARIAN saja — unduhan sengaja tetap menganggap 404 kegagalan, karena di situ pencarian barusan sudah menjanjikan berkasnya ada. ➕ Dua sebab lain dari tabel resmi yang belum dikenali: **401 "API key required"** (kunci tak terkirim — env kosong) dibedakan dari **403 "Invalid API key"** (isinya salah), dan **403 "Provider not available on free plan"** (sumber Pro-only; gratis cuma boleh charlie/oscar/quebec/xray) yang tadinya jatuh ke tuduhan keliru "kuncinya tidak sah". 💰 **Ongkos yang baru diketahui: 404 TETAP menghabiskan 1 permintaan, 400 tidak ditagih.** Putaran tadi memakai ±**268** dari **1.000** jatah harian. 🔢 **Sisa 117 film tanpa subtitle Indonesia = 28 (404, memang tak ada) + 89 (BELUM dicocokkan ke IMDb)** — angkanya klop persis, jadi **pengungkit terbesar berikutnya ada di menu IMDb, bukan di subtitle**. ⚠️ **Celah yang terlihat tapi BELUM dikerjakan:** hitungan "belum punya nomor IMDb" hanya muncul kalau daftar layaknya KOSONG (`PlaylySubtitleManager.tsx:188-196`), jadi selama masih ada film yang bisa dikerjakan, ke-89 film itu tak pernah disebut — owner tak punya cara tahu mereka tertinggal. ✅ **Gerbang LOLOS 5/5 empat kali** (build ✓ · `tsc` 0 error · **233 berkas / 3.373 tes**), **uji-balik 10 titik SEMUANYA merah** lalu hijau. 🎯 **Bukti tayang, tiga kali diukur:** push `03:43:42Z`→`mulai` `03:44:56Z` (74 dtk) · `04:03:04Z`→`04:03:59Z` (55 dtk) · `04:40:35Z`→`04:41:31Z` (56 dtk). 🔴 **Sisa milik owner:** jalankan lagi isi massal (sisa jatah ±732) — ke-28 film itu kini akan terbaca **"tidak ada"**, dan jalur cadangan akhirnya dicoba untuk mereka sehingga sebagian mungkin justru terisi. ⬇️ Rincian di seksi `## 2026-12-09`.
 
 **Sebelumnya:** 2026-12-08 (LIMA sesi: subtitle sendiri → banyak bahasa → iklan penyedia → isi massal → batas penyedia) — ⚠️ **KEPALA BERKAS INI SEMPAT TERTINGGAL LIMA SESI.** Baris "Terakhir diisi" di bawah masih bercerita 2026-12-07 (ke-5) padahal seksi `## 2026-12-07 (ke-6)`, `(ke-7)`, dan **lima** seksi `## 2026-12-08` sudah ada di bawahnya — kelimanya menambah seksi tanpa memperbarui ringkasan di kepala. Akibatnya nyata: sesi 2026-12-09 membaca dari atas dan **tertuju ke pekerjaan yang salah**, baru menemukan titik lanjut sesudah `grep ^## 2026-12-0`. ⭐ **Jadi: tiap sesi WAJIB memperbarui baris "Terakhir diisi" ini, bukan cuma menambah seksi.** Isi kelima sesi 12-08 (semuanya **SUDAH TAYANG**): `1ee5ec3` pesan "tidak ketemu" berhenti menyembunyikan jalan terbuka · `26da708` satu film boleh BANYAK bahasa · `8d25d7b` iklan penyedia yang belum dikenali berhenti tampil ke penonton · `9549115` isi subtitle OTOMATIS untuk semua film sekaligus · lalu `4b9e836` + `24a8dba` + `912c8d9` + `1f7dd0d` menangani penolakan penyedia (429 + kunci berkuota besar). Film bersubtitle saat itu **64 dari 786**, mutunya **diverifikasi bagus** (120 film diperiksa, nol salah bahasa). ⬇️ Rincian di seksi `## 2026-12-08` sampai `## 2026-12-08 (ke-5)`.
 
@@ -166,7 +166,7 @@
 
 ---
 
-## 2026-12-09 — ✅ DUA RILIS TAYANG: kontrak Wyzie dibaca resmi, bug jalur cadangan ditutup, ongkos per film dijaga
+## 2026-12-09 — ✅ TIGA RILIS TAYANG: kontrak Wyzie dibaca resmi, dua bug ditutup, 676 dari 793 film bersubtitle
 
 > Menjawab titik lanjut seksi `## 2026-12-08 (ke-5)` di bawah. **Tidak ada yang rusak hari ini** —
 > yang dikerjakan: membaca kontrak penyedia dari sumber resminya, menutup satu bug yang ditemukan
@@ -176,12 +176,13 @@
 
 | Hal | Status |
 |---|---|
-| `main` = `origin/main` = `dramaku/main` | **`874833a`** — **TAYANG** |
+| `main` = `origin/main` = `dramaku/main` | **`0946e94`** — **TAYANG** |
 | Pohon kerja | bersih · antrean **KOSONG** |
-| Gerbang | **LOLOS 5/5 tiga kali** · **233 berkas / 3.367 tes** · uji-balik **8 titik merah** lalu hijau |
-| Produksi | 8 alamat penonton **200** · admin **401** tanpa sesi · `/api/health` `mulai` **`04:03:59Z`** |
+| Gerbang | **LOLOS 5/5 empat kali** · **233 berkas / 3.373 tes** · uji-balik **10 titik merah** lalu hijau |
+| Produksi | 8 alamat penonton **200** · admin **401** tanpa sesi · `/api/health` `mulai` **`04:41:31Z`** |
+| Hasil nyata | **676 dari 793 film** bersubtitle Indonesia (kemarin 64 dari 786) |
 
-### Empat commit hari ini
+### Enam commit hari ini
 
 | Commit | Isi | Keadaan |
 |---|---|---|
@@ -189,6 +190,8 @@
 | `2c38106` | Catatan + kepala `HANDOFF`/`antrean` yang tertinggal 5 sesi | ✅ tayang bersamanya |
 | `5a42acf` | Satu pencarian untuk semua bahasa, **semua** diunduh | ⚠️ **diarahkan ulang sebelum tayang** — lihat di bawah |
 | `874833a` | Tanyakan semua bahasa, **unduh hanya yang diminta** | ✅ tayang (push `04:03:04Z` → `mulai` `04:03:59Z`, **55 detik**) |
+| `0b3c62f` | Catatan: tandai tayang + angka yang membalikkan rancangan | ✅ tayang bersamanya |
+| `0946e94` | **404 Wyzie = "tidak ada subtitle", bukan kegagalan** + sebab 401 & 403 free-plan | ✅ tayang (push `04:40:35Z` → `mulai` `04:41:31Z`, **56 detik**) |
 
 ### 💰 Keputusan owner + angka yang mengubahnya
 
@@ -285,26 +288,92 @@ Satu angka `429` juga dipisah jadi sebab-sebab yang **langkah perbaikannya berbe
 (tunggu 07.00 WIB) · terlalu rapat (perlambat jeda) · kunci ditahan (verifikasi domain) · kunci
 salah (periksa env) · kunci dibatasi (aturan di dashboard) · saldo habis (isi ulang).
 
+### 🎉 PUTARAN KEDUA — owner menjalankannya, dan layarnya membuka satu bug lagi
+
+Owner menjalankan isi massal sore itu. Hasilnya: **676 dari 793 film bersubtitle** (kemarin
+**64 dari 786**), satu putaran `148/148 film · 120 terisi · 0 tidak ada · 28 gagal`.
+
+⭐ **Bukti multi-bahasa bekerja, dari aritmetika owner sendiri:** jalur cadangan tanpa kunci mentok
+**~31 film/hari**, jadi dari 120 yang terisi **minimal 89 PASTI datang dari Wyzie**. Tidak perlu
+akses kunci untuk membuktikannya.
+
+✅ **Mutu diperiksa pada hasil hari itu juga**, lewat `/api/playly/subtitle?id=..&lang=id` di
+produksi — 5 film disampel, semuanya **200**, isinya **benar-benar Indonesia**, dan cocok filmnya:
+
+| Film | Baris pertama |
+|---|---|
+| Mercy (2026) | "Harap perhatikan pengumuman penting ini." |
+| Esok Tanpa Ibu (2026) | "Ibu, apakah kamu sudah selesai?" ← menyebut "Ibu", cocok judulnya |
+| Dead Howling (2026) | "Virus yang sangat menular kini telah menyebar…" |
+| Crime 101 (2026) | "Tarik napas dalam. Hembuskan." |
+| Qodrat (2022) | "Audzubillah… Bismillahirrahmanirrahim." ← cocok horor religi Indonesia |
+
+⭐ **Dead Howling** justru film yang 2026-12-08 tercatat **NOL subtitle Indonesia** lewat jalur
+lama (`1ee5ec3`). Sekarang ada, 68 KB, bahasanya benar.
+
+### 🐛 Bug kedua: "0 tidak ada" padahal "28 gagal"
+
+Itu **mustahil secara wajar** — dari 148 film, nol yang "memang tak punya subtitle"? Keganjilan
+itulah petunjuknya. Tabel galat resmi Wyzie (`docs.wyzie.io/subs/usage/direct` §Errors):
+
+> **404** · `No subtitles found` · *Nothing matched; still 1 request per source run.*
+
+Jadi Wyzie menyatakan "tidak ada subtitle" lewat **404** — **jawaban**, bukan kerusakan. Kode
+memperlakukan tiap 4xx sebagai kegagalan.
+
+❗ **BUKAN bug rilis pagi itu.** Diperiksa ke `beaeeba`: `if (res.status < 500) throw` sudah ada di
+sana. `9a4730b` membawanya ikut, **tidak menciptakannya**.
+
+**Dua kerugiannya, yang kedua lebih mahal:**
+1. Owner melihat "28 gagal" → wajar mencoba ulang → membakar jatah untuk film yang memang kosong.
+2. Karena 404 dilempar sebagai galat, **jalur cadangan OpenSubtitles tidak pernah dicoba** untuk
+   ke-28 film itu. Sebagian mungkin sebenarnya ada di sana.
+
+**Perbaikan `0946e94`:** `terima404` pada pinta **PENCARIAN saja** → 404 dibaca sebagai "nihil" dan
+cadangan tetap jalan. **Unduhan sengaja tidak ikut**: di situ pencarian barusan sudah menjanjikan
+berkasnya ada, jadi 404 memang kegagalan.
+
+➕ Dua sebab lain dari tabel resmi yang belum dikenali, masing-masing dengan langkah perbaikan
+BERBEDA: **401 "API key required"** (kunci tak terkirim — env kosong) dibedakan dari **403 "Invalid
+API key"** (isinya salah); dan **403 "Provider not available on free plan"** (sumber Pro-only;
+gratis cuma boleh `charlie`, `oscar`, `quebec`, `xray`) yang tadinya jatuh ke tuduhan keliru
+*"kuncinya tidak sah"*.
+
+### 🔢 Sisa 117 film — angkanya klop, dan menunjuk ke tempat lain
+
+**117 = 28 (404, memang tak ada) + 89 (BELUM dicocokkan ke IMDb).** Jadi **pengungkit terbesar
+berikutnya ada di menu IMDb, bukan di subtitle.**
+
+⚠️ **Celah yang terlihat tapi BELUM dikerjakan:** hitungan "belum punya nomor IMDb" hanya muncul
+kalau daftar layaknya **KOSONG** (`PlaylySubtitleManager.tsx:188-196`). Selama masih ada film yang
+bisa dikerjakan, ke-89 film itu **tak pernah disebut** — owner tak punya cara tahu mereka
+tertinggal.
+
+💰 **Ongkos yang baru diketahui:** **404 TETAP menghabiskan 1 permintaan**; **400 tidak ditagih**.
+Putaran tadi memakai ±**268** dari **1.000** jatah harian.
+
 ### ⚠️ BATAS JUJUR — apa yang BELUM terbukti
 
-Seluruh jalur berkunci di atas disusun dari **dokumentasi resmi**, BUKAN dari pemanggilan nyata
-ber-kunci: kuncinya ada di Railway, tidak di komputer ini. Yang sudah terbukti dari pengukuran
-langsung cuma bagian tanpa kunci (`.ru` → 301 · `.io` tanpa kunci → 401 · kunci palsu → 403 ·
-`/c/...` tanpa `tok` → 401 tanpa pengalihan). **Yang bisa membuktikan sisanya hanya owner
-menjalankan isi massal.** Kalau penyedia menolak daftar bahasa, gagalnya **KERAS di film pertama**
-— bukan senyap, jadi akan langsung terlihat.
+✅ **SUDAH TERJAWAB sore itu — jangan dibaca lagi sebagai keraguan.** Blok ini semula berbunyi
+*"seluruh jalur berkunci disusun dari dokumentasi resmi, BUKAN dari pemanggilan nyata ber-kunci;
+yang bisa membuktikan sisanya hanya owner menjalankan isi massal"*. Owner **sudah menjalankannya**:
+120 film terisi dalam satu putaran, mutunya disampel dan benar. Jadi jalur berkunci kini terbukti
+pada data nyata, bukan cuma pada dokumentasi.
+
+Yang **masih** belum pernah terjadi (jadi penanganannya belum pernah diuji di dunia nyata, hanya
+oleh tes): kunci **DITAHAN** (403), kunci **tidak sah** (403), kunci **tidak terkirim** (401), dan
+**saldo habis** (402). Keempat pesannya sudah ditulis lengkap dengan langkah perbaikannya — kalau
+salah satu muncul di layar, ikuti saja kalimatnya.
 
 ### 🔴 Sisa milik owner
 
-Buka `/admin/videos/playly#subtitle` **sesudah 07.00 WIB** (saat itu jatah harian Wyzie berganti),
-pastikan muncul hijau **"✓ Kunci API terpasang"**, lalu jalankan **satu bahasa: Indonesia**. Amati
-10 film pertama:
+Jalankan lagi **isi otomatis semua → Indonesia** (sisa jatah hari itu ±**732**). Yang berubah
+sesudah `0946e94`: ke-28 film tadi akan terbaca **"tidak ada"** alih-alih "gagal", **dan** jalur
+cadangan akhirnya dicoba untuk mereka — jadi sebagian mungkin justru terisi.
 
-- ada yang **"terisi"** → jalan; biarkan sampai selesai atau sampai jatah 1.000 habis (pesannya
-  akan menyebut sendiri "jatah harian … berganti tengah malam UTC = 07.00 WIB");
-- berhenti dengan pesan **"kunci … DITAHAN"** → kerjakan verifikasi domain di bawah;
-- berhenti dengan pesan **"kuncinya tidak sah"** → `WYZIE_API_KEY` di Railway perlu diperiksa
-  (bentuknya `wyzie-` + 32 karakter, tanpa tanda kutip ikut tersimpan).
+Sesudah itu, pengungkit terbesar pindah ke menu **IMDb**: **89 film** belum punya nomor IMDb,
+sehingga mustahil ikut isi massal (pencarian subtitle di sini HANYA lewat nomor IMDb, dan itu
+disengaja — pencarian lewat judul pernah terukur memasang subtitle film SALAH).
 
 ⏳ **Dua hal yang SENGAJA belum dikerjakan:**
 

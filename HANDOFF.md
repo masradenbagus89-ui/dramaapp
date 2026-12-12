@@ -234,6 +234,26 @@ lolos sengaja tidak dihapus walau centangnya dicabut — itulah yang menjaga jej
 🪤 Memeriksa nama lewat HTML render pertama SELALU nihil (saringan bawaan "Belum di-QC"
 menyaring keluar film yang sudah dicentang) — penjaganya menjalankan panelnya sungguhan.
 
+🩹 **`768dd34` — "Failed to fetch" diganti kalimat yang bisa ditindak (owner kirim tangkapan
+layar: _"ini apa maksudnya"_).** ⭐ **PELAJARAN: PERTANYAAN "INI APA MAKSUDNYA" ADALAH LAPORAN
+BUG TENTANG PESANNYA, BUKAN TENTANG FITURNYA.** Diukur dulu sebelum menyalahkan kode: endpoint
+`/api/admin/playly/qc` di produksi menjawab **200 dalam 0,2–0,9 dtk**, termasuk kedua film
+"Moana" yang owner klik — jadi servernya sehat. Penyebab paling mungkin **saya sendiri**:
+server restart **09:05:26 UTC** (deploy commit catatan `bbfb92d`) sementara centang owner
+tercatat **08:53**; permintaan yang jatuh di jendela restart tidak pernah sampai, dan itulah
+yang browser sebut "Failed to fetch". ⚠️ **Tiap push memicu Railway membangun ulang dan situs
+tidak menjawab beberapa detik** — jangan push commit catatan saat owner sedang bekerja di panel.
+Dua hal yang memang salah dan diperbaiki: (1) teks mentah browser berbahasa Inggris tanpa
+langkah → `jelaskanGagal()`, yang mencocokkan **JENIS error** bukan kalimatnya (Chrome "Failed
+to fetch" · Firefox "NetworkError…" · Safari "Load failed" — menerjemahkan dari teks pasti
+meleset di salah satunya); pesan dari server KITA diteruskan apa adanya. (2) satu-satunya tombol
+saat gagal adalah "Tutup", memaksa admin mencari judulnya lagi dari 677 film → tombol
+**"Coba lagi"** jadi tombol utama. Ditambah batas tunggu **30 detik** pada ketiga fetch panel.
+🔒 Centang SENGAJA tidak dinyalakan di layar saat penyimpanan gagal — QC yang mengaku selesai
+padahal tidak adalah kebohongan yang persis fitur ini dibuat untuk mencegahnya. ✅ Terbukti
+sampai ke BROWSER, bukan cuma di kode: ketiga kalimat baru ada di chunk produksi
+`0ym72_lh6ezat.js`. Deploy kali ini **±6 menit** (lebih lama dari biasanya ~2 menit).
+
 ---
 
 ## 2026-12-09 — ✅ TIGA RILIS TAYANG: kontrak Wyzie dibaca resmi, dua bug ditutup, 676 dari 793 film bersubtitle

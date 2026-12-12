@@ -234,6 +234,28 @@ lolos sengaja tidak dihapus walau centangnya dicabut — itulah yang menjaga jej
 🪤 Memeriksa nama lewat HTML render pertama SELALU nihil (saringan bawaan "Belum di-QC"
 menyaring keluar film yang sudah dicentang) — penjaganya menjalankan panelnya sungguhan.
 
+👁️ **`6cffbb0` — "di-QC oleh siapa" terlihat tanpa harus dicari.** Owner: _"agar kita bisa tahu
+film ini di QC oleh siapa dimana kita bisa ceknya karena di QC film belum ada"_. Datanya SUDAH
+lengkap — diperiksa di produksi: **16 film bercatatan dari 3 admin** (tbchairulm 6 lolos·3 jalan,
+megatron3082 2·1, mas.radenbagus89 2·2). Yang tidak ada adalah **JALAN MENUJUNYA**: saringan
+bawaan "Belum di-QC" justru menyembunyikan tiap film yang sudah punya catatan, jadi panel
+terbaca seolah nol orang pernah mengerjakan apa pun. ⭐ **PELAJARAN: KALAU PENJELASAN YANG SAMA
+HARUS DIULANG, YANG SALAH BUKAN PEMAHAMAN PEMBACANYA — LAYARNYA YANG BELUM MENJAWAB.** Kalimat
+"ganti saringannya" sudah disampaikan DUA KALI lewat chat dan tidak terpakai; yang menyelesaikan
+adalah memindahkan jawabannya ke layar: (1) baris **"Diperiksa oleh: nama N lolos · M jalan"**
+di kotak ringkasan, tampil pada saringan BAWAAN; (2) angka "N dari M sudah lolos QC" jadi
+**tombol** ke daftar yang lolos — angka itu satu-satunya petunjuk bahwa film tersebut ada, jadi
+menjadikannya sekaligus jalan ke sana menutup jarak "tahu ada" vs "bisa lihat" (tidak bisa
+diklik saat lolos = 0: tombol yang membuka daftar kosong bikin orang mengira panel rusak);
+(3) tiap nama juga tombol penyaring. 🐛 **Satu bug dicegah SEBELUM tayang:** tombol nama
+menyaring lewat kotak cari, sedangkan kotak cari cuma mencocokkan judul + pengunggah — mengklik
+nama akan memulangkan **NOL hasil**, dan nol hasil terbaca seperti "ternyata dia tidak
+mengerjakan apa-apa". Email pemeriksa kini ikut dicocokkan. ⚠️ `rekapPemeriksa()` menghitung
+**KETERLIBATAN, bukan jatah**: film yang dikerjakan berdua dihitung untuk KEDUA orangnya, jadi
+jumlah seluruh baris boleh melebihi jumlah film — itu benar, bukan bug. 🔢 Angka panel bisa
+lebih kecil dari jumlah catatan (8 vs 9) karena `hitungQc` sengaja hanya menghitung film yang
+masih ADA di daftar Playly. Gerbang **5/5**, **238 berkas / 3.453 tes**, uji-balik 2 titik merah.
+
 🩹 **`768dd34` — "Failed to fetch" diganti kalimat yang bisa ditindak (owner kirim tangkapan
 layar: _"ini apa maksudnya"_).** ⭐ **PELAJARAN: PERTANYAAN "INI APA MAKSUDNYA" ADALAH LAPORAN
 BUG TENTANG PESANNYA, BUKAN TENTANG FITURNYA.** Diukur dulu sebelum menyalahkan kode: endpoint

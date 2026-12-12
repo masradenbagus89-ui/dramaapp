@@ -166,6 +166,60 @@
 
 ---
 
+## 2026-12-12 — 🚧 QC FILM SELESAI DIBANGUN & TERBUKTI, **BELUM DIRILIS** (menunggu owner)
+
+**Permintaan owner:** fitur QC film di panel admin — checklist yang harus dipenuhi sebelum
+film tayang, plus status "belum di-QC" / "sudah tayang" pada video yang sudah tayang.
+Tujuannya memastikan **judul, poster, film, subtitle** sesuai yang sebenar-benarnya.
+
+**Owner memilih opsi PALING KETAT** dari tiga pilihan yang disertai akibatnya:
+tahan SEMUA film (termasuk 763 yang sudah tayang) · semua mulai dari "Belum di-QC" ·
+4 centang. **Akibat langsung begitu dirilis: beranda kosong sampai dicentang.**
+
+🔴 **BELUM DI-PUSH. Push ke `origin main` = TOMBOL RILIS, izinnya milik owner (§5.5).**
+Gerbang pra-rilis sudah **5/5 lolos** (237 berkas / 3.427 tes), jadi tinggal keputusan.
+
+🆘 **SAKLAR DARURAT — hafalkan ini sebelum merilis:** isi env **`QC_GERBANG=0`** di
+Railway → seluruh film kembali tayang dalam hitungan menit, **tanpa rilis ulang**.
+Sengaja lewat env, bukan konstanta di kode: kalau di kode, mematikannya menuntut
+siklus rilis penuh (`rm -rf .next` → build → tsc → test → push → tunggu deploy) dengan
+situs kosong selama belasan menit itu.
+
+**Cara owner mencoba:** `/admin/videos/playly` → menu **QC Film** → pilih film →
+**Periksa** → poster besar + tombol **Putar filmnya** + 4 centang → centang keempatnya →
+film itu muncul di situs.
+
+**Yang WAJIB dibaca sebelum menyentuh kode ini lagi** (8 keputusan mengikat + jebakan
+`videos` vs `semua` yang tidak error kalau salah):
+`docs/lintasai/rencana/2026-12-12-qc-film-sebelum-tayang.md`.
+
+🪤 **Jebakan yang paling mahal kalau terlupa:** saat `QC_GERBANG=0`, daftar `videos`
+(tersaring QC) dan `semua` (belum tersaring) **ISINYA IDENTIK** — jadi kode yang keliru
+memakai salah satunya **tidak akan ketahuan selama saklar mati**, lalu bocor begitu
+gerbang dinyalakan. Tiga tempat yang WAJIB `semua`: panel QC admin, penyimpan salinan,
+dan syarat pemakaian salinan.
+
+✅ **Dibuktikan pada film nyata di server yang jalan** (`1794973967245` "Mercy (2026)"),
+bukan cuma lewat tes: penonton **404** saat ditahan → 4 centang → penonton **403 gerbang
+usia** (artinya lolos QC) → centang dibatalkan → **404** lagi. Admin tetap **200 +
+videoUrl** sepanjang itu (pratinjau untuk QC). Dokumen uji di produksi **sudah dihapus**.
+
+💾 **Nol migrasi SQL, nol env baru yang wajib** — dokumen `playly:qc` menumpang tabel
+`app_data` yang sudah ada.
+
+👥 **Jejak "siapa yang QC" (permintaan owner menyusul, hari yang sama).** Repo ini punya
+**7 akun admin**, jadi tiap centang membawa email + waktu. Yang ditambahkan hari itu:
+nama pemeriksa kini tampil **di daftar** (bukan cuma di dalam kartu), dan 🕳️ **siapa yang
+MEMBATALKAN centang kini tercatat** (`diubahOleh`) — sebelumnya orang yang menarik sebuah
+film dari situs tidak meninggalkan bekas apa pun, karena pembatalan menghapus entrinya.
+Dua baris berbeda di kartu: *Diloloskan X* (yang menyatakan siap tayang) vs *Terakhir
+diubah Y* (yang paling akhir menyentuh, termasuk yang mencabut). Entri film yang PERNAH
+lolos sengaja tidak dihapus walau centangnya dicabut — itulah yang menjaga jejaknya.
+🪤 Memeriksa nama lewat HTML render pertama SELALU nihil (saringan bawaan "Belum di-QC"
+menyaring keluar film yang sudah dicentang) — penjaganya menjalankan panelnya sungguhan.
+
+---
+
 ## 2026-12-09 — ✅ TIGA RILIS TAYANG: kontrak Wyzie dibaca resmi, dua bug ditutup, 676 dari 793 film bersubtitle
 
 > Menjawab titik lanjut seksi `## 2026-12-08 (ke-5)` di bawah. **Tidak ada yang rusak hari ini** —

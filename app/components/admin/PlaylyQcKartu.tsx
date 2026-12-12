@@ -140,7 +140,55 @@ export function jelaskanGagal(err: unknown, cadangan: string): string {
   if (err instanceof DOMException && err.name === "TimeoutError") {
     return "Server terlalu lama menjawab (lebih dari 30 detik). Coba lagi; kalau terus begini, mungkin sumber videonya sedang bermasalah.";
   }
+  // JARING TERAKHIR untuk balasan yang mengaku JSON tapi isinya bukan.
+  // Gejalanya di layar: `Unexpected token '<', "<!DOCTYPE "... is not valid
+  // JSON` — teks mesin yang tidak berarti apa-apa bagi admin. `bacaJson` di
+  // bawah sudah menutup jalur yang umum (content-type bukan JSON); ini untuk
+  // sisanya, mis. balasan terpotong di tengah.
+  if (err instanceof SyntaxError) {
+    return PESAN_BUKAN_DATA;
+  }
   return err instanceof Error && err.message ? err.message : cadangan;
+}
+
+/**
+ * Pesan untuk "server membalas HALAMAN, bukan data".
+ *
+ * Satu teks, dipakai dua penjaga (pemeriksa content-type + jaring SyntaxError)
+ * supaya admin tidak menerima dua kalimat berbeda untuk satu keadaan yang sama.
+ */
+const PESAN_BUKAN_DATA =
+  "Situs sedang dinyalakan ulang — server membalas halaman, bukan data. Biasanya ini terjadi beberapa detik sesudah pembaruan. Tunggu sebentar lalu klik Coba lagi.";
+
+/**
+ * Baca balasan sebagai JSON, dengan DUA pemeriksaan yang gampang terlupa.
+ *
+ * KENAPA ADA (owner 2026-12-12, tangkapan layar kedua): panel menampilkan
+ * `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`. Itu bukan
+ * kerusakan server — diukur hari itu, endpointnya menjawab 200 JSON dalam 0,8
+ * detik, empat kali berturut-turut. Yang terjadi: Railway sedang membangun
+ * ulang, dan gerbangnya membalas HALAMAN HTML. Kode lama memanggil `r.json()`
+ * apa adanya, jadi HTML itu diurai sebagai JSON dan pesan mesinnya bocor utuh
+ * ke layar admin.
+ *
+ * ⚠️ PELAJARANNYA, dan ini kesalahan yang sama dua kali: memeriksa "apakah
+ * permintaannya SAMPAI" (TypeError) tidak sama dengan memeriksa "apakah yang
+ * datang itu benar-benar DATA". Perbaikan "Failed to fetch" sebelumnya cuma
+ * menutup yang pertama.
+ *
+ * Urutan pemeriksaannya disengaja: content-type DULU, baru `r.ok`. Balasan
+ * gagal dari server KITA selalu JSON ber-`error` (pesannya sudah bahasa
+ * Indonesia dan sudah menyebut langkahnya); balasan gagal dari GERBANG di
+ * depannya berupa HTML. Membalik urutannya membuat halaman error gateway
+ * dicoba-urai lebih dulu — persis bug yang sedang ditutup.
+ */
+async function bacaJson<T>(r: Response, cadangan: string): Promise<T> {
+  if (!(r.headers.get("content-type") ?? "").includes("application/json")) {
+    throw new Error(PESAN_BUKAN_DATA);
+  }
+  const data = (await r.json()) as T & { error?: string };
+  if (!r.ok) throw new Error(data.error ?? cadangan);
+  return data;
 }
 
 /** Tanggal & jam WIB yang bisa dibaca orang, dari ISO UTC. */
@@ -227,11 +275,7 @@ export default function PlaylyQcKartu({
     fetch(`/api/admin/playly/qc?id=${encodeURIComponent(videoId)}`, {
       signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
     })
-      .then(async (r) => {
-        const data = (await r.json()) as Partial<Isi> & { error?: string };
-        if (!r.ok) throw new Error(data.error ?? "Data film tidak terbaca.");
-        return data as Isi;
-      })
+      .then((r) => bacaJson<Isi>(r, "Data film tidak terbaca."))
       .then((data) => {
         if (batal) return;
         setIsi(data);
@@ -259,10 +303,14 @@ export default function PlaylyQcKartu({
       signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
     })
       .then(async (r) => {
-        const data = (await r.json()) as { videoUrl?: string; error?: string };
-        if (!r.ok || !data.videoUrl) {
-          throw new Error(data.error ?? "Alamat video tidak bisa diambil.");
-        }
+        const data = await bacaJson<{ videoUrl?: string }>(
+          r,
+          "Alamat video tidak bisa diambil.",
+        );
+        // 200 TANPA alamat tetap dihitung GAGAL: pemutar yang diberi alamat
+        // kosong menggambar kotak hitam diam — rusak yang tidak mengaku rusak,
+        // dan admin akan menyangka filmnya yang bermasalah.
+        if (!data.videoUrl) throw new Error("Alamat video tidak bisa diambil.");
         return data.videoUrl;
       })
       .then((url) => {
@@ -285,17 +333,14 @@ export default function PlaylyQcKartu({
         body: JSON.stringify({ videoId, item, dicentang }),
         signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
       })
-        .then(async (r) => {
-          const data = (await r.json()) as {
+        .then((r) =>
+          bacaJson<{
             centang?: Partial<Record<ItemQc, CentangQc>>;
             pemeriksa?: string[];
             diubahOleh?: string | null;
             diubahPada?: string | null;
-            error?: string;
-          };
-          if (!r.ok) throw new Error(data.error ?? "Centang gagal disimpan.");
-          return data;
-        })
+          }>(r, "Centang gagal disimpan."),
+        )
         .then((data) => {
           const centang = data.centang ?? {};
           setIsi((lama) =>

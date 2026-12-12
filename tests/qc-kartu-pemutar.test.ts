@@ -141,6 +141,40 @@ describe("pengatur kecepatan pemutar QC", () => {
     expect(tombolKecepatan("4×")).toBeTruthy();
   });
 
+  it("🪤 server membalas HALAMAN HTML → pesan Indonesia, bukan 'Unexpected token'", async () => {
+    // Tangkapan layar KEDUA dari owner. Saat Railway membangun ulang,
+    // gerbangnya membalas halaman HTML. Kode lama memanggil r.json() apa
+    // adanya, jadi pesan mesin `Unexpected token '<', "<!DOCTYPE "...` bocor
+    // utuh ke layar admin.
+    //
+    // Diuji lewat JALUR LENGKAP (klik tombol -> fetch -> layar), bukan cuma
+    // memanggil penerjemahnya: yang gampang terlupa justru pemasangannya.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("/api/admin/playly/qc")) {
+          return new Response(JSON.stringify(FAKTA), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        // Halaman error gateway: status 200 pun tetap HTML.
+        return new Response("<!DOCTYPE html><html><body>Bad Gateway</body></html>", {
+          status: 502,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }),
+    );
+
+    await bukaKartu();
+    await putar();
+
+    const teks = container.textContent ?? "";
+    expect(teks).not.toContain("Unexpected token");
+    expect(teks).not.toContain("DOCTYPE");
+    expect(teks).toMatch(/dinyalakan ulang/i);
+  });
+
   it("🪤 kecepatan DIPASANG ULANG saat video siap, bukan ikut hilang", async () => {
     // Inti jebakannya. `playbackRate` milik elemen; elemen baru mulai di 1×.
     // Tanpa pemasangan ulang di onLoadedMetadata, tombol menyala "2×"

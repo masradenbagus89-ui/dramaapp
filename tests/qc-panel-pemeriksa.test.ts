@@ -239,6 +239,20 @@ describe("kegagalan dijelaskan dalam bahasa yang bisa ditindak", () => {
     expect(jelaskanGagal(dariServer, "cadangan")).toBe("Film tidak ada di katalog.");
   });
 
+  it("balasan HTML tidak lagi bocor sebagai 'Unexpected token' ke layar", () => {
+    // Inilah tangkapan layar KEDUA dari owner: `Unexpected token '<',
+    // "<!DOCTYPE "... is not valid JSON`. Terjadi saat Railway membangun ulang
+    // dan gerbangnya membalas halaman HTML, bukan data.
+    const dariJsonParse = new SyntaxError(
+      `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`,
+    );
+    const pesan = jelaskanGagal(dariJsonParse, "cadangan");
+    expect(pesan).not.toContain("Unexpected token");
+    expect(pesan).not.toContain("DOCTYPE");
+    expect(pesan).toMatch(/dinyalakan ulang/i);
+    expect(pesan).toMatch(/coba lagi/i);
+  });
+
   it("error tanpa pesan jatuh ke kalimat cadangan, bukan string kosong", () => {
     // Kotak merah yang KOSONG lebih membingungkan daripada pesan apa pun.
     expect(jelaskanGagal(new Error(""), "Data film tidak terbaca.")).toBe(

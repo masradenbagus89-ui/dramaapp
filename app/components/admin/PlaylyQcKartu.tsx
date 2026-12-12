@@ -21,6 +21,7 @@ import {
   Check,
   Loader2,
   Play,
+  RotateCw,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -74,6 +75,48 @@ function namaBahasa(kode: string): string {
   }
 }
 
+/**
+ * Berapa lama menunggu server sebelum menyerah.
+ *
+ * 30 detik, bukan tanpa batas: fetch yang menggantung selamanya membuat tombol
+ * terkunci dan admin menatap layar yang tidak pernah berubah — gejala yang
+ * terbaca jauh lebih parah daripada kegagalan yang mengaku jujur. Diukur
+ * 2026-12-12 di produksi, jalur ini menjawab 0,2–0,9 detik; 30 detik memberi
+ * ruang besar untuk gangguan jaringan tanpa menggantung.
+ */
+const BATAS_TUNGGU_MS = 30_000;
+
+/**
+ * Terjemahkan kegagalan jadi kalimat yang bisa DITINDAK admin.
+ *
+ * KENAPA ADA (owner 2026-12-12, disertai tangkapan layar): panel menampilkan
+ * **"Failed to fetch"** — teks mentah bawaan browser, bahasa Inggris, dan tidak
+ * memberi tahu apa yang terjadi maupun apa yang harus dilakukan. Owner
+ * menanyakannya dengan kalimat "ini apa maksudnya", dan pertanyaan itu sendiri
+ * sudah membuktikan pesannya gagal sebagai pesan (AGENTS.md §1.7).
+ *
+ * Yang dibedakan di sini cuma SATU hal, tapi itu yang menentukan langkahnya:
+ *   - `TypeError` = permintaannya TIDAK PERNAH SAMPAI ke server (internet
+ *     putus, atau server sedang dinyalakan ulang karena rilis baru). Tiap
+ *     browser memberinya nama berbeda — Chrome "Failed to fetch", Firefox
+ *     "NetworkError...", Safari "Load failed" — jadi menerjemahkan dari
+ *     TEKS-nya pasti meleset di salah satu browser. Yang dicocokkan jenis
+ *     errornya, bukan kalimatnya.
+ *   - `TimeoutError` = sampai, tapi kelamaan dijawab.
+ *   - Selain itu = pesan dari server kita SENDIRI, yang sudah berbahasa
+ *     Indonesia dan sudah menyebut langkahnya. Diteruskan apa adanya —
+ *     menimpanya dengan kalimat umum justru membuang keterangan yang berguna.
+ */
+export function jelaskanGagal(err: unknown, cadangan: string): string {
+  if (err instanceof TypeError) {
+    return "Sambungan ke server terputus — permintaannya tidak sampai. Biasanya internet sedang tersendat, atau situs baru saja diperbarui dan menyala ulang beberapa detik. Coba lagi sebentar.";
+  }
+  if (err instanceof DOMException && err.name === "TimeoutError") {
+    return "Server terlalu lama menjawab (lebih dari 30 detik). Coba lagi; kalau terus begini, mungkin sumber videonya sedang bermasalah.";
+  }
+  return err instanceof Error && err.message ? err.message : cadangan;
+}
+
 /** Tanggal & jam WIB yang bisa dibaca orang, dari ISO UTC. */
 function waktuWIB(iso: string): string {
   try {
@@ -118,6 +161,16 @@ export default function PlaylyQcKartu({
   const [memuatVideo, setMemuatVideo] = useState(false);
   const [galatVideo, setGalatVideo] = useState<string | null>(null);
 
+  /**
+   * Penghitung "Coba lagi" — dinaikkan tombolnya, dibaca efek di bawah.
+   *
+   * KENAPA SEBUAH ANGKA, bukan memanggil ulang fungsi pemuatnya: pemuatan
+   * kartu juga harus jalan saat filmnya BARU dibuka, dan dua jalur berbeda
+   * untuk satu pekerjaan yang sama cepat atau lambat akan menyimpang. Satu
+   * efek, dua pemicu.
+   */
+  const [percobaan, setPercobaan] = useState(0);
+
   useEffect(() => {
     let batal = false;
     setMemuat(true);
@@ -126,7 +179,9 @@ export default function PlaylyQcKartu({
     setVideoUrl(null);
     setGalatVideo(null);
 
-    fetch(`/api/admin/playly/qc?id=${encodeURIComponent(videoId)}`)
+    fetch(`/api/admin/playly/qc?id=${encodeURIComponent(videoId)}`, {
+      signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
+    })
       .then(async (r) => {
         const data = (await r.json()) as Partial<Isi> & { error?: string };
         if (!r.ok) throw new Error(data.error ?? "Data film tidak terbaca.");
@@ -139,14 +194,14 @@ export default function PlaylyQcKartu({
       })
       .catch((err: unknown) => {
         if (batal) return;
-        setGalat(err instanceof Error ? err.message : "Data film tidak terbaca.");
+        setGalat(jelaskanGagal(err, "Data film tidak terbaca."));
         setMemuat(false);
       });
 
     return () => {
       batal = true;
     };
-  }, [videoId]);
+  }, [videoId, percobaan]);
 
   const putar = useCallback(() => {
     setMemuatVideo(true);
@@ -155,7 +210,9 @@ export default function PlaylyQcKartu({
     // Gerbang usia itu dibuat untuk PENONTON; admin yang sedang memeriksa
     // katalognya sendiri justru wajib bisa melihat semuanya — kalau tidak,
     // film 18+ tidak akan pernah bisa di-QC dan tertahan selamanya.
-    fetch(`/api/playly/video?id=${encodeURIComponent(videoId)}&usia=21`)
+    fetch(`/api/playly/video?id=${encodeURIComponent(videoId)}&usia=21`, {
+      signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
+    })
       .then(async (r) => {
         const data = (await r.json()) as { videoUrl?: string; error?: string };
         if (!r.ok || !data.videoUrl) {
@@ -168,9 +225,7 @@ export default function PlaylyQcKartu({
         setMemuatVideo(false);
       })
       .catch((err: unknown) => {
-        setGalatVideo(
-          err instanceof Error ? err.message : "Video tidak bisa diputar.",
-        );
+        setGalatVideo(jelaskanGagal(err, "Video tidak bisa diputar."));
         setMemuatVideo(false);
       });
   }, [videoId]);
@@ -183,6 +238,7 @@ export default function PlaylyQcKartu({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ videoId, item, dicentang }),
+        signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
       })
         .then(async (r) => {
           const data = (await r.json()) as {
@@ -217,9 +273,12 @@ export default function PlaylyQcKartu({
           setMenyimpan(null);
         })
         .catch((err: unknown) => {
-          setGalat(
-            err instanceof Error ? err.message : "Centang gagal disimpan.",
-          );
+          // ⚠️ Centangnya SENGAJA tidak dinyalakan di layar saat penyimpanan
+          // gagal. Menyalakannya dulu lalu "memperbaiki belakangan" membuat
+          // admin melihat film tercentang padahal server tidak pernah
+          // menerimanya — dan QC yang mengaku selesai padahal tidak adalah
+          // kebohongan yang persis fitur ini dibuat untuk mencegahnya.
+          setGalat(jelaskanGagal(err, "Centang gagal disimpan."));
           setMenyimpan(null);
         });
     },
@@ -241,13 +300,28 @@ export default function PlaylyQcKartu({
         <p role="alert" className="text-sm text-rose-200">
           {galat ?? "Data film tidak terbaca."}
         </p>
-        <Button
-          variant="outline"
-          onClick={onTutup}
-          className="mt-3 min-h-11 rounded-full px-4 text-sm"
-        >
-          Tutup
-        </Button>
+        {/* "Coba lagi" DIDAHULUKAN dan jadi tombol utama (owner 2026-12-12).
+            Sebelumnya satu-satunya tombol di sini "Tutup" — artinya tiap
+            gangguan jaringan sekejap memaksa admin menutup kartu, mencari
+            judulnya lagi dari daftar 677 film, lalu mengklik Periksa ulang.
+            Kegagalan yang paling sering terjadi justru yang paling sementara,
+            jadi jalan keluarnya harus satu klik. */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button
+            onClick={() => setPercobaan((n) => n + 1)}
+            className="min-h-11 rounded-full px-5 text-sm font-semibold"
+          >
+            <RotateCw className="size-4" aria-hidden="true" />
+            Coba lagi
+          </Button>
+          <Button
+            variant="outline"
+            onClick={onTutup}
+            className="min-h-11 rounded-full px-4 text-sm"
+          >
+            Tutup
+          </Button>
+        </div>
       </div>
     );
   }

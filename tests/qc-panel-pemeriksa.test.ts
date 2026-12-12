@@ -15,6 +15,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createElement as h, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import PlaylyQcManager from "../app/components/admin/PlaylyQcManager";
+import { jelaskanGagal } from "../app/components/admin/PlaylyQcKartu";
 import type { RingkasQc } from "../lib/qc-video";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -132,5 +133,54 @@ describe("nama admin yang memeriksa tampil di daftar", () => {
     const teks = container.textContent ?? "";
     expect(teks).toContain("Gerbang sedang");
     expect(teks).not.toContain("tidak terlihat oleh penonton");
+  });
+});
+
+// ===========================================================================
+// PESAN GAGAL — owner 2026-12-12 mengirim tangkapan layar berisi "Failed to
+// fetch" dan bertanya "ini apa maksudnya". Pertanyaan itu sendiri sudah
+// membuktikan pesannya gagal sebagai pesan (AGENTS.md §1.7).
+// ===========================================================================
+describe("kegagalan dijelaskan dalam bahasa yang bisa ditindak", () => {
+  it("fetch yang TIDAK SAMPAI ke server tidak lagi berbunyi 'Failed to fetch'", () => {
+    // Inilah yang owner lihat. TypeError = permintaannya tak pernah sampai.
+    const pesan = jelaskanGagal(new TypeError("Failed to fetch"), "cadangan");
+    expect(pesan).not.toContain("Failed to fetch");
+    expect(pesan).toMatch(/terputus|tidak sampai/i);
+    // Wajib menyebut LANGKAH, bukan cuma mengabarkan kerusakan.
+    expect(pesan).toMatch(/coba lagi/i);
+  });
+
+  it("nama error browser lain ikut tertangani — yang dicocokkan JENISnya", () => {
+    // Chrome "Failed to fetch", Firefox "NetworkError...", Safari "Load
+    // failed". Menerjemahkan dari TEKS pasti meleset di salah satunya.
+    for (const teks of ["Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"]) {
+      expect(jelaskanGagal(new TypeError(teks), "cadangan")).toMatch(/terputus/i);
+    }
+  });
+
+  it("kehabisan waktu dibedakan dari sambungan putus", () => {
+    const timeout = new DOMException("The operation timed out.", "TimeoutError");
+    expect(jelaskanGagal(timeout, "cadangan")).toMatch(/lama menjawab/i);
+  });
+
+  it("pesan dari SERVER KITA diteruskan apa adanya", () => {
+    // Pesan server sudah berbahasa Indonesia dan sudah menyebut langkahnya —
+    // menimpanya dengan kalimat umum membuang keterangan yang berguna.
+    const dariServer = new Error("Film tidak ada di katalog.");
+    expect(jelaskanGagal(dariServer, "cadangan")).toBe("Film tidak ada di katalog.");
+  });
+
+  it("error tanpa pesan jatuh ke kalimat cadangan, bukan string kosong", () => {
+    // Kotak merah yang KOSONG lebih membingungkan daripada pesan apa pun.
+    expect(jelaskanGagal(new Error(""), "Data film tidak terbaca.")).toBe(
+      "Data film tidak terbaca.",
+    );
+    expect(jelaskanGagal(null, "Data film tidak terbaca.")).toBe(
+      "Data film tidak terbaca.",
+    );
+    expect(jelaskanGagal("teks mentah", "Data film tidak terbaca.")).toBe(
+      "Data film tidak terbaca.",
+    );
   });
 });

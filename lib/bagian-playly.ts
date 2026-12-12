@@ -31,6 +31,7 @@ export type BagianPlayly =
   | "isi-cepat"
   | "unduhan"
   | "subtitle"
+  | "qc"
   | "daftar";
 
 /**
@@ -43,6 +44,7 @@ export const BAGIAN_PLAYLY_SAH: readonly BagianPlayly[] = [
   "isi-cepat",
   "unduhan",
   "subtitle",
+  "qc",
   "daftar",
 ] as const;
 
@@ -97,6 +99,7 @@ export const JUDUL_BAGIAN_PLAYLY: Record<BagianPlayly, string> = {
   "isi-cepat": "Isi manual",
   unduhan: "Link download",
   subtitle: "Subtitle",
+  qc: "QC Film",
   daftar: "Daftar video Playly",
 };
 
@@ -111,6 +114,7 @@ export const KETERANGAN_BAGIAN_PLAYLY: Record<BagianPlayly, string> = {
   unduhan: "Isi link download tiap video — 5 provider × 2 kualitas.",
   subtitle:
     "Pasang subtitle sendiri per film, supaya menu Subtitle di pemutar tidak lagi mati.",
+  qc: "Periksa judul, poster, film & subtitle sebelum filmnya boleh tayang ke penonton.",
   daftar: "Kaitkan video Playly ke drama di katalog Layarindo (opsional).",
 };
 

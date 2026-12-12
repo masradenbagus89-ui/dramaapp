@@ -109,6 +109,11 @@ vi.mock("../lib/store", () => ({
   // tests/jenis-video.test.ts.
   getPlaylyJenisCached: async () => ({}),
   getPlaylyCadanganCached: async () => ({ videos: [], disimpanPada: "" }),
+  // Catatan QC (owner 2026-12-12). Peta KOSONG tetap: berkas ini menguji
+  // aturan PENGGABUNGAN, dan gerbang QC sengaja DIMATIKAN di beforeEach di
+  // bawah supaya yang dibuktikan di sini tetap murni aturan gabungnya.
+  // Gerbangnya sendiri punya penjaga terpisah di tests/qc-gerbang.test.ts.
+  getPlaylyQcCached: async () => ({}),
   getPlaylyLinkUnduhanCached: async () => {
     if (state.unduhanGagal) throw new Error("supabase tidak bisa dihubungi");
     return state.unduhan;
@@ -168,6 +173,12 @@ function barisWebhook(
 }
 
 beforeEach(() => {
+  // GERBANG QC DIMATIKAN untuk seluruh berkas ini (owner 2026-12-12).
+  // Tanpa baris ini tiap tes di sini merah bukan karena aturan gabungnya
+  // salah, melainkan karena film tiruannya memang belum pernah di-QC — dan
+  // merah yang salah sebab jauh lebih berbahaya daripada merah yang jujur:
+  // ia melatih orang mengabaikan berkas tes ini.
+  vi.stubEnv("QC_GERBANG", "0");
   state.katalog = { videos: [], hiddenCount: 0, error: null };
   state.webhook = [];
   state.hidden = [];

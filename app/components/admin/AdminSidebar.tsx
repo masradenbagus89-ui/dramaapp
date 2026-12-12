@@ -29,6 +29,7 @@ import {
   Plus,
   List,
   Captions,
+  ClipboardCheck,
   ListVideo,
   Users,
   Megaphone,
@@ -93,6 +94,12 @@ const NAV_ITEMS: EntriAdmin[] = [
       // pintu ke panel yang sama membuat admin mengira keduanya beda layar.
       { href: `${RUTE_PLAYLY}#unduhan`, label: "Link download", icon: Download },
       { href: `${RUTE_PLAYLY}#subtitle`, label: "Subtitle", icon: Captions },
+      // QC duduk SESUDAH keempat panel pengisi data dan SEBELUM "Daftar video
+      // Playly", mengikuti urutan kerja yang sudah dipakai grup ini: lengkapi
+      // dulu (IMDb → link → subtitle), PERIKSA, baru yang opsional. Ia juga
+      // gerbang terakhir sebelum film tayang, jadi menaruhnya di tengah daftar
+      // pengisi akan membuat admin meng-QC film yang datanya belum selesai.
+      { href: `${RUTE_PLAYLY}#qc`, label: "QC Film", icon: ClipboardCheck },
       { href: `${RUTE_PLAYLY}#daftar`, label: "Daftar video Playly", icon: ListVideo },
     ],
   },

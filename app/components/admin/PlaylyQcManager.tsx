@@ -1,0 +1,294 @@
+"use client";
+
+// Panel QC FILM — daftar pekerjaan "film mana yang belum diperiksa".
+//
+// KENAPA ADA (owner 2026-12-12): "aku perlu fitur QC film ... checklist yang
+// harus di penuhi sebelum film tayang setelah di upload melalui dashboard
+// playly ... tujuannya adalah memastikan judul, poster, film, subtitle sesuai
+// dengan yang sebenar-benarnya".
+//
+// Panel ini SENGAJA cuma daftar + status. Pemeriksaannya sendiri terjadi di
+// PlaylyQcKartu, satu film penuh layar — alasannya ditulis di berkas itu.
+// Pemisahan ini juga yang membuat daftar 763 film tetap ringan: tak satu pun
+// poster atau pemutar digambar sampai sebuah film benar-benar dibuka.
+//
+// Bawaan saringannya "Belum di-QC", bukan "Semua": panel ini daftar KERJA.
+// Membukanya dengan 763 baris campur aduk memaksa admin menyaring sendiri tiap
+// kali, dan yang sudah selesai cuma jadi gangguan.
+import { useMemo, useState } from "react";
+import { AlertTriangle, ListFilter, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { saringDenganKetikan } from "@/lib/pencarian";
+import {
+  ITEM_QC,
+  LABEL_SARING_QC,
+  LABEL_STATUS_QC,
+  SARING_QC_BAWAAN,
+  hitungQc,
+  namaSingkatAdmin,
+  saringVideoQc,
+  statusQcVideo,
+  type RingkasQc,
+  type SaringQc,
+  type StatusQc,
+} from "@/lib/qc-video";
+import DropdownSaringan from "./DropdownSaringan";
+import KotakCariDaftar from "./KotakCariDaftar";
+import PaginasiDaftar from "./PaginasiDaftar";
+import PlaylyQcKartu from "./PlaylyQcKartu";
+import BantuanSingkat from "./BantuanSingkat";
+import {
+  HALAMAN_PERTAMA,
+  UKURAN_BAWAAN,
+  jepitHalaman,
+  potongHalaman,
+  type UkuranHalaman,
+} from "@/lib/paginasi";
+
+/** Film sebatas kolom yang dipakai daftar ini — sengaja sempit, lihat catatan kepala. */
+type VideoRingkas = { id: string; title: string; creator: string };
+
+/** Warna lencana per status. Kelas ditulis UTUH — Tailwind v4 memindai kode
+ *  sebagai TEKS, jadi kelas yang dirakit saat program jalan tidak pernah ikut
+ *  dibangun dan warnanya hilang tanpa satu pun error. */
+const NADA_STATUS: Record<StatusQc, string> = {
+  belum: "border-rose-500/40 bg-rose-500/10 text-rose-200",
+  sebagian: "border-amber-500/40 bg-amber-500/10 text-amber-100",
+  lolos: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200",
+};
+
+export default function PlaylyQcManager({
+  videos,
+  awalQc,
+  gerbangAktif,
+}: {
+  videos: VideoRingkas[];
+  /**
+   * Keadaan QC seluruh katalog dalam bentuk sekecil mungkin (videoId -> jumlah
+   * centang). Audit-trail TIDAK ikut — ia diambil per film saat kartunya
+   * dibuka. Alasannya di lib/qc-video.ts pada `RingkasQc`.
+   */
+  awalQc: RingkasQc;
+  /** true = film yang belum lolos BENAR-BENAR ditahan dari penonton. */
+  gerbangAktif: boolean;
+}) {
+  const [qc, setQc] = useState<RingkasQc>(awalQc);
+  const [saring, setSaring] = useState<SaringQc>(SARING_QC_BAWAAN);
+  const [cari, setCari] = useState("");
+  const [halaman, setHalaman] = useState(HALAMAN_PERTAMA);
+  const [ukuran, setUkuran] = useState<UkuranHalaman>(UKURAN_BAWAAN);
+  /** Film yang sedang dibuka kartunya; null = belum ada yang dibuka. */
+  const [dibuka, setDibuka] = useState<string | null>(null);
+
+  const angka = useMemo(() => hitungQc(videos, qc), [videos, qc]);
+
+  const tersaring = useMemo(() => {
+    const menurutStatus = saringVideoQc(videos, qc, saring);
+    return saringDenganKetikan(menurutStatus, cari, (v) => [v.title, v.creator]);
+  }, [videos, qc, saring, cari]);
+
+  // Nomor halaman dijepit SAAT RENDER, bukan lewat efek: mengganti saringan
+  // atau meloloskan sebuah film bisa membuat halaman yang sedang dibuka lenyap,
+  // dan membetulkannya lewat efek menyisakan satu render berisi daftar KOSONG —
+  // kosong itulah yang terbaca seperti panel rusak (lib/paginasi.ts).
+  const halamanAman = jepitHalaman(halaman, tersaring.length, ukuran);
+  const baris = potongHalaman(tersaring, halamanAman, ukuran);
+
+  return (
+    <div className="space-y-4">
+      <BantuanSingkat
+        label="Apa itu QC Film?"
+        judul={
+          <h2 className="text-xl font-bold text-white">
+            Pemeriksaan sebelum tayang
+          </h2>
+        }
+      >
+        <p className="max-w-2xl">
+          Tiap film diperiksa <strong className="text-zinc-200">empat hal</strong>{" "}
+          — judul, poster, film, subtitle — dan keempatnya dicentang{" "}
+          <strong className="text-zinc-200">oleh orang</strong>, bukan oleh
+          mesin. Alasannya: mesin cuma bisa tahu sebuah data ADA, tidak bisa
+          tahu data itu BENAR. Poster film lain yang terpasang di film ini akan
+          lolos tiap pemeriksaan otomatis.
+        </p>
+        <p className="max-w-2xl">
+          Mesin tetap membantu dengan{" "}
+          <strong className="text-zinc-200">menolak centang</strong> yang
+          mustahil benar — misalnya mencentang &quot;poster sudah benar&quot;
+          pada film yang posternya belum ada sama sekali.
+        </p>
+      </BantuanSingkat>
+
+      {/* RINGKASAN + keadaan gerbang. Ditaruh paling atas karena inilah yang
+          menjawab pertanyaan pertama admin tiap membuka panel ini: "berapa lagi
+          yang harus saya kerjakan, dan apa akibatnya kalau belum?" */}
+      <div
+        className={cn(
+          "rounded-2xl border p-4",
+          gerbangAktif
+            ? "border-amber-500/40 bg-amber-500/10"
+            : "border-zinc-700 bg-zinc-900/60",
+        )}
+      >
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+          {angka.lolos} dari {angka.semua} film sudah lolos QC
+        </p>
+        {gerbangAktif ? (
+          <p className="mt-2 flex items-start gap-2 text-xs text-amber-100">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Gerbang <strong>AKTIF</strong>:{" "}
+              {angka.belum + angka.sebagian} film yang belum lolos{" "}
+              <strong>tidak terlihat oleh penonton</strong> sampai keempat
+              centangnya terisi. Anda sendiri tetap bisa memutar semuanya dari
+              sini.
+            </span>
+          </p>
+        ) : (
+          <p className="mt-2 text-xs text-zinc-400">
+            Gerbang sedang <strong className="text-zinc-200">mati</strong> —
+            semua film tetap tayang seperti biasa, dan centang di bawah cuma
+            jadi catatan.
+          </p>
+        )}
+      </div>
+
+      {/* Baris saringan + cari, bentuknya mengikuti panel IMDb supaya admin
+          tidak perlu mempelajari dua tata letak untuk pekerjaan serupa. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <DropdownSaringan
+          label="Saring menurut keadaan QC"
+          ikon={ListFilter}
+          nilai={saring}
+          onNilai={(nilai) => {
+            setSaring(nilai as SaringQc);
+            setHalaman(HALAMAN_PERTAMA);
+          }}
+          aktif={saring !== SARING_QC_BAWAAN}
+          nada="amber"
+        >
+          {(Object.keys(LABEL_SARING_QC) as SaringQc[]).map((s) => (
+            <option key={s} value={s}>
+              {LABEL_SARING_QC[s]} ({angka[s]})
+            </option>
+          ))}
+        </DropdownSaringan>
+
+        <KotakCariDaftar
+          nilai={cari}
+          onNilai={(teks) => {
+            setCari(teks);
+            setHalaman(HALAMAN_PERTAMA);
+          }}
+          jumlah={tersaring.length}
+          total={videos.length}
+          placeholder="Cari judul film"
+        />
+      </div>
+
+      {dibuka ? (
+        <PlaylyQcKartu
+          key={dibuka}
+          videoId={dibuka}
+          onTutup={() => setDibuka(null)}
+          // Isinya datang dari balasan server, jadi lencana DAN nama pemeriksa
+          // di daftar ikut berubah tanpa memuat ulang halaman — tanpa menebak.
+          onRingkas={(videoId, ringkas) =>
+            setQc((lama) => {
+              const baru = { ...lama };
+              if (ringkas.n > 0) baru[videoId] = ringkas;
+              else delete baru[videoId];
+              return baru;
+            })
+          }
+        />
+      ) : null}
+
+      {baris.length === 0 ? (
+        <p className="rounded-2xl border border-zinc-700 bg-zinc-900/60 p-5 text-sm text-zinc-300">
+          {videos.length === 0
+            ? "Daftar film belum terbaca dari Playly."
+            : `Tidak ada film pada saringan "${LABEL_SARING_QC[saring]}".`}
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {baris.map((v) => {
+            const status = statusQcVideo(v.id, qc);
+            const jumlah = qc[v.id]?.n ?? 0;
+            const pemeriksa = qc[v.id]?.oleh ?? [];
+            return (
+              <li
+                key={v.id}
+                className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 p-3"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-white">
+                    {v.title || "(judul kosong)"}
+                  </span>
+                  {/* Baris kedua: pengunggah, lalu SIAPA yang memeriksa (owner
+                      2026-12-12: "agar tidak terjadi saling menyalahkan").
+                      Di sini, bukan cuma di dalam kartu — pertanyaan "siapa
+                      yang mengerjakan ini?" muncul justru saat ada yang sudah
+                      terlanjur salah, dan menuntut orang membuka 668 kartu
+                      satu per satu untuk menjawabnya sama dengan tidak
+                      menjawab. Email PENUH jadi tooltip: dua admin berawalan
+                      sama mustahil dibedakan dari nama pendeknya saja. */}
+                  <span className="block truncate text-xs text-zinc-500">
+                    {v.creator || "tanpa pengunggah"}
+                    {pemeriksa.length > 0 ? (
+                      <>
+                        {" · "}
+                        <span
+                          className="text-zinc-400"
+                          title={pemeriksa.join(", ")}
+                        >
+                          {status === "lolos" ? "diloloskan" : "dikerjakan"}{" "}
+                          {pemeriksa.map(namaSingkatAdmin).join(", ")}
+                        </span>
+                      </>
+                    ) : null}
+                  </span>
+                </span>
+
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
+                    NADA_STATUS[status],
+                  )}
+                >
+                  {LABEL_STATUS_QC[status]} ({jumlah}/{ITEM_QC.length})
+                </span>
+
+                <Button
+                  variant={status === "lolos" ? "outline" : "default"}
+                  onClick={() => setDibuka(v.id)}
+                  className="min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold"
+                >
+                  {status === "lolos" ? "Lihat lagi" : "Periksa"}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {tersaring.length > 0 ? (
+        <PaginasiDaftar
+          className="border-t border-zinc-800 pt-3"
+          total={tersaring.length}
+          halaman={halamanAman}
+          ukuran={ukuran}
+          onHalaman={setHalaman}
+          onUkuran={(u) => {
+            setUkuran(u);
+            setHalaman(HALAMAN_PERTAMA);
+          }}
+          varian="gelap"
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -22,8 +22,17 @@ import {
   ListChecks,
   ListFilter,
   Loader2,
+  ShieldAlert,
+  ShieldCheck,
   Star,
 } from "lucide-react";
+import {
+  ITEM_QC,
+  LABEL_STATUS_QC,
+  statusQcVideo,
+  type RingkasQc,
+  type StatusQc,
+} from "@/lib/qc-video";
 import {
   alamatBagianPlayly,
   JUDUL_BAGIAN_PLAYLY,
@@ -280,6 +289,7 @@ export default function PlaylyVisibilityManager({
   linkUnduhan = [],
   belumSiapIds,
   fetchError,
+  qc = {},
 }: {
   /** Seluruh video milik akun kita, termasuk yang sedang disembunyikan. */
   videos: PlaylyVideo[];
@@ -366,6 +376,21 @@ export default function PlaylyVisibilityManager({
   source: PlaylySumber;
   /** Nama akun Playly yang dipakai menyaring saat jalur kunci tidak terpakai. */
   creators: string[];
+  /**
+   * Keadaan QC tiap film (videoId -> jumlah centang) — owner 2026-12-12:
+   * "tambahkan status belum di QC dan sudah tayang pada video yang sudah di
+   * tayangkan".
+   *
+   * OPSIONAL dan bawaannya kosong, alasan sama dengan prop-prop lain di atas:
+   * fitur ini baru ada hari itu, dan bentuk opsional membuat seluruh pemanggil
+   * serta tes lama tetap berlaku apa adanya.
+   *
+   * Yang ditampilkan di sini cuma LENCANA. Pemeriksaannya sendiri dikerjakan
+   * di panel QC (menu "QC Film") — sengaja tidak diduplikasi ke tabel ini:
+   * menilai kebenaran poster menuntut posternya terlihat besar, dan tabel ini
+   * sudah berdesakan di tujuh kolom.
+   */
+  qc?: RingkasQc;
 }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set(initialHidden));
 
@@ -960,6 +985,8 @@ export default function PlaylyVisibilityManager({
                         aria-hidden="true"
                       />
                     )}
+                    {/* Lencana QC — lihat LencanaQc di dasar berkas ini. */}
+                    <LencanaQc status={statusQcVideo(v.id, qc)} />
                     <span
                       className={`truncate text-sm font-medium ${
                         tersembunyi
@@ -1199,6 +1226,51 @@ export default function PlaylyVisibilityManager({
                       <br />
                       {catatan}
                     </p>
+
+                    {/* Keadaan QC, dengan kalimat yang menyebut AKIBATNYA
+                        ("dilihat penonton" / "ditahan"), bukan nama prosesnya.
+                        Ditaruh di detail, bukan di baris tabel: di sini ada
+                        ruang untuk satu kalimat utuh, dan admin yang membuka
+                        detail memang sedang menelusuri satu film tertentu. */}
+                    {(() => {
+                      const statusQc = statusQcVideo(v.id, qc);
+                      const jumlahQc = qc[v.id]?.n ?? 0;
+                      const pemeriksaQc = qc[v.id]?.oleh ?? [];
+                      return (
+                        <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                          <strong
+                            className={
+                              statusQc === "lolos"
+                                ? "text-emerald-300"
+                                : "text-amber-300"
+                            }
+                          >
+                            {LABEL_STATUS_QC[statusQc]}
+                          </strong>{" "}
+                          ({jumlahQc}/{ITEM_QC.length} centang).{" "}
+                          {/* SENGAJA tidak menyebut "ditahan dari penonton" di
+                              sini: benar-tidaknya kalimat itu bergantung pada
+                              saklar gerbang (lib/qc-gerbang.ts), yang tidak
+                              diketahui komponen ini. Kalimat yang kebetulan
+                              salah justru merusak kepercayaan pada seluruh
+                              panel — keadaan gerbang dijelaskan di menu QC
+                              Film, satu-satunya tempat yang benar-benar tahu. */}
+                          {statusQc === "lolos"
+                            ? "Keempat hal sudah diperiksa orang."
+                            : "Lengkapi pemeriksaannya di menu QC Film."}
+                          {pemeriksaQc.length > 0 ? (
+                            <>
+                              {" "}
+                              Diperiksa oleh{" "}
+                              <strong className="text-zinc-300">
+                                {pemeriksaQc.join(", ")}
+                              </strong>
+                              .
+                            </>
+                          ) : null}
+                        </p>
+                      );
+                    })()}
 
                     {/* ISIAN MANUAL tahun & durasi (owner 2026-11-09: "kalau
                         yang tidak ada gimana cara isi manualnya"). Ditaruh di
@@ -1782,5 +1854,49 @@ export default function PlaylyVisibilityManager({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Lencana keadaan QC di sebelah judul (owner 2026-12-12: "tambahkan status
+ * belum di QC dan sudah tayang pada video yang sudah di tayangkan").
+ *
+ * SENGAJA IKON, BUKAN KOLOM KETUJUH. Kolom judul di tabel ini sudah pernah
+ * tergencet sampai 78px — sekitar sepuluh huruf — saat kolom lain memakai
+ * 80/116/96/132 (lihat catatan panjang di KOLOM_BARIS, dan dua putaran
+ * perbaikan yang dibutuhkan untuk keluar dari situ). Menambah kolom berarti
+ * mengulang masalah yang sudah selesai. Ikonnya mengikuti pola AlertTriangle
+ * "berkas belum siap" yang sudah berdiri di baris yang sama: nol tambahan
+ * lebar yang berarti.
+ *
+ * Dipisah jadi komponen sendiri di DASAR berkas, bukan ditulis inline di
+ * tengah tombol judul: tes tests/paginasi.test.ts memeriksa `truncate` dan
+ * `title={v.title}` dalam 900 karakter pertama sesudah tombol itu dibuka —
+ * jendela yang langsung jebol begitu ada komentar panjang disisipkan di
+ * sana. Tesnya benar (judul yang tidak terpotong = dua film mirip jadi
+ * mustahil dibedakan); yang salah adalah menaruh penjelasan panjang di
+ * tengah blok yang sedang dijaga.
+ *
+ * Keterangan lengkapnya ada di panel detail, yang terbuka saat judul diklik.
+ */
+function LencanaQc({ status }: { status: StatusQc }) {
+  const Ikon = status === "lolos" ? ShieldCheck : ShieldAlert;
+  return (
+    <Ikon
+      className={cn(
+        "size-3.5 shrink-0",
+        status === "lolos"
+          ? "text-emerald-400"
+          : status === "sebagian"
+            ? "text-amber-400"
+            : "text-zinc-600",
+      )}
+      // aria-label untuk pembaca layar, <title> untuk tooltip saat kursor
+      // didiamkan. Ikon tanpa keterangan cuma jadi hiasan yang membuat orang
+      // menebak — dan menebak status QC persis yang fitur ini cegah.
+      aria-label={LABEL_STATUS_QC[status]}
+    >
+      <title>{LABEL_STATUS_QC[status]}</title>
+    </Ikon>
   );
 }

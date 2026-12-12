@@ -38,11 +38,14 @@ import {
   getPlaylyKualitasCached,
   getPlaylyLinkUnduhanCached,
   getPlaylyMetaManualCached,
+  getPlaylyQcCached,
   getPlaylyRatingCached,
   getPublishedPlaylyWebhookVideos,
   getPublishedPlaylyWebhookVideosCached,
   type PlaylyWebhookVideo,
 } from "./store";
+import { pisahkanLolosQc, ringkasQc, type PlaylyQcMap } from "./qc-video";
+import { gerbangQcAktif, pesanGerbangQc } from "./qc-gerbang";
 import type { PlaylyImdbMap } from "./playly-imdb";
 import { lengkapiKualitasVideo } from "./kualitas-video";
 import { lengkapiDurasiVideo } from "./durasi-video-publik";
@@ -51,7 +54,29 @@ import { tempelJenisVideo } from "./jenis-video";
 import { urutMenurutTahunRilis } from "./tahun-film";
 
 export type PlaylyGabunganResult = {
+  /**
+   * Film yang BOLEH dilihat penonton — sudah lewat daftar sembunyi DAN gerbang
+   * QC. Ini yang dipakai setiap halaman penonton dan gerbang izin pemutar.
+   */
   videos: PlaylyVideoPublik[];
+  /**
+   * Film yang sudah lewat daftar sembunyi tapi BELUM lewat gerbang QC.
+   *
+   * ⚠️ JANGAN pakai ini untuk apa pun yang dilihat penonton — isinya termasuk
+   * film yang belum diperiksa, dan itu persis yang gerbang QC tahan. Dua
+   * pemakaian sah, keduanya di sisi admin:
+   *   1. panel QC — daftar pekerjaannya justru film yang DITAHAN; memakai
+   *      `videos` di sana membuat panelnya kosong tepat saat paling dibutuhkan;
+   *   2. penyimpan salinan (app/api/playly/video/route.ts) — salinan harus
+   *      mewakili katalog apa adanya, bukan katalog yang sudah tersaring QC.
+   *      Kalau tidak, salinan menyusut tiap kali gerbang menahan film, dan
+   *      jaring pengaman untuk gangguan Playly ikut menyusut bersamanya.
+   *
+   * Saat gerbang QC dimatikan (`QC_GERBANG=0`), isinya sama persis dengan
+   * `videos` — jadi pemakai yang keliru tidak akan ketahuan selama saklarnya
+   * mati. Itu sebabnya bedanya ditulis panjang di sini.
+   */
+  semua: PlaylyVideoPublik[];
   /**
    * true = daftarnya datang dari SALINAN terakhir, bukan dari pengambilan
    * barusan. Halaman boleh memakainya untuk menyebut kesegarannya; yang
@@ -258,6 +283,7 @@ async function rakitGabungan(
     jenis,
     ratingManual,
     metaManual,
+    qc,
   ] = await Promise.all([
     // Sudah menangkap kegagalannya sendiri: mengembalikan daftar kosong +
     // alasan, bukan melempar.
@@ -319,6 +345,28 @@ async function rakitGabungan(
     getPlaylyMetaManualCached().catch(
       () => ({}) as Record<string, { tahun?: string; durasiDetik?: number }>,
     ),
+    // Catatan QC per film — menentukan film boleh tayang atau ditahan.
+    //
+    // ⚠️ GAGAL BACA = PETA KOSONG, dan dengan gerbang menyala itu berarti
+    // SELURUH film ditahan. Itu DISENGAJA dan merupakan sisi yang benar untuk
+    // gagal: peta kosong artinya "kita tidak tahu film mana yang sudah
+    // diperiksa", dan meloloskan film dalam ketidaktahuan persis kebalikan dari
+    // tujuan fitur ini (rak owasp A10 — jangan fail-open di gerbang).
+    //
+    // Yang membuat ini aman untuk dipilih: saklar `QC_GERBANG=0` mematikan
+    // gerbangnya dalam hitungan menit tanpa rilis (lib/qc-gerbang.ts), dan
+    // kegagalan membaca dokumen ini praktis selalu berarti Supabase sedang
+    // bermasalah — keadaan yang sudah membuat `hidden`, `imdb`, dan `jenis`
+    // ikut kosong, jadi halaman memang sedang tidak sehat dan lebih baik
+    // terlihat kosong daripada diam-diam menayangkan yang belum diperiksa.
+    getPlaylyQcCached().catch((err: unknown) => {
+      console.error(
+        `[qc] catatan QC tidak terbaca — SEMUA film ditahan selama gerbang menyala: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return {} as PlaylyQcMap;
+    }),
   ]);
 
   // GAGAL-AMAN (skills/owasp/SKILL.md §1 A10 "jangan fail-open"): kalau daftar
@@ -362,7 +410,7 @@ async function rakitGabungan(
   // Satu-satunya pemanggil aturan ini, dengan sengaja: seluruh halaman (/film,
   // /discover, beranda, baris genre, hasil cari) membaca daftar dari sini, jadi
   // urutannya mustahil menyimpang antar halaman.
-  const videos = urutMenurutTahunRilis(
+  const semuaVideo = urutMenurutTahunRilis(
     tempelJenisVideo(
       lengkapiDurasiVideo(
         lengkapiKualitasVideo(
@@ -385,6 +433,34 @@ async function rakitGabungan(
       jenis,
     ),
   );
+
+  // GERBANG QC (owner 2026-12-12) — film yang belum diperiksa manusia TIDAK
+  // tampil ke penonton.
+  //
+  // DIPASANG DI SINI, paling luar dan paling akhir, dengan dua alasan:
+  //   1. di titik ini kedua sumber (katalog mitra + webhook) sudah menyatu,
+  //      jadi satu saringan menutup keduanya. Memasangnya di dalam
+  //      `gabungVideoPlayly` berarti sisi webhook harus diingat terpisah, dan
+  //      yang terlupa akan bocor tanpa satu pun error;
+  //   2. `semuaVideo` di atas tetap utuh, dan itu WAJIB: panel QC admin
+  //      membaca daftar dari sana. Kalau gerbang dipasang lebih dalam, panel
+  //      QC ikut kehilangan film yang justru harus dikerjakan di sana — admin
+  //      terkunci di luar pekerjaannya sendiri, dan layarnya cuma menampilkan
+  //      daftar kosong tanpa menjelaskan apa pun.
+  const gerbangAktif = gerbangQcAktif();
+  // Diringkas SEKALI di sini lalu dipakai ulang jalur normal MAUPUN jalur
+  // cadangan di bawah: dua pemanggilan atas peta yang sama cuma membuang
+  // waktu, dan dua salinan yang bisa berbeda tidak ada gunanya.
+  const ringkas = ringkasQc(qc);
+  const { tampil, ditahan } = pisahkanLolosQc(semuaVideo, ringkas);
+  const videos = gerbangAktif ? tampil : semuaVideo;
+  if (gerbangAktif && ditahan.length > 0) {
+    // Dicatat supaya "kenapa filmnya tidak muncul?" bisa dijawab dari log,
+    // bukan ditebak. Halaman penonton sengaja TIDAK menyebut apa pun — tak ada
+    // gunanya memberi tahu pengunjung bahwa ada film yang sedang diperiksa.
+    console.warn(pesanGerbangQc(ditahan.length, semuaVideo.length));
+  }
+
   // Katalog didahulukan karena ia sumber utama halaman ini; kalau dua-duanya
   // bermasalah, satu kalimat sudah cukup untuk pengunjung.
   const error = katalog.error ?? webhook.error;
@@ -402,7 +478,13 @@ async function rakitGabungan(
   //     sudah sengaja ditarik.
   //   - daftarnya kosong → kalau satu sumber masih membawa video, itu yang
   //     dipakai; salinan tidak boleh menggeser data yang lebih baru.
-  if (error && videos.length === 0) {
+  // ⚠️ Syaratnya `semuaVideo`, BUKAN `videos` — dan bedanya mengikat sejak
+  // gerbang QC ada. Kalau diuji dengan `videos`, katalog segar berisi ratusan
+  // film yang kebetulan semuanya masih ditahan QC akan terbaca "kosong", lalu
+  // salinan LAMA dipakai menggantikannya. Itu melanggar aturan yang sudah
+  // ditulis di komentar atas ("salinan tidak boleh menggeser data yang lebih
+  // baru") DAN membocorkan film yang belum di-QC lewat pintu cadangan.
+  if (error && semuaVideo.length === 0) {
     const cadangan = await getPlaylyCadanganCached<PlaylyVideoPublik>().catch(
       () => null,
     );
@@ -421,22 +503,31 @@ async function rakitGabungan(
         // Provider ditempel ke salinan juga: petanya datang dari `app_data`,
         // sumber yang TIDAK ikut mati saat Playly bermasalah. Tanpa baris ini
         // tombol DOWNLOAD justru hilang di saat halaman sedang bertahan hidup.
-        return {
-          // Jenis ditempel ke salinan juga, alasan yang sama dengan provider di
-          // atas: petanya datang dari `app_data`, sumber yang TIDAK ikut mati
-          // saat Playly bermasalah. Tanpa baris ini seluruh serial yang sudah
-          // ditandai owner akan diam-diam kembali ke baris film justru saat
-          // halaman sedang bertahan hidup.
-          // Diurut tahun rilis juga — kalau tidak, urutan situs DIAM-DIAM
-          // berubah jadi urutan lama tepat saat halaman sedang bertahan hidup,
-          // dan gejalanya ("kok film lama naik ke depan?") akan terbaca sebagai
-          // bug baru, bukan sebagai tanda sumber videonya sedang bermasalah.
-          videos: urutMenurutTahunRilis(
-            tempelJenisVideo(
-              lengkapiKualitasVideo(tempelUnduhanPlayly(aman, linkUnduhan)),
-              jenis,
-            ),
+        //
+        // Jenis ditempel ke salinan juga, alasan yang sama dengan provider di
+        // atas. Tanpa baris itu seluruh serial yang sudah ditandai owner akan
+        // diam-diam kembali ke baris film justru saat halaman sedang bertahan
+        // hidup.
+        // Diurut tahun rilis juga — kalau tidak, urutan situs DIAM-DIAM
+        // berubah jadi urutan lama tepat saat halaman sedang bertahan hidup,
+        // dan gejalanya ("kok film lama naik ke depan?") akan terbaca sebagai
+        // bug baru, bukan sebagai tanda sumber videonya sedang bermasalah.
+        const semuaCadangan = urutMenurutTahunRilis(
+          tempelJenisVideo(
+            lengkapiKualitasVideo(tempelUnduhanPlayly(aman, linkUnduhan)),
+            jenis,
           ),
+        );
+        // GERBANG QC BERLAKU ATAS SALINAN JUGA. Kalau dilewatkan di sini, film
+        // yang belum diperiksa justru bocor ke penonton tepat pada saat sumber
+        // utamanya sedang bermasalah — pintu belakang yang hanya terbuka saat
+        // tak ada yang mengawasi. Alasannya sama persis dengan daftar sembunyi
+        // yang sudah diberlakukan beberapa baris di atas.
+        return {
+          videos: gerbangAktif
+            ? pisahkanLolosQc(semuaCadangan, ringkas).tampil
+            : semuaCadangan,
+          semua: semuaCadangan,
           error,
           dariCadangan: true,
         };
@@ -444,7 +535,7 @@ async function rakitGabungan(
     }
   }
 
-  return { videos, error };
+  return { videos, semua: semuaVideo, error };
 }
 
 /**

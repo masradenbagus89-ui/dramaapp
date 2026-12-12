@@ -69,6 +69,10 @@ vi.mock("../lib/store", () => ({
     if (state.cadanganGagal) throw new Error("supabase tidak bisa dihubungi");
     return state.cadangan;
   },
+  // Catatan QC (owner 2026-12-12). Peta KOSONG tetap, alasan sama dengan
+  // yang lain di atas: berkas ini menguji aturan SALINAN, dan gerbang QC
+  // sengaja dimatikan di beforeEach supaya tidak ikut menyaring hasilnya.
+  getPlaylyQcCached: async () => ({}),
   setPlaylyCadangan: async (videos: PlaylyVideoPublik[]) => {
     state.ditulis.push(videos);
   },
@@ -101,6 +105,10 @@ function kartu(id: string): PlaylyVideoPublik {
 }
 
 beforeEach(() => {
+  // GERBANG QC DIMATIKAN untuk seluruh berkas ini — alasannya sama dengan
+  // tests/playly-gabungan.test.ts: yang diuji di sini aturan SALINAN, bukan
+  // gerbang. Penjaga gerbangnya ada di tests/qc-gerbang.test.ts.
+  vi.stubEnv("QC_GERBANG", "0");
   state.katalog = { videos: [], hiddenCount: 0, error: null };
   state.webhook = [];
   state.hidden = [];
@@ -325,7 +333,17 @@ describe("penulis salinan: endpoint dinamis, dengan pagarnya", () => {
   });
 
   it("menyimpan salinan sesudah pengambilan berhasil", () => {
-    expect(kode).toContain("setPlaylyCadangan(videos)");
+    expect(kode).toContain("setPlaylyCadangan(semua)");
+  });
+
+  it("yang disimpan daftar MENTAH, bukan yang sudah tersaring gerbang QC", () => {
+    // Diubah 2026-12-12 dari "videos" menjadi "semua", dan bedanya MENGIKAT.
+    // "videos" kini sudah lewat gerbang QC, jadi menyimpannya berarti salinan
+    // MENGECIL mengikuti berapa film yang kebetulan sedang ditahan — dan pada
+    // hari pertama gerbang menyala (nol film lolos) salinan 763 film tertimpa
+    // daftar KOSONG. Jaring pengaman untuk gangguan Playly lenyap justru
+    // sebelum sempat dipakai, tanpa satu pun error yang memberi tahu.
+    expect(kode).not.toMatch(/setPlaylyCadangan\(videos\)/);
   });
 
   it("TIDAK menyimpan saat pengambilan bermasalah atau saat isinya dari salinan", () => {
@@ -338,7 +356,7 @@ describe("penulis salinan: endpoint dinamis, dengan pagarnya", () => {
   it("kegagalan menyimpan TIDAK menggagalkan pemutaran video", () => {
     // Penonton tidak boleh gagal menonton hanya karena pencatatan salinan
     // bermasalah.
-    expect(kode).toMatch(/void setPlaylyCadangan\(videos\)\.catch\(/);
+    expect(kode).toMatch(/void setPlaylyCadangan\(semua\)\.catch\(/);
   });
 
   it("gerbang izin TETAP memakai daftar SEGAR, bukan salinan", () => {

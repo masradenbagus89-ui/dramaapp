@@ -62,6 +62,14 @@ import {
   type PlaylySubtitleInfo,
   type SubtitlePlayly,
 } from "./playly-subtitle";
+// Aturan QC (apa yang dihitung "lolos") sengaja TIDAK tinggal di sini: ia juga
+// dipakai komponen browser, sedangkan berkas ini penuh import Node.
+import {
+  ITEM_QC,
+  type ItemQc,
+  type PlaylyQcMap,
+  type QcVideo,
+} from "./qc-video";
 
 export type Admin = { email: string; name: string; addedAt: string };
 export type AdminsFile = { admins: Admin[] };
@@ -970,6 +978,8 @@ type PlaylyFile = {
    * masih sah dan masih dipakai.
    */
   subtitle?: Record<string, Record<string, SubtitlePlayly> | SubtitlePlayly>;
+  /** Catatan QC per film (opsional: berkas lama tak punya). */
+  qc?: PlaylyQcMap;
 };
 const EMPTY_PLAYLY: PlaylyFile = {
   key: null,
@@ -1959,6 +1969,147 @@ export async function setPlaylyVideoSubtitle(
   file.subtitle = peta;
   writeLocal("playly.json", file);
   return ringkasSubtitleLokal(peta);
+}
+
+// ===========  CATATAN QC FILM (playly:qc)  ================================
+//
+// KENAPA ADA (owner 2026-12-12): sampai hari ini tiap video yang masuk ke akun
+// Playly langsung tampil ke penonton tanpa seorang pun memeriksanya. Dokumen
+// ini menyimpan hasil pemeriksaan manusia per film — empat centang: judul,
+// poster, film, subtitle. Aturannya (apa yang dihitung "lolos") ada di
+// lib/qc-video.ts; di sini cuma pintu baca/tulisnya.
+//
+// ⚠️ DOKUMEN TERPISAH, BUKAN menumpang `playly:hidden`. Godaannya nyata —
+// keduanya sama-sama "film yang tidak tampil" — tapi artinya berbeda dan
+// mencampurnya merusak dua hal sekaligus:
+//   1. `hidden` berarti "owner SENGAJA membuang film ini" (76 film per
+//      2026-12-12). "Belum di-QC" berarti "belum sempat diperiksa". Dicampur,
+//      sekali QC meloloskan sebuah film, film yang sengaja dibuang ikut
+//      kembali tayang — tanpa peringatan apa pun;
+//   2. panel admin menghitung "disembunyikan" dari dokumen itu, jadi angkanya
+//      akan melonjak dari 76 ke 839 dan tak lagi berarti apa-apa.
+//
+// Film TANPA entri di sini = belum di-QC. Itu yang membuat keputusan owner
+// ("semua 763 film mulai dari Belum di-QC") berlaku tanpa menulis satu baris
+// pun ke database — keadaan awalnya memang sudah benar.
+//
+// BATAS JUJUR: baca-ubah-tulis pada SATU dokumen bersama, sama seperti
+// `playly:hidden` dan dokumen Playly lain. Dua admin yang mencentang film
+// BERBEDA dalam jeda milidetik yang sama bisa membuat satu centang tertimpa.
+// Jarang, dan akibatnya ringan + kelihatan (centangnya tidak menyala, admin
+// mengklik lagi) — bukan kerusakan senyap. Hilang sendiri kalau kelak naik ke
+// tabel per-baris.
+
+const PLAYLY_QC_DOC = "playly:qc";
+
+/** Seluruh catatan QC. Jalur ADMIN/TULIS — selalu data terbaru, tanpa cache. */
+export async function getPlaylyQc(): Promise<PlaylyQcMap> {
+  if (useSupabase) {
+    return (await sbDocGet<PlaylyQcMap>(PLAYLY_QC_DOC)) ?? {};
+  }
+  return readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY).qc ?? {};
+}
+
+/**
+ * Versi ber-cache untuk GERBANG PENAYANGAN di halaman penonton — alasannya
+ * sama dengan getPlaylyHiddenIdsCached: satu pembacaan tanpa cache membuat
+ * seluruh halaman pemanggilnya jadi dinamis.
+ *
+ * Ongkosnya, dan ini disengaja: film yang baru diloloskan QC muncul ke penonton
+ * paling lambat satu TTL sesudah centang terakhir — bukan seketika. Sama persis
+ * dengan perilaku "sembunyikan/tampilkan" yang sudah berjalan hari ini, jadi
+ * tidak ada kejutan baru bagi admin.
+ */
+export async function getPlaylyQcCached(): Promise<PlaylyQcMap> {
+  if (useSupabase) {
+    return (
+      (await sbDocGet<PlaylyQcMap>(PLAYLY_QC_DOC, {
+        revalidate: CATALOG_TTL_SECONDS,
+      })) ?? {}
+    );
+  }
+  return readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY).qc ?? {};
+}
+
+/**
+ * Centang atau batalkan SATU item QC sebuah film.
+ *
+ * `oleh` WAJIB datang dari sesi admin yang diverifikasi server — bukan dari
+ * isi permintaan. Ini audit-trail (rak admin-panel §2 butir 2): kalau sebuah
+ * film ternyata salah padahal tercatat lolos, pertanyaan pertama selalu "siapa
+ * yang meloloskannya?". Identitas yang bisa diisi pengirim tidak menjawab apa
+ * pun.
+ *
+ * Membatalkan centang MENGHAPUS kuncinya, bukan menyimpan `false` — alasan
+ * sama dengan setPlaylyVideoKualitas: dua bentuk "tidak ada" untuk satu arti
+ * membuat penghitung di lib/qc-video.ts harus menebak, dan tebakan di jalur
+ * yang menentukan film tayang atau tidak adalah tempat terakhir yang boleh
+ * menebak.
+ *
+ * `lolosPada`/`lolosOleh` ditulis SEKALI, saat centang keempat menggenapi, dan
+ * SENGAJA tidak dihapus saat sebuah centang dibatalkan: ia jejak sejarah ("film
+ * ini pernah diloloskan tanggal sekian oleh siapa"), bukan penanda keadaan
+ * sekarang. Keadaan sekarang selalu dihitung ulang dari `centang`.
+ */
+export async function setPlaylyQcCentang(
+  videoId: string,
+  item: ItemQc,
+  dicentang: boolean,
+  oleh: string,
+): Promise<QcVideo> {
+  const sekarang = await getPlaylyQc();
+  const lama = sekarang[videoId];
+  const centang: QcVideo["centang"] = { ...(lama?.centang ?? {}) };
+
+  const sekarangIso = new Date().toISOString();
+  if (dicentang) centang[item] = { oleh, pada: sekarangIso };
+  else delete centang[item];
+
+  // Jejak aksi TERAKHIR — ditulis untuk centang MAUPUN pembatalan. Pembatalan
+  // menghapus entrinya dari `centang`, jadi tanpa dua baris ini orang yang
+  // menarik sebuah film dari situs tidak meninggalkan bekas apa pun, dan
+  // pertanyaan "siapa yang mencabut film ini?" cuma bisa dijawab dengan
+  // tebakan (owner 2026-12-12: "agar tidak terjadi saling menyalahkan").
+  const entri: QcVideo = {
+    ...lama,
+    centang,
+    diubahOleh: oleh,
+    diubahPada: sekarangIso,
+  };
+
+  // Stempel "lolos" hanya dipasang saat genap DAN belum pernah dipasang —
+  // mencentang ulang film yang sudah lolos tidak boleh menggeser tanggalnya.
+  const genap = ITEM_QC.every((i) => Boolean(centang[i]));
+  if (genap && !entri.lolosPada) {
+    // Waktu yang SAMA dengan centangnya, bukan `new Date()` kedua: dua
+    // pembacaan jam berbeda membuat stempel "lolos" bisa tercatat beberapa
+    // milidetik SEBELUM centang yang menggenapkannya — urutan yang mustahil,
+    // dan justru urutan itulah yang dibaca orang saat menelusuri sengketa.
+    entri.lolosPada = sekarangIso;
+    entri.lolosOleh = oleh;
+  }
+
+  const baru = { ...sekarang };
+  // Film yang seluruh centangnya dibatalkan DAN belum pernah lolos tidak
+  // meninggalkan entri kosong: dokumen ini dibaca tiap halaman penonton
+  // dirakit, jadi baris hampa adalah beban yang dibayar terus-menerus.
+  //
+  // ⚠️ Syarat `!entri.lolosPada` itulah yang menjaga jejak sengketa: film yang
+  // PERNAH tayang lalu centangnya dicabut TETAP menyimpan entrinya, lengkap
+  // dengan `diubahOleh` — jadi "siapa yang menarik film ini?" selalu bisa
+  // dijawab. Yang dibuang hanya film yang tak pernah sampai ke penonton, dan
+  // di situ memang tidak ada yang bisa disalahkan.
+  if (Object.keys(centang).length === 0 && !entri.lolosPada) delete baru[videoId];
+  else baru[videoId] = entri;
+
+  if (useSupabase) {
+    await sbDocSet(PLAYLY_QC_DOC, baru);
+  } else {
+    const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
+    file.qc = baru;
+    writeLocal("playly.json", file);
+  }
+  return entri;
 }
 
 // ---- Link unduhan per video Playly (playly:link-unduhan) ----

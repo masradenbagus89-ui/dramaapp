@@ -20,8 +20,11 @@ import {
   getPlaylyLinkUnduhan,
   getPlaylyRating,
   getPlaylyMetaManual,
+  getPlaylyQc,
   getPlaylySubtitleIndeks,
 } from "@/lib/store";
+import { ringkasQc } from "@/lib/qc-video";
+import { gerbangQcAktif } from "@/lib/qc-gerbang";
 import { bacaDomainUnduhan } from "@/lib/playly-unduhan-domain";
 import { ringkasImdbUntukAdmin } from "@/lib/playly-imdb";
 import PlaylyVideoPicker from "@/app/components/admin/PlaylyVideoPicker";
@@ -31,6 +34,7 @@ import KeteranganSumberPlayly from "@/app/components/admin/KeteranganSumberPlayl
 import PlaylyIsiCepat from "@/app/components/admin/PlaylyIsiCepat";
 import PlaylyUnduhanManager from "@/app/components/admin/PlaylyUnduhanManager";
 import PlaylySubtitleManager from "@/app/components/admin/PlaylySubtitleManager";
+import PlaylyQcManager from "@/app/components/admin/PlaylyQcManager";
 import PlaylyBagianAktif from "@/app/components/admin/PlaylyBagianAktif";
 import BantuanSingkat from "@/app/components/admin/BantuanSingkat";
 import { Button } from "@/components/ui/button";
@@ -74,6 +78,7 @@ async function muatIsiPanelPlayly() {
     ratingManual,
     metaManual,
     subtitleIndeks,
+    qc,
   ] = await Promise.all([
       getPlaylyKeyStatus(),
       getAllDramas(),
@@ -88,15 +93,23 @@ async function muatIsiPanelPlayly() {
       getPlaylyRating(),
       getPlaylyMetaManual(),
       getPlaylySubtitleIndeks(),
+      getPlaylyQc(),
     ]);
 
   // Jaring yang sama dengan halaman penonton: kalau Playly gagal DAN belum
   // ada salinan di ingatan proses, pakai salinan terakhir di database supaya
   // dropdown-nya tidak ikut hilang.
+  //
+  // ⚠️ `r.semua`, BUKAN `r.videos` — sejak gerbang QC ada (2026-12-12).
+  // `videos` sudah tersaring QC, dan panel ini justru harus memperlihatkan
+  // film yang DITAHAN gerbang: itulah daftar pekerjaannya. Memakai daftar
+  // tersaring di sini membuat panel QC kosong tepat saat ia paling dibutuhkan
+  // — admin terkunci di luar pekerjaannya sendiri, tanpa satu pun pesan yang
+  // menjelaskan kenapa.
   const videoPanel =
     mitra.error && mitra.videos.length === 0
       ? await getPlaylyVideosGabunganCached()
-          .then((r) => r.videos)
+          .then((r) => r.semua)
           .catch(() => mitra.videos)
       : mitra.videos;
 
@@ -180,6 +193,7 @@ async function muatIsiPanelPlayly() {
             fetchError={mitra.error}
             source={mitra.source}
             creators={konfigurasi.creators}
+            qc={ringkasQc(qc)}
           />
         }
         isiCepat={
@@ -201,6 +215,16 @@ async function muatIsiPanelPlayly() {
             videos={videoPanel}
             initialLinks={unduhan}
             domain={bacaDomainUnduhan()}
+          />
+        }
+        qc={
+          <PlaylyQcManager
+            videos={videoPanel}
+            // Diringkas di SERVER: catatan penuh membawa audit-trail tiap
+            // centang (±300 byte/film) yang tak satu pun dibaca daftar di
+            // browser. Audit-nya diambil per film saat kartunya dibuka.
+            awalQc={ringkasQc(qc)}
+            gerbangAktif={gerbangQcAktif()}
           />
         }
         subtitle={

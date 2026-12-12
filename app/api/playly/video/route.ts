@@ -3,6 +3,7 @@ import { ambilBerkasVideoPlayly } from "@/lib/playly";
 import { bacaUsiaDinyatakan, cukupUmur } from "@/lib/gerbang-usia";
 import { getPlaylyVideosGabungan } from "@/lib/playly-gabungan";
 import { getPlaylySubtitleIndeksCached, setPlaylyCadangan } from "@/lib/store";
+import { isAdminRequest } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,8 +57,23 @@ export async function GET(req: NextRequest) {
   // lolos verifikasi kunci (lib/playly-webhook.ts), berstatus published, dan
   // tidak ada di daftar sembunyi admin. Kalau gerbang ini tetap membaca katalog
   // saja, video webhook akan TAMPIL di halaman tapi membalas 404 saat diklik.
-  const { videos, error, dariCadangan } = await getPlaylyVideosGabungan();
-  if (!videos.some((v) => v.id === id)) {
+  const { videos, semua, error, dariCadangan } = await getPlaylyVideosGabungan();
+
+  // PRATINJAU ADMIN (owner 2026-12-12). Gerbang QC menahan film yang belum
+  // diperiksa — tapi salah satu dari empat centang berbunyi "filmnya sudah saya
+  // putar". Kalau gerbang ini juga mengunci admin, QC jadi mustahil: film tak
+  // bisa diloloskan tanpa diputar, dan tak bisa diputar sebelum diloloskan.
+  //
+  // Jadi daftar izinnya BEDA PER PERAN, bukan gerbangnya yang dilonggarkan
+  // (rak admin-panel §2 butir 1 — otorisasi per-aksi, bukan UI yang disembunyikan):
+  //   - penonton  -> `videos` (sudah lewat sembunyi + QC)
+  //   - admin     -> `semua`  (sudah lewat sembunyi, BELUM lewat QC)
+  //
+  // Daftar sembunyi tetap berlaku untuk keduanya: film yang sengaja dibuang
+  // owner tidak ikut terbuka di sini, karena `semua` pun sudah tersaring itu.
+  const admin = await isAdminRequest(req);
+  const daftarIzin = admin ? semua : videos;
+  if (!daftarIzin.some((v) => v.id === id)) {
     return gagal(404, "Video tidak tersedia.");
   }
 
@@ -78,8 +94,17 @@ export async function GET(req: NextRequest) {
   //
   // `void` + `catch`: menyimpan salinan TIDAK boleh menunda atau menggagalkan
   // pemutaran video. Kegagalannya cukup dicatat di log server.
+  //
+  // ⚠️ YANG DISIMPAN `semua`, BUKAN `videos` — sejak gerbang QC ada. Salinan
+  // ini jaring pengaman untuk saat Playly tidak menjawab, jadi ia harus
+  // mewakili katalog apa adanya. Kalau yang disimpan daftar yang sudah
+  // tersaring QC, tiap penyimpanan akan MENGECILKAN salinannya mengikuti
+  // berapa film yang kebetulan sedang ditahan — dan pada hari pertama gerbang
+  // menyala (nol film lolos) salinan 763 film akan tertimpa daftar KOSONG.
+  // Gerbangnya tetap berlaku atas salinan saat ia dibaca kembali
+  // (lib/playly-gabungan.ts), jadi tidak ada yang bocor karena baris ini.
   if (!error && !dariCadangan) {
-    void setPlaylyCadangan(videos).catch((err: unknown) => {
+    void setPlaylyCadangan(semua).catch((err: unknown) => {
       console.warn(
         `[playly] salinan daftar gagal disimpan: ${
           err instanceof Error ? err.message : String(err)

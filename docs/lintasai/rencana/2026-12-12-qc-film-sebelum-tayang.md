@@ -1,6 +1,6 @@
 # QC Film sebelum tayang — gerbang pemeriksaan manusia
 
-> 2026-12-12 · permintaan owner · **BELUM DIRILIS** (menunggu keputusan owner)
+> 2026-12-12 · permintaan owner · ✅ **TAYANG `21300b1`** (diverifikasi di produksi)
 > Bobot: BERAT (fitur baru + menyentuh gerbang penayangan).
 
 ## Permintaan asli (verbatim)
@@ -178,8 +178,10 @@ mengklik saringannya, bukan membaca teks. Diuji-balik: nama dihapus → 2 tes me
 
 ## Giliran owner
 
-1. Lihat panel di `/admin/videos/playly#qc` (menu **QC Film**).
-2. Kalau setuju → rilis: `git push dramaku main` lalu `git push origin main`.
-3. **Begitu tayang, beranda kosong sampai dicentang.** Saklar daruratnya:
-   isi env `QC_GERBANG=0` di Railway → semua film kembali dalam hitungan menit,
-   tanpa rilis ulang.
+1. **Mulai meng-QC** di https://layarindo.online/admin/videos/playly#qc —
+   tiap film yang lolos langsung muncul kembali di situs.
+2. **Kalau situs kosong terasa terlalu berat:** isi env `QC_GERBANG=0` di Railway
+   → semua film kembali dalam hitungan menit, tanpa rilis ulang. Pekerjaan QC
+   yang sudah dicentang TIDAK hilang; begitu saklarnya dinyalakan lagi, film
+   yang sudah lolos tetap lolos.
+3. Urutan kerja yang paling cepat: saring **Belum di-QC**, kerjakan dari atas.

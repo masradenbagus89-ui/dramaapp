@@ -166,7 +166,23 @@
 
 ---
 
-## 2026-12-12 — 🚧 QC FILM SELESAI DIBANGUN & TERBUKTI, **BELUM DIRILIS** (menunggu owner)
+## 2026-12-12 — ✅ QC FILM **SUDAH TAYANG** (`21300b1`) — 668 film kini ditahan sampai diperiksa
+
+> ✅ **DIRILIS & DIVERIFIKASI DI PRODUKSI 2026-12-12.** Owner menyetujui ("push"), kedua remote
+> fast-forward `258acb0..21300b1`. **Bukti tayang, diukur bukan ditebak:**
+> route baru `/api/admin/playly/qc` membalas **401 `application/json`** (sebelum tayang: 404
+> `text/html` — status code saja TIDAK membedakan) · beranda `layarindo.online` **0 film Playly**
+> vs **20 drama Layarindo** · gerbang pemutar **404 "Video tidak tersedia"** · lima alamat
+> penonton (`/` `/beranda` `/film` `/discover` `/katalog`) semua **200**.
+>
+> 🆘 **KALAU SITUS KOSONG TERASA TERLALU BERAT:** isi env **`QC_GERBANG=0`** di Railway →
+> seluruh film kembali dalam hitungan menit, tanpa rilis ulang. Itu satu-satunya tombol
+> darurat yang tidak butuh AI maupun siklus build.
+>
+> ⚠️ **Drama Layarindo (20 judul) SENGAJA tidak ikut di-QC** — gerbang ini hanya untuk video
+> yang masuk lewat Playly, sesuai permintaan owner. Jadi beranda tidak benar-benar kosong.
+
+### Riwayat keputusan (ditulis sebelum rilis, ditahan apa adanya)
 
 **Permintaan owner:** fitur QC film di panel admin — checklist yang harus dipenuhi sebelum
 film tayang, plus status "belum di-QC" / "sudah tayang" pada video yang sudah tayang.
@@ -176,7 +192,7 @@ Tujuannya memastikan **judul, poster, film, subtitle** sesuai yang sebenar-benar
 tahan SEMUA film (termasuk 763 yang sudah tayang) · semua mulai dari "Belum di-QC" ·
 4 centang. **Akibat langsung begitu dirilis: beranda kosong sampai dicentang.**
 
-🔴 **BELUM DI-PUSH. Push ke `origin main` = TOMBOL RILIS, izinnya milik owner (§5.5).**
+✅ **SUDAH DI-PUSH** ke `dramaku` lalu `origin` atas izin owner 2026-12-12.
 Gerbang pra-rilis sudah **5/5 lolos** (237 berkas / 3.427 tes), jadi tinggal keputusan.
 
 🆘 **SAKLAR DARURAT — hafalkan ini sebelum merilis:** isi env **`QC_GERBANG=0`** di

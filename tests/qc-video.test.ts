@@ -19,6 +19,7 @@ import {
   namaSingkatAdmin,
   pemeriksaVideo,
   pisahkanLolosQc,
+  rekapPemeriksa,
   ringkasQc,
   saringVideoQc,
   statusDariJumlah,
@@ -140,6 +141,55 @@ describe("ringkasan yang diseberangkan ke browser", () => {
   it("peta kosong tetap kosong, bukan error", () => {
     expect(ringkasQc({})).toEqual({});
     expect(ringkasQc()).toEqual({});
+  });
+});
+
+describe("rekap 'siapa memeriksa berapa film'", () => {
+  const DAFTAR = [v("a"), v("b"), v("c"), v("d")];
+  const ringkas = ringkasQc({
+    a: LOLOS,
+    b: { centang: { judul: cap("budi@contoh.id"), poster: cap("siti@contoh.id") } },
+    c: { centang: { judul: cap("budi@contoh.id") } },
+  });
+
+  it("memisahkan film yang LOLOS dari yang masih dikerjakan", () => {
+    const hasil = rekapPemeriksa(DAFTAR, ringkas);
+    expect(hasil).toContainEqual({ email: "budi@contoh.id", lolos: 0, sebagian: 2 });
+    expect(hasil).toContainEqual({ email: "siti@contoh.id", lolos: 0, sebagian: 1 });
+    expect(hasil).toContainEqual({ email: "owner@contoh.id", lolos: 1, sebagian: 0 });
+  });
+
+  it("film yang dikerjakan BERDUA dihitung untuk KEDUA orangnya", () => {
+    // Ini rekap KETERLIBATAN ("siapa menyentuh apa"), bukan pembagian jatah.
+    // Jadi jumlah seluruh baris boleh melebihi jumlah film — dan itu benar.
+    const hasil = rekapPemeriksa([v("b")], ringkas);
+    expect(hasil.map((r) => r.email).sort()).toEqual([
+      "budi@contoh.id",
+      "siti@contoh.id",
+    ]);
+  });
+
+  it("diurut terbanyak dulu, lalu abjad saat berimbang", () => {
+    // Urutan yang berubah-ubah sendiri tiap muat ulang membuat orang mengira
+    // angkanya ikut berubah.
+    const hasil = rekapPemeriksa(DAFTAR, ringkas);
+    expect(hasil[0].email).toBe("budi@contoh.id"); // 2 film
+    expect(hasil.slice(1).map((r) => r.email)).toEqual([
+      "owner@contoh.id",
+      "siti@contoh.id",
+    ]);
+  });
+
+  it("film tanpa catatan tidak menyumbang siapa pun", () => {
+    expect(rekapPemeriksa([v("d")], ringkas)).toEqual([]);
+    expect(rekapPemeriksa(DAFTAR, {})).toEqual([]);
+  });
+
+  it("catatan milik film yang sudah tidak ada diabaikan", () => {
+    // Sama seperti hitungQc: peta bisa memuat film yang sudah hilang dari
+    // Playly, dan angka yang lebih besar dari isi daftar terbaca seperti ada
+    // pekerjaan tersembunyi yang tak bisa ditemukan.
+    expect(rekapPemeriksa([v("a")], ringkasQc({ hantu: LOLOS }))).toEqual([]);
   });
 });
 

@@ -137,6 +137,74 @@ describe("nama admin yang memeriksa tampil di daftar", () => {
 });
 
 // ===========================================================================
+// MENEMUKAN jejaknya — owner 2026-12-12: "agar kita bisa tahu film ini di QC
+// oleh siapa dimana kita bisa ceknya karena di QC film belum ada".
+//
+// Datanya memang sudah ada; yang tidak ada adalah JALAN MENUJUNYA. Saringan
+// bawaan "Belum di-QC" menyembunyikan tiap film yang sudah punya catatan, jadi
+// panel terbaca seolah nol orang pernah mengerjakan apa pun. Menjelaskannya
+// dengan kalimat "ganti saringannya" sudah dicoba dua kali dan tidak terpakai.
+// ===========================================================================
+describe("jalan menuju 'siapa yang meng-QC' ada di layar, bukan di penjelasan", () => {
+  it("rekap per admin tampil TANPA mengganti saringan apa pun", async () => {
+    // Inti perbaikannya: jawabannya terlihat begitu panel dibuka, pada
+    // saringan BAWAAN — bukan sesudah admin menebak harus mengklik apa.
+    await pasang();
+    const teks = container.textContent ?? "";
+    expect(teks).toContain("Diperiksa oleh:");
+    expect(teks).toContain("mas.radenbagus89");
+    expect(teks).toContain("admin");
+    // Angkanya ikut: 1 film lolos + 1 masih jalan untuk mas.radenbagus89.
+    expect(teks).toMatch(/1 lolos/);
+  });
+
+  it("mengklik angka 'sudah lolos QC' membuka daftar film yang lolos", async () => {
+    await pasang();
+    // Sebelum diklik, film yang lolos memang tidak terlihat.
+    expect(container.textContent).not.toContain("Film Sudah Lolos");
+
+    const tombol = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("sudah lolos QC"),
+    );
+    expect(tombol, "angka ringkasan bukan tombol").toBeTruthy();
+    await act(async () => {
+      tombol!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(container.textContent).toContain("Film Sudah Lolos");
+    expect(container.textContent).toContain("diloloskan mas.radenbagus89");
+  });
+
+  it("mengklik nama admin menyaring ke film yang ia sentuh", async () => {
+    await pasang();
+    const tombol = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.startsWith("admin "),
+    );
+    expect(tombol, "nama admin bukan tombol").toBeTruthy();
+    await act(async () => {
+      tombol!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    // "admin@dramaku.com" hanya menyentuh film b.
+    expect(container.textContent).toContain("Film Dikerjakan Berdua");
+    expect(container.textContent).not.toContain("Film Belum Disentuh");
+  });
+
+  it("angka tidak jadi tombol saat belum ada satu pun yang lolos", async () => {
+    // Tombol yang membuka daftar KOSONG cuma membuat orang mengira panelnya
+    // rusak. Lebih jujur: tidak bisa diklik sama sekali.
+    await act(async () => {
+      root.render(
+        h(PlaylyQcManager, { videos: VIDEOS, awalQc: {}, gerbangAktif: true }),
+      );
+    });
+    const tombol = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("sudah lolos QC"),
+    );
+    expect(tombol).toBeUndefined();
+    expect(container.textContent).toContain("0 dari 3 film sudah lolos QC");
+  });
+});
+
+// ===========================================================================
 // PESAN GAGAL — owner 2026-12-12 mengirim tangkapan layar berisi "Failed to
 // fetch" dan bertanya "ini apa maksudnya". Pertanyaan itu sendiri sudah
 // membuktikan pesannya gagal sebagai pesan (AGENTS.md §1.7).

@@ -16,7 +16,7 @@
 // Membukanya dengan 763 baris campur aduk memaksa admin menyaring sendiri tiap
 // kali, dan yang sudah selesai cuma jadi gangguan.
 import { useMemo, useState } from "react";
-import { AlertTriangle, ListFilter, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ListFilter, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { saringDenganKetikan } from "@/lib/pencarian";
@@ -27,6 +27,7 @@ import {
   SARING_QC_BAWAAN,
   hitungQc,
   namaSingkatAdmin,
+  rekapPemeriksa,
   saringVideoQc,
   statusQcVideo,
   type RingkasQc,
@@ -85,8 +86,20 @@ export default function PlaylyQcManager({
 
   const tersaring = useMemo(() => {
     const menurutStatus = saringVideoQc(videos, qc, saring);
-    return saringDenganKetikan(menurutStatus, cari, (v) => [v.title, v.creator]);
+    // Email PEMERIKSA ikut dicari, bukan cuma judul & pengunggah — tanpa itu
+    // tombol nama di kotak ringkasan akan mengetikkan nama ke kotak cari lalu
+    // memulangkan NOL hasil, dan nol hasil itu terbaca seperti "ternyata dia
+    // tidak mengerjakan apa-apa". `saringDenganKetikan` mencocokkan AWALAN,
+    // jadi "tbchairulm" cocok dengan "tbchairulm@gmail.com".
+    return saringDenganKetikan(menurutStatus, cari, (v) => [
+      v.title,
+      v.creator,
+      ...(qc[v.id]?.oleh ?? []),
+    ]);
   }, [videos, qc, saring, cari]);
+
+  /** Siapa sudah memeriksa berapa film — dihitung dari daftar yang sama. */
+  const rekap = useMemo(() => rekapPemeriksa(videos, qc), [videos, qc]);
 
   // Nomor halaman dijepit SAAT RENDER, bukan lewat efek: mengganti saringan
   // atau meloloskan sebuah film bisa membuat halaman yang sedang dibuka lenyap,
@@ -132,10 +145,67 @@ export default function PlaylyQcManager({
             : "border-zinc-700 bg-zinc-900/60",
         )}
       >
+        {/* Angkanya BISA DIKLIK, dan itu bukan hiasan (owner 2026-12-12:
+            "dimana kita bisa ceknya karena di QC film belum ada"). Film yang
+            sudah diperiksa TIDAK terlihat di saringan bawaan "Belum di-QC",
+            jadi angka ini satu-satunya petunjuk bahwa mereka ada — menjadikan
+            petunjuk itu sekaligus jalan menuju daftarnya menutup jarak antara
+            "tahu ada" dan "bisa lihat". */}
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
           <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-          {angka.lolos} dari {angka.semua} film sudah lolos QC
+          {angka.lolos > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSaring("lolos");
+                setHalaman(HALAMAN_PERTAMA);
+              }}
+              className="underline decoration-dotted underline-offset-4 hover:text-amber-300"
+            >
+              {angka.lolos} dari {angka.semua} film sudah lolos QC
+            </button>
+          ) : (
+            <span>
+              {angka.lolos} dari {angka.semua} film sudah lolos QC
+            </span>
+          )}
         </p>
+
+        {/* REKAP PER ADMIN — menjawab "di-QC oleh siapa" tanpa perlu membuka
+            satu pun film. Tiap nama juga tombol: menyaring daftar ke film yang
+            ia sentuh. */}
+        {rekap.length > 0 ? (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+            <span className="flex items-center gap-1.5">
+              <Users className="size-3.5 shrink-0" aria-hidden="true" />
+              Diperiksa oleh:
+            </span>
+            {rekap.map((r) => (
+              <button
+                key={r.email}
+                type="button"
+                title={`${r.email} — ${r.lolos} lolos, ${r.sebagian} masih dikerjakan. Klik untuk melihat filmnya.`}
+                onClick={() => {
+                  setCari(namaSingkatAdmin(r.email));
+                  setSaring("semua");
+                  setHalaman(HALAMAN_PERTAMA);
+                }}
+                className={cn(
+                  "rounded-full border px-2 py-0.5 transition",
+                  cari === namaSingkatAdmin(r.email)
+                    ? "border-amber-500 bg-amber-500/15 text-amber-200"
+                    : "border-zinc-700 text-zinc-300 hover:border-zinc-500",
+                )}
+              >
+                {namaSingkatAdmin(r.email)}{" "}
+                <span className="text-emerald-300">{r.lolos} lolos</span>
+                {r.sebagian > 0 ? (
+                  <span className="text-amber-300"> · {r.sebagian} jalan</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {gerbangAktif ? (
           <p className="mt-2 flex items-start gap-2 text-xs text-amber-100">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -185,7 +255,7 @@ export default function PlaylyQcManager({
           }}
           jumlah={tersaring.length}
           total={videos.length}
-          placeholder="Cari judul film"
+          placeholder="Cari judul atau nama pemeriksa"
         />
       </div>
 

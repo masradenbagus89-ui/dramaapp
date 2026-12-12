@@ -242,6 +242,57 @@ export function pemeriksaVideo(
   return unik;
 }
 
+/** Satu baris "siapa sudah memeriksa berapa film". */
+export type RekapPemeriksa = {
+  email: string;
+  /** Film yang keempat centangnya sudah genap. */
+  lolos: number;
+  /** Film yang masih dikerjakan (1-3 centang). */
+  sebagian: number;
+};
+
+/**
+ * Rekap per admin: siapa sudah memeriksa berapa film.
+ *
+ * KENAPA ADA (owner 2026-12-12): owner bertanya *"agar kita bisa tahu film ini
+ * di QC oleh siapa dimana kita bisa ceknya karena di QC film belum ada"* —
+ * datanya sudah tersimpan lengkap, tapi ia tak pernah terlihat karena saringan
+ * BAWAAN panel ("Belum di-QC") justru menyembunyikan tiap film yang sudah
+ * punya catatan. Menjelaskannya dengan kalimat "ganti saringannya" sudah
+ * dicoba dua kali dan tidak terpakai; yang menjawab adalah angkanya tampil
+ * TANPA perlu dicari.
+ *
+ * Film yang dikerjakan BERDUA dihitung untuk KEDUA orangnya — ini rekap
+ * keterlibatan ("siapa menyentuh apa"), bukan pembagian jatah. Karena itu
+ * jumlah seluruh baris bisa melebihi jumlah film, dan itu benar.
+ *
+ * Diurut dari yang terbanyak, lalu abjad supaya urutannya tidak berubah-ubah
+ * sendiri saat dua orang berimbang — daftar yang berpindah tiap muat ulang
+ * membuat orang mengira angkanya ikut berubah.
+ */
+export function rekapPemeriksa<T extends { id: string }>(
+  videos: readonly T[],
+  ringkas: RingkasQc = {},
+): RekapPemeriksa[] {
+  const per = new Map<string, RekapPemeriksa>();
+  for (const v of videos) {
+    const entri = ringkas[v.id];
+    if (!entri?.oleh?.length) continue;
+    const lolos = entri.n === ITEM_QC.length;
+    for (const email of entri.oleh) {
+      const baris = per.get(email) ?? { email, lolos: 0, sebagian: 0 };
+      if (lolos) baris.lolos += 1;
+      else baris.sebagian += 1;
+      per.set(email, baris);
+    }
+  }
+  return [...per.values()].sort(
+    (a, b) =>
+      b.lolos + b.sebagian - (a.lolos + a.sebagian) ||
+      a.email.localeCompare(b.email),
+  );
+}
+
 /**
  * Nama pendek admin dari emailnya, untuk dipajang di daftar yang sempit.
  *

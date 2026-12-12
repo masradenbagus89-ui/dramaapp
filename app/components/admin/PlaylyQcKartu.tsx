@@ -15,10 +15,11 @@
 // x 763 film = ±100 KB yang dibayar ulang tiap panel dibuka — masalah yang
 // sama persis dengan dokumen IMDb 479 KB yang sudah ditangani owner
 // 2026-11-14 ("panel admin loading lama").
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  Gauge,
   Loader2,
   Play,
   RotateCw,
@@ -85,6 +86,31 @@ function namaBahasa(kode: string): string {
  * ruang besar untuk gangguan jaringan tanpa menggantung.
  */
 const BATAS_TUNGGU_MS = 30_000;
+
+/**
+ * Pilihan kecepatan putar untuk PEMERIKSAAN (owner 2026-12-12: "kamu tambahkan
+ * tombol dipercepat").
+ *
+ * KENAPA ADA: centang "Film" menuntut filmnya benar-benar diputar, tapi yang
+ * diperiksa cuma "yang keluar benar film ini, bukan trailer/salah film" —
+ * pertanyaan yang terjawab dalam hitungan detik, bukan 1 jam 40 menit. Tanpa
+ * pengatur kecepatan, satu-satunya cara memeriksa isi di tengah film adalah
+ * menyeret garis waktu dan menunggu tiap loncatan termuat.
+ *
+ * Berhenti di 4×, bukan 8× atau 16×: di atas 4× browser umumnya MEMBISUKAN
+ * audio, sedangkan salah satu centang QC justru menilai subtitle cocok dengan
+ * suaranya. Kecepatan yang mematikan alat ukurnya sendiri bukan kecepatan yang
+ * berguna.
+ *
+ * Ditulis sebagai pasangan [angka, label] supaya labelnya memakai koma desimal
+ * Indonesia ("1,5×") tanpa perlu memformat angka saat menggambar.
+ */
+const KECEPATAN: readonly (readonly [number, string])[] = [
+  [1, "1×"],
+  [1.5, "1,5×"],
+  [2, "2×"],
+  [4, "4×"],
+] as const;
 
 /**
  * Terjemahkan kegagalan jadi kalimat yang bisa DITINDAK admin.
@@ -160,6 +186,25 @@ export default function PlaylyQcKartu({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [memuatVideo, setMemuatVideo] = useState(false);
   const [galatVideo, setGalatVideo] = useState<string | null>(null);
+
+  /**
+   * Kecepatan putar pilihan admin.
+   *
+   * Disimpan di SINI, bukan dibaca dari elemen videonya, karena elemen itu
+   * lahir-dan-mati: ia baru dibuat sesudah alamat videonya tiba, dan tiap
+   * elemen baru selalu mulai dari 1×. Kalau pilihannya ikut hidup di elemen,
+   * kecepatan diam-diam kembali normal tiap kali film berikutnya dibuka —
+   * tanpa tombolnya ikut berubah, sehingga layar menunjukkan "4×" sementara
+   * filmnya berjalan 1×.
+   */
+  const [kecepatan, setKecepatan] = useState(1);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  /** Pasang kecepatan ke elemen video — dipakai tombol DAN saat video baru siap. */
+  const pasangKecepatan = useCallback((nilai: number) => {
+    setKecepatan(nilai);
+    if (videoRef.current) videoRef.current.playbackRate = nilai;
+  }, []);
 
   /**
    * Penghitung "Coba lagi" — dinaikkan tombolnya, dibaca efek di bawah.
@@ -380,11 +425,52 @@ export default function PlaylyQcKartu({
         <div className="space-y-3">
           {/* PEMUTAR PRATINJAU */}
           {videoUrl ? (
-            <video
-              src={videoUrl}
-              controls
-              className="aspect-video w-full rounded-xl border border-zinc-700 bg-black"
-            />
+            <div className="space-y-2">
+              <video
+                ref={videoRef}
+                src={videoUrl}
+                controls
+                // Kecepatan dipasang ULANG tiap video siap. `playbackRate`
+                // milik ELEMEN, dan elemen yang baru selalu mulai dari 1× —
+                // tanpa baris ini, membuka film berikutnya diam-diam kembali
+                // ke kecepatan normal sementara tombolnya masih menyala "4×".
+                onLoadedMetadata={(e) => {
+                  e.currentTarget.playbackRate = kecepatan;
+                }}
+                className="aspect-video w-full rounded-xl border border-zinc-700 bg-black"
+              />
+              {/* PENGATUR KECEPATAN (owner 2026-12-12: "tombol dipercepat").
+                  Ditaruh DI LUAR pemutar, bukan mengandalkan menu titik-tiga
+                  bawaan browser: menu itu berbeda di tiap browser, sebagian
+                  tidak punya sama sekali, dan yang punya menyembunyikannya dua
+                  klik dalam — terlalu jauh untuk sesuatu yang dipakai di
+                  SETIAP film. */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="flex items-center gap-1.5 text-zinc-400">
+                  <Gauge className="size-3.5 shrink-0" aria-hidden="true" />
+                  Kecepatan:
+                </span>
+                {KECEPATAN.map(([nilai, label]) => (
+                  <button
+                    key={nilai}
+                    type="button"
+                    onClick={() => pasangKecepatan(nilai)}
+                    aria-pressed={kecepatan === nilai}
+                    className={cn(
+                      "min-w-11 rounded-full border px-2.5 py-1 font-semibold transition",
+                      kecepatan === nilai
+                        ? "border-amber-500 bg-amber-500/15 text-amber-200"
+                        : "border-zinc-700 text-zinc-300 hover:border-zinc-500",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <span className="text-zinc-500">
+                  — untuk memeriksa isi film tanpa menonton penuh
+                </span>
+              </div>
+            </div>
           ) : (
             <div className="rounded-xl border border-dashed border-zinc-700 p-4">
               <Button

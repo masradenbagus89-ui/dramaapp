@@ -234,6 +234,8 @@ lolos sengaja tidak dihapus walau centangnya dicabut — itulah yang menjaga jej
 🪤 Memeriksa nama lewat HTML render pertama SELALU nihil (saringan bawaan "Belum di-QC"
 menyaring keluar film yang sudah dicentang) — penjaganya menjalankan panelnya sungguhan.
 
+⏩ **Pengatur KECEPATAN di pemutar kartu QC** (owner: _"kamu tambahkan tombol dipercepat"_). Centang "Film" menuntut filmnya diputar, tapi yang dinilai cuma _"yang keluar benar film ini"_ — pertanyaan sedetik, bukan 1 jam 40 menit. Tombol **1× · 1,5× · 2× · 4×** di bawah pemutar. ⚠️ **Berhenti di 4×, bukan 8×/16×:** di atas 4× browser umumnya MEMBISUKAN audio, sedangkan salah satu centang QC justru menilai subtitle cocok dengan SUARANYA — kecepatan yang mematikan alat ukurnya sendiri bukan kecepatan yang berguna. Sengaja tombol sendiri di luar pemutar, bukan mengandalkan menu titik-tiga bawaan browser: menu itu beda di tiap browser, sebagian tidak punya, dan yang punya menyembunyikannya dua klik dalam. 🪤 **JEBAKAN YANG DIJAGA TES: `playbackRate` milik ELEMEN, dan elemen video yang baru SELALU lahir di 1×.** Tanpa pemasangan ulang di `onLoadedMetadata`, membuka film berikutnya diam-diam kembali ke kecepatan normal **sementara tombolnya masih menyala "4×"** — layar berbohong tentang apa yang sedang terjadi, nol error. Pilihannya karena itu hidup di state React, bukan dibaca dari elemennya. 6 penjaga di `tests/qc-kartu-pemutar.test.ts`, uji-balik 2 titik merah lalu hijau.
+
 👁️ **`6cffbb0` — "di-QC oleh siapa" terlihat tanpa harus dicari.** Owner: _"agar kita bisa tahu
 film ini di QC oleh siapa dimana kita bisa ceknya karena di QC film belum ada"_. Datanya SUDAH
 lengkap — diperiksa di produksi: **16 film bercatatan dari 3 admin** (tbchairulm 6 lolos·3 jalan,

@@ -23,6 +23,14 @@ import {
   type KunciSel,
 } from "@/lib/playly-unduhan-tabel";
 import { Button } from "@/components/ui/button";
+import PaginasiDaftar from "./PaginasiDaftar";
+import {
+  HALAMAN_PERTAMA,
+  UKURAN_BAWAAN,
+  jepitHalaman,
+  potongHalaman,
+  type UkuranHalaman,
+} from "@/lib/paginasi";
 
 type Pesan = { jenis: "ok" | "gagal"; teks: string };
 
@@ -76,11 +84,34 @@ export default function PlaylyUnduhanTabel({
   };
 
   const kataCari = cari.trim().toLowerCase();
-  const tampil = videos.filter((v) => {
+  const tersaring = videos.filter((v) => {
     if (kataCari && !v.title.toLowerCase().includes(kataCari) && !v.id.includes(kataCari)) return false;
     if (belumLengkap) return KOLOM_TABEL.some(({ kunci }) => !barisDari(v.id)[kunci]?.trim());
     return true;
   });
+
+  // PAGINASI (owner 2026-12-14: "bagian filter ini lama loadingnya").
+  //
+  // ⚠️ DIUKUR, BUKAN DIKIRA. Tabel ini dulu merender SELURUH katalog sekaligus:
+  // 488 film x 11 kolom berisi kotak isian = **21.212 elemen**, yaitu 76% dari
+  // seluruh halaman admin (28.087 elemen, diukur di Chrome 2026-12-14).
+  //
+  // Yang membuatnya mahal bukan tabelnya sendiri, melainkan bahwa panel ini
+  // IKUT DIMUAT walau admin sedang membuka panel lain — panel yang tidak dibuka
+  // disembunyikan, bukan dilepas (lihat PlaylyBagianAktif). Jadi admin yang
+  // cuma ingin meng-QC film tetap membayar 21 ribu elemen tabel link download.
+  // Keluhan "filter lama" muncul di panel QC, padahal sebabnya di sini.
+  //
+  // Paginasi TIDAK menghilangkan guna "Tabel cepat (semua film)": pilihan baris
+  // naik sampai 500, jadi admin yang memang ingin melihat seluruh katalog
+  // tinggal menaikkannya — persis pola 4 panel lain di halaman ini.
+  const [halaman, setHalaman] = useState(HALAMAN_PERTAMA);
+  const [ukuran, setUkuran] = useState<UkuranHalaman>(UKURAN_BAWAAN);
+  // Dijepit SAAT RENDER: mengetik di kotak cari bisa membuat halaman yang
+  // sedang dibuka lenyap, dan membetulkannya lewat efek menyisakan satu render
+  // berisi tabel KOSONG — kosong itulah yang terbaca seperti panel rusak.
+  const halamanAman = jepitHalaman(halaman, tersaring.length, ukuran);
+  const tampil = potongHalaman(tersaring, halamanAman, ukuran);
 
   const adaSelSalah = (id: string) =>
     KOLOM_TABEL.some(({ provider, kunci }) => cekSel(provider, barisDari(id)[kunci], domain) !== null);
@@ -329,6 +360,24 @@ export default function PlaylyUnduhanTabel({
         </table>
         {tampil.length === 0 && <p className="p-4 text-sm text-zinc-500">Tidak ada film yang cocok.</p>}
       </div>
+
+      {/* Angka "Simpan semua" di atas menghitung SELURUH film yang berubah,
+          bukan cuma yang terlihat di halaman ini — isian di halaman lain tidak
+          hilang saat berpindah halaman, dan menyimpan tetap menyimpan semuanya. */}
+      {tersaring.length > 0 && (
+        <PaginasiDaftar
+          className="mt-3 border-t border-zinc-800 pt-3"
+          total={tersaring.length}
+          halaman={halamanAman}
+          ukuran={ukuran}
+          onHalaman={setHalaman}
+          onUkuran={(u) => {
+            setUkuran(u);
+            setHalaman(HALAMAN_PERTAMA);
+          }}
+          varian="gelap"
+        />
+      )}
     </div>
   );
 }

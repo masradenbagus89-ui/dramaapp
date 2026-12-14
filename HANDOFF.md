@@ -166,6 +166,49 @@
 
 ---
 
+## 2026-12-14 (ke-2) — ⚡ Halaman admin Video Playly: 28.087 → ±9.000 elemen
+
+Owner: _"bagian filter ini lama loadingnya"_, sambil menunjuk dropdown saringan **panel QC**.
+
+⭐ **PELAJARAN: TEMPAT KELUHAN MUNCUL SERING BUKAN TEMPAT SEBABNYA.** Diukur di
+Chrome headless + DevTools Protocol, bukan dikira:
+
+| Yang diukur | Hasil |
+|---|---|
+| Ganti saringan panel QC | **20–44 ms** |
+| Mengetik 16 huruf di kotak cari | 267 ms |
+| Penyaringan 846 film (fungsi murni) | **0,14 ms** |
+| Halaman admin siap dipakai | 1,8 dtk · **28.087 elemen** · 4,23 MB |
+
+Filternya **tidak lambat sama sekali**. Yang berat: halamannya.
+
+🎯 **Sumbangan tiap panel ke DOM — 98% dibayar untuk panel yang TIDAK dibuka:**
+
+| Panel | Elemen |
+|---|---|
+| QC Film (yang dibuka owner) | **396** |
+| IMDb | 2.655 |
+| Isi manual | 1.516 |
+| **Link download** | **21.212** ← 76% seluruh halaman |
+| Subtitle | 2.056 |
+
+Akarnya: mode bawaan panel Link download, **"Tabel cepat (semua film)"**, merender
+SELURUH katalog tanpa paginasi (`PlaylyUnduhanTabel.tsx` — `videos.filter(...)` langsung
+dipakai). 488 film × 11 kolom berisi kotak isian ≈ 21.212 elemen. Panel itu tidak dibuka,
+tapi tetap ikut dimuat karena panel yang tidak aktif **disembunyikan, bukan dilepas**
+(`PlaylyBagianAktif` — dan itu disengaja: isian yang belum disimpan akan hilang).
+
+✅ **Diperbaiki:** tabel itu kini dipaginasi dengan pola yang sudah dipakai 4 panel lain.
+⚠️ **Guna "semua film" TIDAK hilang** — pilihan baris naik sampai 500, jadi yang memang
+ingin melihat seluruh katalog tinggal menaikkannya (dikunci tes). 5 penjaga di
+`tests/unduhan-tabel-paginasi.test.ts` yang **merender tabelnya sungguhan** dengan 488
+film dan menghitung baris — uji-balik: paginasi dilepas → 3 tes merah.
+
+🪤 **Kalau nanti halaman ini terasa berat lagi:** jangan mengoptimalkan panel yang sedang
+dibuka. Ukur dulu sumbangan DOM tiap panel — tiap panel membayar untuk semua panel lain.
+
+---
+
 ## 2026-12-14 — ✅ Isi massal subtitle kini MENYIMPULKAN hasilnya, bukan cuma melaporkan angka
 
 Owner menjalankan isi otomatis lalu melapor _"gagal terus baik indonesia maupun inggris"_. Layar menulis `30 / 30 film (English) · 0 terisi · 30 tidak ada · **0 gagal** · selesai`.

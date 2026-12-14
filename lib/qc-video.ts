@@ -79,7 +79,14 @@ export const LABEL_ITEM_QC: Record<ItemQc, string> = {
 export const PERNYATAAN_ITEM_QC: Record<ItemQc, string> = {
   judul: "Judulnya memang judul film ini, ejaan & tahunnya benar",
   poster: "Posternya memang poster film ini, bukan film lain",
-  film: "Filmnya sudah saya putar — yang keluar benar film ini, bukan trailer/salah film",
+  // ⚠️ Menyebut IKLAN/WATERMARK sejak 2026-12-14, dan itu bukan sekadar
+  // tambahan kata. Owner menemukan film "Under Paris" membawa iklan situs lain
+  // ("Support MELONGMOVIE...") yang TERBAKAR di gambar videonya — hardsub, jadi
+  // tidak ada kode di sisi kita yang bisa membuangnya. Kalimat lamanya cuma
+  // menanyakan "benar film ini atau bukan", dan menurut pertanyaan itu film
+  // tersebut LOLOS: filmnya memang benar. Centang yang pertanyaannya kurang
+  // lengkap akan meloloskan hal yang justru paling ingin dicegah.
+  film: "Filmnya sudah saya putar — benar film ini (bukan trailer/salah film), dan tidak ada iklan/watermark situs lain yang menempel di gambarnya",
   subtitle: "Subtitle-nya jalan, bahasanya cocok, dan tidak meleset dari suaranya",
 };
 

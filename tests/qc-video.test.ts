@@ -383,6 +383,21 @@ describe("daftar item & labelnya utuh", () => {
     }
   });
 
+  it("centang 'film' menanyakan IKLAN/WATERMARK, bukan cuma 'film yang benar'", () => {
+    // ⭐ Owner 2026-12-14 menemukan "Under Paris" membawa iklan situs lain
+    // ("Support MELONGMOVIE...") yang TERBAKAR di gambar videonya (hardsub) —
+    // tidak ada kode di sisi kita yang bisa membuangnya, satu-satunya jalan
+    // mengganti berkasnya di Playly.
+    //
+    // Kalimat lamanya cuma menanyakan "benar film ini atau bukan", dan menurut
+    // pertanyaan itu film tersebut LOLOS: filmnya memang benar. Centang yang
+    // pertanyaannya kurang lengkap akan meloloskan hal yang paling ingin
+    // dicegah — dan itu tidak memunculkan error apa pun.
+    expect(PERNYATAAN_ITEM_QC.film).toMatch(/iklan|watermark/i);
+    // Yang lama tetap ditanyakan: dua-duanya harus ikut, bukan saling ganti.
+    expect(PERNYATAAN_ITEM_QC.film).toMatch(/trailer|salah film/i);
+  });
+
   it("label status memakai kata yang owner pakai sendiri", () => {
     expect(LABEL_STATUS_QC.belum).toBe("Belum di-QC");
     expect(LABEL_STATUS_QC.lolos).toBe("Sudah tayang");

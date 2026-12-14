@@ -166,6 +166,46 @@
 
 ---
 
+## 2026-12-14 (ke-6) — 📺 Iklan di video itu HARDSUB, bukan subtitle kita
+
+Owner menemukan film **Under Paris** membawa iklan _"Support MELONGMOVIE agar tetap eksis…
+http://melongmovie.site"_ di detik 0:03, dan bertanya apakah bisa dihapus.
+
+🔍 **Dibuktikan, bukan ditebak — iklan itu BUKAN dari subtitle kita:**
+berkas subtitle Indonesia film itu (65 KB) **tidak mengandung "melongmovie"** sama sekali,
+dan cue pertamanya baru mulai **00:00:15** dengan dialog asli (`"BUKAN SPESIES TERKUAT…"`).
+Iklannya tampil di detik 3.
+
+⭐ **Artinya HARDSUB — teks terbakar di dalam GAMBAR videonya**, sama seperti logo Netflix
+di sebelahnya. **Tidak ada kode di sisi kita yang bisa membuangnya.** Satu-satunya
+perbaikan: ganti berkas filmnya di dashboard Playly.
+
+✅ **Dan gerbang QC sedang MELINDUNGI penonton dari film itu** — statusnya "belum
+disentuh", jadi ia tidak tayang. Ini contoh PERTAMA fitur QC benar-benar mencegah sesuatu
+sampai ke penonton, dan sekaligus bukti kenapa gerbangnya layak ketat.
+
+🔎 **Sekalian dipindai SELURUH katalog — 1.660 dokumen subtitle:**
+hanya **1** yang masih mengandung iklan (`getray.app`, Mandarin, Fast X 2023), dan itu pun
+**dokumen BENTUK LAMA yang sudah tidak dipakai** sejak migrasi 2026-12-08 — versi barunya
+(`playly:subtitle:<id>:zh`) sudah bersih, dan endpoint membuktikannya: yang disajikan ke
+penonton mulai dari 00:00:55 tanpa iklan. **Jadi nol iklan pernah sampai ke penonton.**
+Dokumen lama itu tetap dibersihkan (1779 → 1778 cue, dialog utuh, cadangan disimpan) supaya
+pemindaian berikutnya tidak menemukan alarm palsu yang sama.
+
+⭐ **PELAJARAN — PERTANYAAN CENTANG YANG KURANG LENGKAP AKAN MELOLOSKAN HAL YANG PALING
+INGIN DICEGAH.** Kalimat centang "Film" dulu berbunyi _"yang keluar benar film ini, bukan
+trailer/salah film"_. Menurut pertanyaan itu, Under Paris **LOLOS** — filmnya memang benar.
+Watermark/iklan situs lain tidak pernah ditanyakan. Kalimatnya kini menyebutnya tegas, dan
+dikunci tes (`PERNYATAAN_ITEM_QC.film` wajib memuat "iklan|watermark" DAN
+"trailer|salah film" — keduanya, bukan saling ganti).
+
+🪤 **Hardsub tidak bisa dideteksi dari data** — ia bagian dari gambar, jadi hanya mata
+manusia yang menemukannya. Tidak ada pemindaian otomatis yang bisa menggantikan QC di sini.
+
+Gerbang **5/5**, **241 berkas / 3.491 tes**.
+
+---
+
 ## 2026-12-14 (ke-5) — 🐛 BUG NYATA: jalur BAWAAN subtitle tak pernah menjalankan penghitungnya
 
 Owner melapor lagi: _"sudah tapi belum keluar juga subtitlenya"_, disertai tangkapan layar

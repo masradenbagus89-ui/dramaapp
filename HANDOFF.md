@@ -166,6 +166,40 @@
 
 ---
 
+## 2026-12-14 (ke-5) — 🐛 BUG NYATA: jalur BAWAAN subtitle tak pernah menjalankan penghitungnya
+
+Owner melapor lagi: _"sudah tapi belum keluar juga subtitlenya"_, disertai tangkapan layar
+yang menunjukkan **"memuat…"** menggantung di sebelah tombol bahasa.
+
+⭐ **Kali ini BUKAN jeda sunyi — ini bug sungguhan, dan buatan saya.** Bahasa bawaan
+(Indonesia) disetel lewat `setSubAktif(...)` biasa saat kartu dibuka, sedangkan penghitung
+barisnya hanya hidup di dalam penangan TOMBOL (`pasangSubtitle`). Jadi admin yang **tidak
+menyentuh tombol apa pun** — keadaan paling umum, justru karena Indonesia sudah menyala
+sendiri — melihat "memuat…" SELAMANYA.
+
+⭐⭐ **PELAJARAN, dan ini pengulangan yang ketiga: DUA JALUR UNTUK SATU PEKERJAAN, LALU YANG
+SATU TERTINGGAL.** Polanya sama persis dengan "satu state untuk dua tempat" (2026-12-09) dan
+"videos vs semua" (2026-12-12). **Begitu sebuah pekerjaan bisa dipicu dari lebih dari satu
+tempat, satukan jalurnya jadi SATU fungsi — jangan salin logikanya ke pemicu kedua.**
+Sekarang `terapkanSubtitle()` dipanggil dari tiga pemicu: tombol · metadata video siap ·
+berkas subtitle selesai dimuat.
+
+🪤 **Dan pemicu KETIGA itu yang kemungkinan besar menyembuhkan "subtitle tidak muncul":**
+`onLoadedMetadata` menyala saat VIDEO siap, yang bisa terjadi **sebelum** berkas subtitle
+selesai diambil — di titik itu `textTracks` belum tentu punya bahasanya, jadi `mode` tak
+pernah menempel. `onLoad` pada `<track>` adalah titik paling andal: di sana berkasnya pasti
+sudah diurai. Ditambah `onError` supaya berkas yang gagal MENGAKU, bukan diam (diam terbaca
+persis seperti "sedang sunyi").
+
+🧪 **18 tes di berkas itu, dan 16 di antaranya LOLOS saat bug ini hidup** — karena semuanya
+mengklik tombol dulu. ⭐ **Jalur BAWAAN justru yang paling sering dipakai, jadi justru itu
+yang paling wajib dijaga; tes yang selalu "menyiapkan keadaan" lewat interaksi diam-diam
+melewatkan jalur yang tidak butuh interaksi.** Penjaga barunya menguji TANPA satu pun klik.
+Uji-balik: jalur bawaan dimatikan → merah dengan gejala persis laporan owner. Gerbang
+**5/5**, **241 berkas / 3.490 tes**.
+
+---
+
 ## 2026-12-14 (ke-4) — 🤫 "Subtitle ga keluar" ternyata JEDA SUNYI, bukan kerusakan
 
 Owner menyalakan subtitle Indonesia di kartu QC, layarnya tetap kosong, lalu melapor

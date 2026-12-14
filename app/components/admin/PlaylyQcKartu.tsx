@@ -298,13 +298,29 @@ export default function PlaylyQcKartu({
    * diam-diam, dan di layar QC itu berarti dua bahasa bisa tergambar bertumpuk
    * tanpa ada yang menyadari dari mana yang kedua datang.
    */
-  const pasangSubtitle = useCallback((kode: string | null) => {
-    setSubAktif(kode);
-    setJumlahBaris(null);
+  /**
+   * Terapkan pilihan bahasa ke elemen video: nyalakan satu, matikan sisanya,
+   * lalu laporkan berapa baris yang berhasil dimuat.
+   *
+   * ⚠️ SATU FUNGSI, TIGA PEMANGGIL (tombol · metadata video siap · berkas
+   * subtitle selesai dimuat) — dan itu memperbaiki bug yang dilaporkan owner
+   * 2026-12-14: dulu penghitung barisnya hanya hidup di dalam penangan TOMBOL,
+   * sementara bahasa BAWAAN disetel lewat `setSubAktif` biasa saat kartu
+   * dibuka. Akibatnya admin yang tidak menyentuh tombol apa pun — keadaan yang
+   * justru paling umum, karena Indonesia sudah menyala sendiri — melihat
+   * "memuat…" SELAMANYA. Dua jalur untuk satu pekerjaan, dan yang satu
+   * tertinggal: persis pola "satu state untuk dua tempat" yang sudah tercatat
+   * 2026-12-09.
+   */
+  const terapkanSubtitle = useCallback((kode: string | null) => {
     const v = videoRef.current;
     if (!v) return;
     for (const t of Array.from(v.textTracks)) {
       t.mode = kode && t.language === kode ? "showing" : "disabled";
+    }
+    if (!kode) {
+      setJumlahBaris(null);
+      return;
     }
     // Cue baru ada SESUDAH berkasnya selesai diambil, dan tidak ada event yang
     // dijamin menyala di semua browser untuk track yang sudah pernah dimuat.
@@ -317,8 +333,18 @@ export default function PlaylyQcKartu({
       if (n > 0 || sisa-- <= 0) setJumlahBaris(n);
       else setTimeout(lihat, 250);
     };
-    if (kode) lihat();
+    lihat();
   }, []);
+
+  /** Dipakai tombol bahasa: ubah pilihannya, lalu terapkan. */
+  const pasangSubtitle = useCallback(
+    (kode: string | null) => {
+      setSubAktif(kode);
+      setJumlahBaris(null);
+      terapkanSubtitle(kode);
+    },
+    [terapkanSubtitle],
+  );
 
   /**
    * Lompat ke dialog BERIKUTNYA.
@@ -589,10 +615,7 @@ export default function PlaylyQcKartu({
                 // layarnya diam — dan QC subtitle jadi mustahil lagi.
                 onLoadedMetadata={(e) => {
                   e.currentTarget.playbackRate = kecepatan;
-                  for (const t of Array.from(e.currentTarget.textTracks)) {
-                    t.mode =
-                      subAktif && t.language === subAktif ? "showing" : "disabled";
-                  }
+                  terapkanSubtitle(subAktif);
                 }}
                 className="aspect-video w-full rounded-xl border border-zinc-700 bg-black"
               >
@@ -614,6 +637,17 @@ export default function PlaylyQcKartu({
                     srcLang={kode}
                     label={namaBahasa(kode)}
                     src={`/api/playly/subtitle?id=${encodeURIComponent(videoId)}&lang=${encodeURIComponent(kode)}`}
+                    // Titik PALING ANDAL: di sini berkasnya benar-benar sudah
+                    // diurai, jadi `mode` pasti menempel dan cue-nya pasti bisa
+                    // dihitung. `onLoadedMetadata` di atas menyala saat VIDEO
+                    // siap — yang bisa terjadi sebelum subtitlenya selesai
+                    // diambil, dan di situ hitungannya masih nol.
+                    onLoad={() => terapkanSubtitle(subAktif)}
+                    // Berkas yang gagal diambil harus MENGAKU. Tanpa ini ia
+                    // diam, dan diam terbaca persis seperti "sedang sunyi".
+                    onError={() => {
+                      if (subAktif === kode) setJumlahBaris(0);
+                    }}
                   />
                 ))}
               </video>

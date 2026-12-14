@@ -273,6 +273,58 @@ describe("pengatur kecepatan pemutar QC", () => {
     expect(container.textContent).toMatch(/layar kosong bukan berarti rusak/i);
   });
 
+  it("🪤 angka baris muncul TANPA mengklik tombol bahasa apa pun", async () => {
+    // ⭐ Bug yang dilaporkan owner 2026-12-14 ("sudah tapi belum keluar juga"),
+    // dan yang LOLOS dari 16 tes sebelumnya karena semuanya mengklik tombol
+    // dulu. Bahasa bawaan disetel lewat setSubAktif biasa saat kartu dibuka —
+    // jalur itu TIDAK memanggil penghitung baris, jadi admin yang tidak
+    // menyentuh tombol apa pun (keadaan paling umum, karena Indonesia sudah
+    // menyala sendiri) melihat "memuat..." SELAMANYA.
+    //
+    // Jalur bawaan justru yang paling sering dipakai, jadi justru itu yang
+    // paling wajib dijaga.
+    await bukaKartu();
+    await putar();
+
+    const video = container.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "textTracks", {
+      configurable: true,
+      value: [{ language: "id", mode: "disabled", cues: { length: 1052 } }],
+    });
+
+    // Tiru browser: metadata video siap. TIDAK ada tombol yang diklik.
+    await act(async () => {
+      video.dispatchEvent(new Event("loadedmetadata"));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    expect(
+      container.textContent,
+      "masih 'memuat...' — penghitung baris tidak jalan di jalur bawaan",
+    ).not.toMatch(/memuat/);
+    expect(container.textContent).toMatch(/1\.052 baris termuat/);
+  });
+
+  it("🪤 berkas subtitle yang GAGAL diambil langsung mengaku, tidak diam", async () => {
+    // Diam terbaca persis seperti "sedang sunyi". Berkas yang gagal harus
+    // menyatakan dirinya gagal, bukan menunggu 5 detik lalu menyerah diam-diam.
+    await bukaKartu();
+    await putar();
+    const trackId = [...container.querySelectorAll("track")].find(
+      (t) => t.getAttribute("srclang") === "id",
+    );
+    expect(trackId, "track Indonesia tidak ada").toBeTruthy();
+    // `bubbles: true` WAJIB: React memasang penangkapnya di akar pohon, dan
+    // event `error` bawaan tidak merambat. Tanpa ini tesnya merah bukan karena
+    // kodenya salah, melainkan karena tiruannya yang tidak setia.
+    await act(async () => {
+      trackId!.dispatchEvent(new Event("error", { bubbles: true }));
+    });
+    expect(container.textContent).toMatch(/0 baris/);
+  });
+
   it("tombol 'Lompat ke dialog' tersedia saat subtitle termuat", async () => {
     // Tanpa ini, memeriksa subtitle berarti MENUNGGU — dan di film dengan 50
     // jeda panjang, menunggu di tempat yang salah terbaca seperti "tidak

@@ -166,6 +166,61 @@
 
 ---
 
+## 2026-12-14 (ke-8) — ✏️ Judul film kiriman Playly kini BISA dibetulkan
+
+Owner: _"terkadang saya hanya perlu mengedit judul film yang diupload dari mitra playly"_.
+Sampai hari ini judul datang utuh dari Playly (`lib/playly.ts:819`) dan tayang apa adanya —
+nama berkas rilis, embel promosi, salah tulis, semuanya. Enam kolom lain sudah punya isian
+manual; judul satu-satunya yang tidak.
+
+⏳ **BELUM DIRILIS — gerbang 5/5 lolos (3.529 tes / 243 berkas), menunggu izin push owner.**
+Berkas yang disentuh: `lib/meta-video-manual.ts` · `lib/store.ts` · `lib/isian-massal-video.ts` ·
+`app/api/admin/playly/meta/route.ts` · `lib/judul-video.ts` (baru) · `lib/playly-gabungan.ts` ·
+`PlaylyIsiCepat.tsx` · `PlaylyVisibilityManager.tsx` · `PlaylyCocokkanSemua.tsx` + 6 berkas tes.
+
+⭐ **YANG MENENTUKAN SELURUH BENTUKNYA: judul dipakai DUA KALI dengan maksud berbeda** — sebagai
+yang DIBACA penonton, dan sebagai KUNCI pencocokan berkas unduhan
+(`lib/playly-unduhan-cocok.ts:71` membangun indeksnya dari `v.title`). Mengganti keduanya
+sekaligus membuat berkas `Mercy.2026.1080p.mp4` berhenti cocok dengan videonya — **nol error,
+cuma hasil pencocokan yang mendadak kosong.** Karena itu judul manual dipasang **PALING LUAR di
+`rakitGabungan`, sesudah `tempelUnduhanPlayly`**: penonton melihat judul betulan, mesin pencocok
+tetap memegang judul asli. **ATURAN: sebelum mengganti nilai "yang cuma tampilan", cari dulu
+siapa memakainya sebagai KUNCI.**
+
+💾 **Nol SQL, nol env baru.** Judul menumpang dokumen JSON `playly:meta-manual` yang sudah
+dipakai tahun & durasi (`lib/store.ts:1478`) — dokumen key-value, bukan tabel berkolom.
+
+🪤 **Jebakan yang menggigit DUA KALI saat menulisnya:** regex pembersih karakter kontrol ditulis
+dengan **byte kontrol MENTAH ikut masuk ke berkas sumber**. Grep tidak menunjukkannya, editor
+tidak menunjukkannya — hanya `JSON.stringify` atas isi berkas yang membongkarnya. Terulang persis
+di berkas tesnya, lalu sekali lagi di `INDEX.md`. Perbaikannya: tulis escape-nya sebagai teks
+ASCII, lalu verifikasi dengan node yang MENGHITUNG sisa byte kontrol (0 di 12 berkas).
+
+📐 Satu titik perakitan → beranda, /film, /tonton, sitemap, nonton-bareng, /api/saran, /api/thumb
+ikut tanpa disentuh satu per satu. Tabel IMDb admin SENGAJA tetap memperlihatkan judul asli (itu
+nama yang dicari kotak carinya sendiri); selisihnya ditutup satu kalimat di panel detail.
+
+🔎 **Susulan hari yang sama (owner: _"kamu kerjakan"_) — PENCARIAN IMDb ikut memakai judul
+betulan**, satuan maupun "Cocokkan semua". Judul mitra yang berantakan justru penyebab tersering
+pencocokan IMDb nihil; kalau pencariannya tetap memakai judul lama, kerja membetulkan judul
+**tidak berbuah apa-apa dan tak ada error yang memberi tahu** — hasilnya cuma tetap nihil.
+Aturannya ditulis SEKALI sebagai `judulEfektif` (`lib/judul-video.ts`), bukan tiga kali di tempat
+pemakaiannya. ⚠️ Jujur soal batasnya: judul yang dibetulkan ke bahasa INDONESIA bisa membuat
+pencarian lebih buruk, karena IMDb memakai judul resmi (sering Inggris) — hasilnya tetap ditinjau
+sebelum disimpan.
+
+✅ **Uji-balik dijalankan di 2 titik, dua-duanya MERAH lalu hijau lagi** — bukan sekadar "tes
+hijau": (a) pemasangan judul di `rakitGabungan` dilumpuhkan → 2 tes merah; (b) pencarian IMDb
+dikembalikan ke `v.title` → tes merah dengan alamat sungguhan `cari=Stolen%20Girl&tahun=2025`.
+
+**Cara owner mencoba:** Admin → Video Playly → **Isi manual** → klik kotak **Judul** → ketik →
+**Simpan**. Kosongkan kotaknya untuk kembali memakai judul Playly. Film yang IMDb-nya belum
+ketemu: betulkan judulnya dulu, lalu tekan tombol IMDb-nya.
+
+Rincian: `docs/lintasai/rencana/2026-12-14-edit-judul-video-playly.md`.
+
+---
+
 ## 2026-12-14 (ke-7) — 📅 Saringan TAHUN di panel QC
 
 Owner: _"bisa kamu tambahkan filter tahun"_. Dengan **507 film** belum di-QC, mengerjakannya

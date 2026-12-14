@@ -10,8 +10,13 @@
 // DUA CARA MENGISI, dan owner memilih KEDUANYA (popup 2026-11-11):
 //   1. CENTANG BANYAK -> terapkan satu nilai. Untuk kolom yang nilainya sama
 //      di banyak film (Kualitas, Jenis, Kategori, Tahun).
-//   2. KETIK SEMUA -> Simpan sekali. Untuk kolom yang angkanya beda tiap film
-//      (Rating, Durasi), dan untuk membetulkan hasil cara pertama.
+//   2. KETIK SEMUA -> Simpan sekali. Untuk kolom yang isinya beda tiap film
+//      (Judul, Rating, Durasi), dan untuk membetulkan hasil cara pertama.
+//
+// JUDUL menyusul 2026-12-14 (owner: "terkadang saya hanya perlu mengedit judul
+// film yang diupload dari mitra playly"). Ia sengaja TIDAK punya tombol
+// borongan — judul unik tiap film, dan tombolnya cuma mengundang seluruh
+// katalog diberi judul yang sama.
 //
 // ⚠️ KENAPA LAYAR SENDIRI, BUKAN MENUMPANG TABEL IMDb. Tabel itu sudah tujuh
 // kolom dan lebarnya sudah mepet — catatan ukuran di KOLOM_BARIS
@@ -207,6 +212,11 @@ export default function PlaylyIsiCepat({
    */
   const nilaiOtomatis = (v: PlaylyVideo, kolom: KolomMassal): string => {
     const id = v.id;
+    // Judul: kalau belum pernah dibetulkan, yang tampil adalah judul kiriman
+    // Playly — dan karena itu pula yang dibandingkan, sekadar mengklik kotaknya
+    // lalu berpindah TIDAK mengunci judul Playly jadi judul manual. Video itu
+    // tetap ikut mitra kalau judulnya nanti diperbaiki di sana.
+    if (kolom === "judul") return tersimpan.meta[id]?.judul ?? v.title;
     if (kolom === "jenis") return tersimpan.jenis[id] ?? JENIS_BAWAAN;
     if (kolom === "kategori") return tersimpan.kategori[id] ?? "";
     // Kualitas: kotak kosong berarti "Otomatis", jadi yang dibandingkan adalah
@@ -764,13 +774,33 @@ export default function PlaylyIsiCepat({
                       />
                     </label>
 
-                    <span
-                      title={v.title}
-                      className="flex min-w-0 items-center gap-1.5"
-                    >
-                      <span className="truncate text-sm font-medium text-zinc-100">
-                        {v.title}
-                      </span>
+                    {/* JUDUL — kotak isian, bukan teks mati (owner 2026-12-14:
+                        "terkadang saya hanya perlu mengedit judul film yang
+                        diupload dari mitra playly").
+
+                        Kotaknya menumpang kolom judul yang SUDAH ada, bukan
+                        kolom kesembilan: lebar tabel ini sudah mepet, dan
+                        kolom judul `minmax(0,1fr)` justru yang paling lega.
+
+                        Dikosongkan = kembali memakai judul kiriman Playly.
+                        Judul asli selalu bisa dibaca dengan mendiamkan kursor
+                        di kotaknya — tanpa itu, admin yang sudah mengganti
+                        judul kehilangan satu-satunya cara mengenali film mana
+                        yang sebenarnya sedang ia pegang. */}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={nilaiTampil(v, "judul")}
+                        onChange={(e) =>
+                          ubahDraft(v.id, "judul", e.target.value)
+                        }
+                        aria-label={`Judul untuk ${v.title}`}
+                        title={`Judul asli dari Playly: ${v.title}`}
+                        className={cn(
+                          kelasKotak(v.id, "judul"),
+                          "font-medium text-zinc-100",
+                        )}
+                      />
                       {/* Berapa kolom yang masih kosong — penanda kecil yang
                           membuat baris paling butuh perhatian langsung
                           terlihat tanpa membaca keenam kotaknya. */}

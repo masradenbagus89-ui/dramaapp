@@ -81,6 +81,7 @@ import {
   RingkasUploadPlayly,
 } from "./UploadHarianPlayly";
 import PlaylyCocokkanSemua from "./PlaylyCocokkanSemua";
+import { judulEfektif } from "@/lib/judul-video";
 import KategoriIsiOtomatis from "./KategoriIsiOtomatis";
 import RingkasanIsianVideo from "./RingkasanIsianVideo";
 import BantuanSingkat from "./BantuanSingkat";
@@ -332,8 +333,11 @@ export default function PlaylyVisibilityManager({
    * dengan tangan.
    */
   initialRating?: Record<string, string>;
-  /** Tahun & durasi ketikan admin (videoId -> nilai). Kosong = semua ikut sumber otomatis. */
-  initialMetaManual?: Record<string, { tahun?: string; durasiDetik?: number }>;
+  /** Judul, tahun & durasi ketikan admin (videoId -> nilai). Kosong = semua ikut sumber otomatis. */
+  initialMetaManual?: Record<
+    string,
+    { judul?: string; tahun?: string; durasiDetik?: number }
+  >;
   /**
    * Link unduhan tiap video — HANYA dibaca, tidak pernah diubah di panel ini.
    *
@@ -459,7 +463,9 @@ export default function PlaylyVisibilityManager({
   // gimana cara isi manualnya"). Satu-satunya jalan mengisi film yang tidak
   // ada di IMDb sama sekali.
   const [metaManual, setMetaManual] =
-    useState<Record<string, { tahun?: string; durasiDetik?: number }>>(initialMetaManual);
+    useState<
+      Record<string, { judul?: string; tahun?: string; durasiDetik?: number }>
+    >(initialMetaManual);
   // Ketikan yang BELUM disimpan, dipisah dari `metaManual` dengan alasan yang
   // sama seperti draftRating: kalau digabung, tiap huruf yang diketik akan
   // terbaca sebagai nilai tersimpan dan memicu tampilan ikut berubah.
@@ -1098,10 +1104,16 @@ export default function PlaylyVisibilityManager({
 
                 {/* Data IMDb (poster, sinopsis, rating) untuk video ini.
                     Playly tidak pernah mengirimnya, jadi inilah satu-satunya
-                    pintu masuknya. */}
+                    pintu masuknya.
+
+                    Yang DICARI adalah judul betulan kalau admin sudah
+                    membetulkannya (owner 2026-12-14). Judul mitra yang
+                    berantakan justru penyebab tersering pencarian ini nihil,
+                    dan admin yang sudah repot membetulkannya tidak masuk akal
+                    dipaksa mencari ulang dengan judul lama. */}
                 <PlaylyImdbPicker
                   videoId={v.id}
-                  judulVideo={v.title}
+                  judulVideo={judulEfektif(v.id, v.title, metaManual)}
                   meta={imdb[v.id]}
                   onPerbarui={setImdb}
                 />
@@ -1226,6 +1238,29 @@ export default function PlaylyVisibilityManager({
                       <br />
                       {catatan}
                     </p>
+
+                    {/* JUDUL TAMPIL — hanya muncul kalau judulnya sudah
+                        dibetulkan admin (owner 2026-12-14).
+
+                        Kenapa di sini, bukan di baris tabel: kolom judul di
+                        tabel ini sengaja tetap memperlihatkan judul ASLI dari
+                        Playly, sebab itulah nama yang dipakai kotak cari di
+                        panel ini dan pencocokan berkas unduhan
+                        (lib/playly-unduhan-cocok.ts:71). Menggantinya di baris
+                        membuat admin mencari nama yang tidak ada lagi di
+                        layarnya sendiri. Yang dibutuhkan cuma satu kalimat
+                        yang menutup selisihnya — dan hanya saat selisih itu
+                        benar-benar ada. */}
+                    {metaManual[v.id]?.judul && (
+                      <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                        Penonton melihat judul{" "}
+                        <strong className="text-amber-300">
+                          {metaManual[v.id]?.judul}
+                        </strong>
+                        . Ubah di menu <strong>Isi manual</strong>; kosongkan
+                        kotaknya untuk kembali memakai judul asli di atas.
+                      </p>
+                    )}
 
                     {/* Keadaan QC, dengan kalimat yang menyebut AKIBATNYA
                         ("dilihat penonton" / "ditahan"), bukan nama prosesnya.
@@ -1518,7 +1553,12 @@ export default function PlaylyVisibilityManager({
           aria-label="Isi banyak video sekaligus"
           className="mt-3 divide-y divide-zinc-800 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40"
         >
-          <PlaylyCocokkanSemua videos={videos} imdb={imdb} onPerbarui={setImdb} />
+          <PlaylyCocokkanSemua
+            videos={videos}
+            imdb={imdb}
+            metaManual={metaManual}
+            onPerbarui={setImdb}
+          />
 
           {/* ⚠️ SENGAJA DI LUAR pagar `!fetchError`. Tebakan kategori tidak
               menyentuh Playly: ia membaca genre dari data IMDb yang sudah

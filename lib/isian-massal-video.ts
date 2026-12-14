@@ -32,7 +32,12 @@
 // -------------------------------------------------------------------------
 import { parseJenisVideo, type JenisVideo } from "./jenis-video";
 import { parseRatingManual } from "./rating-video";
-import { parseTahunManual, parseDurasiManual } from "./meta-video-manual";
+import {
+  JUDUL_MAKS,
+  parseDurasiManual,
+  parseJudulManual,
+  parseTahunManual,
+} from "./meta-video-manual";
 import { parseDramaQuality, parseKategoriVideo } from "./types";
 
 /**
@@ -45,8 +50,16 @@ import { parseDramaQuality, parseKategoriVideo } from "./types";
  */
 export const MAKS_VIDEO_PER_KIRIM = 1000;
 
-/** Enam kolom yang bisa diisi massal. Nama ini ikut tampil ke admin. */
+/**
+ * Tujuh kolom yang bisa diisi massal. Nama ini ikut tampil ke admin.
+ *
+ * Urutannya = urutan pemeriksaan (URUTAN_KOLOM di bawah diturunkan dari sini),
+ * dan sengaja dibuat sama dengan urutan kolom di layar supaya pesan penolakan
+ * terbaca searah dengan apa yang dipandangi admin. `judul` di depan karena ia
+ * kolom pertama di tabel.
+ */
 export const KOLOM_MASSAL = {
+  judul: "Judul",
   jenis: "Jenis",
   kategori: "Kategori",
   kualitas: "Kualitas",
@@ -72,6 +85,7 @@ export type KirimanIsian = {
 /** Satu baris perubahan yang SUDAH lolos saring — bentuk yang masuk database. */
 export type IsianBersih = {
   videoId: string;
+  judul?: string | null;
   jenis?: JenisVideo | null;
   kategori?: string | null;
   kualitas?: string | null;
@@ -143,6 +157,10 @@ const PENYARING: Record<
   KolomMassal,
   { parse: (v: unknown) => unknown; alasan: string }
 > = {
+  judul: {
+    parse: parseJudulManual,
+    alasan: `terlalu panjang (maksimal ${JUDUL_MAKS} huruf)`,
+  },
   jenis: { parse: parseJenisVideo, alasan: 'harus "film" atau "series"' },
   kategori: { parse: parseKategoriVideo, alasan: "bukan kategori yang dikenal" },
   kualitas: {
@@ -228,7 +246,7 @@ export type PetaIsian = {
   kategori: Record<string, string>;
   kualitas: Record<string, string>;
   rating: Record<string, string>;
-  meta: Record<string, { tahun?: string; durasiDetik?: number }>;
+  meta: Record<string, { judul?: string; tahun?: string; durasiDetik?: number }>;
 };
 
 export type HasilTerap = {
@@ -281,8 +299,16 @@ export function terapkanIsianMassal(
     pasang(baru.kualitas, p.videoId, p.kualitas);
     pasang(baru.rating, p.videoId, p.rating);
 
-    if (p.tahun !== undefined || p.durasiDetik !== undefined) {
+    if (
+      p.judul !== undefined ||
+      p.tahun !== undefined ||
+      p.durasiDetik !== undefined
+    ) {
       const entri = { ...(baru.meta[p.videoId] ?? {}) };
+      if (p.judul !== undefined) {
+        if (p.judul) entri.judul = p.judul;
+        else delete entri.judul;
+      }
       if (p.tahun !== undefined) {
         if (p.tahun) entri.tahun = p.tahun;
         else delete entri.tahun;
@@ -291,11 +317,14 @@ export function terapkanIsianMassal(
         if (p.durasiDetik) entri.durasiDetik = p.durasiDetik;
         else delete entri.durasiDetik;
       }
-      // Entri yang kedua fieldnya habis dibuang seluruhnya, bukan ditinggal
+      // Entri yang SELURUH fieldnya habis dibuang seluruhnya, bukan ditinggal
       // sebagai `{}` — alasan sama dengan setPlaylyVideoMetaManual: objek
       // kosong membuat peta ini menumpuk sampah selamanya.
-      if (entri.tahun || entri.durasiDetik) baru.meta[p.videoId] = entri;
-      else delete baru.meta[p.videoId];
+      if (entri.judul || entri.tahun || entri.durasiDetik) {
+        baru.meta[p.videoId] = entri;
+      } else {
+        delete baru.meta[p.videoId];
+      }
     }
   }
 
@@ -348,6 +377,13 @@ export function hitungVideoBerubah(
 //
 // Jenis SENGAJA tidak ikut dinilai: bawaannya "film" dan itu nilai yang sah,
 // jadi tidak ada keadaan "jenis kosong" yang bisa dikerjakan.
+//
+// Judul juga tidak dinilai, dengan alasan yang sama tapi dari arah berlawanan:
+// Playly SELALU mengirim judul, jadi tak pernah ada video tanpa judul. Yang
+// dikerjakan admin di kolom itu bukan mengisi yang kosong melainkan
+// MEMBETULKAN yang sudah ada — pekerjaan yang hanya mata manusia bisa menilai
+// perlu-tidaknya, dan menandainya "belum diisi" akan membuat seluruh katalog
+// tampak sebagai pekerjaan yang belum selesai selamanya.
 
 /** Bentuk minimum video yang dibutuhkan penilaian ini — sengaja bukan
  *  PlaylyVideo utuh, supaya fungsi ini bisa diuji tanpa merakit objek besar. */

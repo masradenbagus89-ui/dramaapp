@@ -1478,12 +1478,21 @@ export async function setPlaylyVideoRating(
 const PLAYLY_META_MANUAL_DOC = "playly:meta-manual";
 
 /**
- * videoId -> { tahun, durasiDetik } ketikan admin.
+ * videoId -> { judul, tahun, durasiDetik } ketikan admin.
  *
  * Field yang TIDAK ADA berarti "ikut sumber otomatis" (IMDb / Playly), bukan
  * "sengaja dikosongkan" — sama dengan aturan rating & kualitas.
+ *
+ * `judul` menumpang dokumen yang sama, bukan dokumen baru (owner 2026-12-14):
+ * ketiganya satu jenis barang — koreksi admin atas metadata video — dan jalur
+ * isi massal sudah menulis dokumen ini sekali jalan. Dokumen keempat berarti
+ * satu tulisan lagi per penyimpanan, tanpa menambah apa pun.
  */
-export type PlaylyMetaManual = { tahun?: string; durasiDetik?: number };
+export type PlaylyMetaManual = {
+  judul?: string;
+  tahun?: string;
+  durasiDetik?: number;
+};
 export type PlaylyMetaManualMap = Record<string, PlaylyMetaManual>;
 
 export async function getPlaylyMetaManual(): Promise<PlaylyMetaManualMap> {
@@ -1506,23 +1515,31 @@ export async function getPlaylyMetaManualCached(): Promise<PlaylyMetaManualMap> 
 }
 
 /**
- * Pasang tahun &/atau durasi satu video. Kirim `null` untuk MENGEMBALIKANNYA
- * ke sumber otomatis.
+ * Pasang judul, tahun &/atau durasi satu video. Kirim `null` untuk
+ * MENGEMBALIKANNYA ke sumber otomatis.
  *
- * Entri yang kedua fieldnya habis DIHAPUS seluruhnya, bukan ditinggal sebagai
+ * Entri yang SELURUH fieldnya habis DIHAPUS seluruhnya, bukan ditinggal sebagai
  * objek kosong — alasan yang sama dengan setPlaylyVideoRating: `{}` yang
  * tertinggal terbaca sebagai "sudah dikoreksi jadi tanpa apa-apa" oleh
  * pembaca berikutnya, dan membuat peta ini menumpuk sampah selamanya.
  */
 export async function setPlaylyVideoMetaManual(
   videoId: string,
-  meta: { tahun?: string | null; durasiDetik?: number | null },
+  meta: {
+    judul?: string | null;
+    tahun?: string | null;
+    durasiDetik?: number | null;
+  },
 ): Promise<PlaylyMetaManualMap> {
   const sekarang = await getPlaylyMetaManual();
   const baru = { ...sekarang };
   const entri: PlaylyMetaManual = { ...(baru[videoId] ?? {}) };
 
   // `undefined` = field ini tidak ikut diubah; `null` = hapus.
+  if (meta.judul !== undefined) {
+    if (meta.judul) entri.judul = meta.judul;
+    else delete entri.judul;
+  }
   if (meta.tahun !== undefined) {
     if (meta.tahun) entri.tahun = meta.tahun;
     else delete entri.tahun;
@@ -1532,7 +1549,7 @@ export async function setPlaylyVideoMetaManual(
     else delete entri.durasiDetik;
   }
 
-  if (entri.tahun || entri.durasiDetik) baru[videoId] = entri;
+  if (entri.judul || entri.tahun || entri.durasiDetik) baru[videoId] = entri;
   else delete baru[videoId];
 
   if (useSupabase) {

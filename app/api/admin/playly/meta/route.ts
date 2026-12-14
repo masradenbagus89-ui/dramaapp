@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest, getAdminEmail } from "@/lib/session";
 import { guardMutation } from "@/lib/request-guard";
 import { getPlaylyMetaManual, setPlaylyVideoMetaManual } from "@/lib/store";
-import { parseDurasiManual, parseTahunManual } from "@/lib/meta-video-manual";
+import {
+  parseDurasiManual,
+  parseJudulManual,
+  parseTahunManual,
+} from "@/lib/meta-video-manual";
 import { segarkanCachePublik } from "@/lib/cache-publik";
 
 export const runtime = "nodejs";
@@ -26,17 +30,18 @@ export const dynamic = "force-dynamic";
  *   • admin-only; identitas dari cookie sesi yang DITANDATANGANI server, bukan
  *     dari body — supaya pemanggil tak bisa mengaku admin dengan mengarang isi;
  *   • `guardMutation` membatasi laju tulis (429 ber-`Retry-After`);
- *   • nilai disaring lewat `parseTahunManual` / `parseDurasiManual`, BUKAN
- *     disimpan apa adanya — angka ini tergambar di pojok poster yang dilihat
- *     penonton, dan UI bukan pagar;
+ *   • nilai disaring lewat `parseJudulManual` / `parseTahunManual` /
+ *     `parseDurasiManual`, BUKAN disimpan apa adanya (rak owasp §3 mass
+ *     assignment) — ketiganya tergambar di kartu yang dilihat penonton, dan
+ *     UI bukan pagar: siapa pun bisa mengirim body apa saja ke alamat ini;
  *   • balasan hanya memuat peta meta: nol email, token, atau jejak internal.
  *
  * Status (rak backend §1): 400 body tak terbaca / video belum dipilih ·
  * 401 bukan admin · 429 lewat guardMutation · 500 kegagalan simpan.
  *
  * Kontrak:
- *   GET  -> { ok: true, meta: Record<videoId, { tahun?, durasiDetik? }> }
- *   POST { videoId, tahun?, durasi? } -> { ok: true, meta }
+ *   GET  -> { ok: true, meta: Record<videoId, { judul?, tahun?, durasiDetik? }> }
+ *   POST { videoId, judul?, tahun?, durasi? } -> { ok: true, meta }
  *
  * SENGAJA tidak ada 422: nilai yang tak lolos saring bukan penolakan,
  * melainkan perintah "kembalikan ke sumber otomatis" — mengosongkan kotak
@@ -73,7 +78,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { videoId?: unknown; tahun?: unknown; durasi?: unknown };
+  let body: {
+    videoId?: unknown;
+    judul?: unknown;
+    tahun?: unknown;
+    durasi?: unknown;
+  };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -93,13 +103,19 @@ export async function POST(req: NextRequest) {
   // Tanpa pembedaan ini, panel yang cuma mengubah durasi akan ikut menghapus
   // tahun yang sudah benar — nol error, dan baru ketahuan saat posternya
   // kehilangan tahun.
+  const judul =
+    body.judul === undefined ? undefined : parseJudulManual(body.judul);
   const tahun =
     body.tahun === undefined ? undefined : parseTahunManual(body.tahun);
   const durasiDetik =
     body.durasi === undefined ? undefined : parseDurasiManual(body.durasi);
 
   try {
-    const meta = await setPlaylyVideoMetaManual(videoId, { tahun, durasiDetik });
+    const meta = await setPlaylyVideoMetaManual(videoId, {
+      judul,
+      tahun,
+      durasiDetik,
+    });
     segarkanCachePublik();
     return NextResponse.json({ ok: true, meta });
   } catch (err) {

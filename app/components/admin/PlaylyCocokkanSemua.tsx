@@ -31,6 +31,7 @@ import {
   videoBelumDicocokkan,
   type PlaylyImdbMapRingkas,
 } from "@/lib/playly-imdb";
+import { judulEfektif, type PetaJudulManual } from "@/lib/judul-video";
 import type { PlaylyVideo } from "@/lib/playly";
 
 /**
@@ -56,10 +57,18 @@ type Fase = "siap" | "mencari" | "tinjau" | "menyimpan";
 export default function PlaylyCocokkanSemua({
   videos,
   imdb,
+  metaManual = {},
   onPerbarui,
 }: {
   videos: PlaylyVideo[];
   imdb: PlaylyImdbMapRingkas;
+  /**
+   * Judul ketikan admin (owner 2026-12-14). Yang DICARI ke IMDb adalah judul
+   * betulan kalau ada — judul mitra yang berantakan justru penyebab tersering
+   * pencarian ini nihil, dan membetulkannya adalah satu-satunya cara admin
+   * menolong mesin. Opsional supaya pemanggil & tes lama tetap berlaku.
+   */
+  metaManual?: PetaJudulManual;
   onPerbarui: (imdb: PlaylyImdbMapRingkas) => void;
 }) {
   const [fase, setFase] = useState<Fase>("siap");
@@ -85,7 +94,8 @@ export default function PlaylyCocokkanSemua({
     for (let i = 0; i < belumPunya.length; i++) {
       if (berhenti.current) break;
       const v = belumPunya[i];
-      const { judul, tahun } = bersihkanJudulRilis(v.title);
+      const judulDipakai = judulEfektif(v.id, v.title, metaManual);
+      const { judul, tahun } = bersihkanJudulRilis(judulDipakai);
       let kandidat: Kandidat | null = null;
 
       if (judul) {
@@ -108,7 +118,17 @@ export default function PlaylyCocokkanSemua({
         }
       }
 
-      hasil.push({ videoId: v.id, judulVideo: v.title, dicari: judul, kandidat, pilih: kandidat !== null });
+      // Yang digambar di baris tinjauan adalah judul yang BENAR-BENAR dipakai
+      // mencari, bukan judul mitra: kalau keduanya berbeda, admin akan menilai
+      // hasil tebakan sambil membaca judul yang tidak ikut dicari — dan
+      // kesimpulannya ("kok melesetnya aneh?") jadi salah tanpa sebab terlihat.
+      hasil.push({
+        videoId: v.id,
+        judulVideo: judulDipakai,
+        dicari: judul,
+        kandidat,
+        pilih: kandidat !== null,
+      });
       setBaris([...hasil]);
       setKemajuan({ selesai: i + 1, total: belumPunya.length });
       if (JEDA_MS > 0) await new Promise((r) => setTimeout(r, JEDA_MS));

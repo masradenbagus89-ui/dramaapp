@@ -179,18 +179,44 @@ describe("bacaKirimanMassal — menyaring kiriman browser", () => {
     });
   });
 
-  it("keenam kolom punya penyaring — tak ada yang lolos tanpa diperiksa", () => {
+  it("tiap kolom punya penyaring — tak ada yang lolos tanpa diperiksa", () => {
     // Penjaga terhadap kolom baru yang ditambahkan ke KOLOM_MASSAL tapi lupa
     // diberi penyaring: tanpa tes ini, nilainya akan masuk database apa adanya.
+    //
+    // Nilai ngawurnya disebut PER KOLOM, bukan satu teks untuk semua: judul
+    // menerima teks bebas (itu memang sifatnya), jadi satu-satunya nilai yang
+    // pasti ditolak di sana adalah yang melewati batas panjang. Memakai teks
+    // asal untuk kolom itu membuat tes ini lulus tanpa membuktikan apa pun.
+    const NGAWUR: Record<string, string> = {
+      judul: "j".repeat(201),
+    };
     for (const kolom of Object.keys(KOLOM_MASSAL)) {
       const { bersih, ditolak } = bacaKirimanMassal([
-        { videoId: "v", [kolom]: "###tidak-mungkin-sah###" },
+        { videoId: "v", [kolom]: NGAWUR[kolom] ?? "###tidak-mungkin-sah###" },
       ]);
       expect(
         ditolak.length === 1 || bersih.length === 0,
         `kolom "${kolom}" meloloskan nilai ngawur`,
       ).toBe(true);
     }
+  });
+
+  it("judul: dibersihkan, disimpan ke meta, dan kotak kosong mengembalikan ke judul Playly", () => {
+    // Owner 2026-12-14. Tiga hal sekaligus karena ketiganya satu alur kerja:
+    // membetulkan judul, dan membatalkan betulan itu.
+    const { bersih, ditolak } = bacaKirimanMassal([
+      { videoId: "v1", judul: "  The Stolen   Girl  " },
+      { videoId: "v2", judul: "" },
+    ]);
+
+    expect(ditolak).toEqual([]);
+    expect(bersih).toEqual([
+      // Spasi beruntun dirapatkan: judul hasil salin-tempel sering membawanya,
+      // dan di layar selisihnya tidak terlihat sama sekali.
+      { videoId: "v1", judul: "The Stolen Girl" },
+      // Kotak dikosongkan = perintah "kembali ikut Playly", bukan kesalahan.
+      { videoId: "v2", judul: null },
+    ]);
   });
 });
 
@@ -240,13 +266,34 @@ describe("terapkanIsianMassal — menulis ke kelima peta", () => {
     expect(baru.meta.v1).toEqual({ tahun: "2020", durasiDetik: 7200 });
   });
 
-  it("meta: entri yang kedua fieldnya habis DIHAPUS seluruhnya", () => {
+  it("meta: entri yang SELURUH fieldnya habis DIHAPUS seluruhnya", () => {
     const lama = petaKosong();
     lama.meta = { v1: { tahun: "2020" } };
     const { baru } = terapkanIsianMassal(lama, [
       { videoId: "v1", tahun: null },
     ]);
     expect(baru.meta).toEqual({});
+  });
+
+  it("meta: menghapus judul TIDAK ikut menghapus tahun yang sudah benar", () => {
+    // 🪤 Kerusakan senyap yang paling mungkin dari penambahan kolom judul:
+    // entri meta ditulis ulang utuh, jadi membatalkan judul bisa membawa
+    // serta tahun & durasi yang tidak ada hubungannya — dan tak ada satu pun
+    // error yang memberi tahu, cuma poster yang kehilangan tahunnya.
+    const lama = petaKosong();
+    lama.meta = { v1: { judul: "Judul Betulan", tahun: "2020", durasiDetik: 3600 } };
+    const { baru } = terapkanIsianMassal(lama, [{ videoId: "v1", judul: null }]);
+    expect(baru.meta.v1).toEqual({ tahun: "2020", durasiDetik: 3600 });
+  });
+
+  it("meta: judul tersimpan berdampingan dengan tahun, bukan menggantikannya", () => {
+    const lama = petaKosong();
+    lama.meta = { v1: { tahun: "2025" } };
+    const { baru, berubah } = terapkanIsianMassal(lama, [
+      { videoId: "v1", judul: "The Stolen Girl" },
+    ]);
+    expect(baru.meta.v1).toEqual({ tahun: "2025", judul: "The Stolen Girl" });
+    expect(berubah).toEqual(["meta"]);
   });
 
   it("menyimpan nilai yang SAMA persis tidak dihitung sebagai perubahan", () => {

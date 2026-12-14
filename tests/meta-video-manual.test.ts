@@ -1,12 +1,15 @@
-// Penjaga isian manual tahun & durasi video (lib/meta-video-manual.ts).
+// Penjaga isian manual JUDUL, tahun & durasi video (lib/meta-video-manual.ts).
 //
-// Angka-angka ini DILIHAT PENONTON di pojok poster. Nilai ngawur yang lolos
-// tidak melempar error — ia cuma tergambar sebagai tahun atau durasi yang
-// salah, dan tak ada yang melapor.
+// Ketiganya DILIHAT PENONTON — dua di pojok poster, judulnya di seluruh kartu,
+// halaman tonton, dan hasil pencarian. Nilai ngawur yang lolos tidak melempar
+// error; ia cuma tergambar sebagai judul, tahun, atau durasi yang salah, dan
+// tak ada yang melapor.
 import { describe, it, expect } from "vitest";
 import {
   jelaskanDurasiManual,
+  JUDUL_MAKS,
   parseDurasiManual,
+  parseJudulManual,
   parseTahunManual,
   TAHUN_MAKS,
   TAHUN_MIN,
@@ -166,5 +169,60 @@ describe("jelaskanDurasiManual — pratinjau yang dilihat admin sebelum menyimpa
     expect(jelaskanDurasiManual("panjang")).toBeNull();
     expect(jelaskanDurasiManual("")).toBeNull();
     expect(jelaskanDurasiManual("1:70:00")).toBeNull();
+  });
+});
+
+describe("parseJudulManual", () => {
+  it("menerima judul biasa apa adanya", () => {
+    expect(parseJudulManual("The Stolen Girl")).toBe("The Stolen Girl");
+    // Tanda baca, angka, dan huruf non-Inggris adalah bagian sah dari judul
+    // film — menolaknya berarti setengah katalog tidak bisa dibetulkan.
+    expect(parseJudulManual("Qodrat 2: Sang Penakluk")).toBe(
+      "Qodrat 2: Sang Penakluk",
+    );
+  });
+
+  it("merapikan spasi & baris baru dari salin-tempel", () => {
+    // 🪤 Selisih ini TIDAK TERLIHAT di layar: "The  Stolen" dan "The Stolen"
+    // tergambar nyaris sama, tapi yang pertama membuat pencarian penonton
+    // meleset tanpa sebab yang bisa dilacak.
+    expect(parseJudulManual("  The Stolen   Girl  ")).toBe("The Stolen Girl");
+    expect(parseJudulManual("Mercy\n(2026)")).toBe("Mercy (2026)");
+    expect(parseJudulManual("Terror\ton\tthe Prairie")).toBe(
+      "Terror on the Prairie",
+    );
+  });
+
+  it("membuang karakter kontrol yang tak terlihat", () => {
+    // Karakter ini ikut terbawa saat judul disalin dari daftar berkas. Di
+    // layar ia tidak tampak sama sekali, tapi ia ikut ter-commit ke database
+    // dan ikut dikirim ke penanda yang dibaca Google.
+    expect(parseJudulManual("Mercy\u0000\u0007 2026")).toBe("Mercy 2026");
+    expect(parseJudulManual("9 Bullets\u007f")).toBe("9 Bullets");
+  });
+
+  it("kosong = HAPUS judul manual, bukan error", () => {
+    // Mengosongkan kotak berarti video kembali memakai judul kiriman Playly.
+    expect(parseJudulManual("")).toBeNull();
+    expect(parseJudulManual("   ")).toBeNull();
+    expect(parseJudulManual(null)).toBeNull();
+    expect(parseJudulManual(undefined)).toBeNull();
+    // Teks yang isinya HANYA karakter kontrol habis sesudah dibersihkan —
+    // hasilnya kosong, dan kosong berarti hapus.
+    expect(parseJudulManual("\u0001\u0002")).toBeNull();
+  });
+
+  it("menolak yang melewati batas panjang, bukan memotongnya", () => {
+    // Memotong diam-diam berarti menayangkan judul yang tidak pernah diketik
+    // siapa pun. Ditolak = kotaknya ditandai merah dan admin tahu.
+    expect(parseJudulManual("j".repeat(JUDUL_MAKS))).toBe("j".repeat(JUDUL_MAKS));
+    expect(parseJudulManual("j".repeat(JUDUL_MAKS + 1))).toBeNull();
+  });
+
+  it("panjang dihitung SESUDAH spasi dirapatkan", () => {
+    // Judul yang panjangnya cuma karena spasi beruntun tidak pantas ditolak —
+    // sesudah dirapikan ia muat.
+    const renggang = "a" + " ".repeat(300) + "b";
+    expect(parseJudulManual(renggang)).toBe("a b");
   });
 });

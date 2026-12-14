@@ -38,7 +38,10 @@ const state = {
    * memakai koreksi admin ini — tiruan yang selalu kosong akan membuat
    * penjaganya lulus tanpa membuktikan apa pun.
    */
-  metaManual: {} as Record<string, { tahun?: string; durasiDetik?: number }>,
+  metaManual: {} as Record<
+    string,
+    { judul?: string; tahun?: string; durasiDetik?: number }
+  >,
   /** Dinyalakan untuk meniru Supabase yang tidak bisa dihubungi. */
   webhookGagal: false,
   hiddenGagal: false,
@@ -379,6 +382,46 @@ describe("saringan yang harus ikut berlaku untuk sumber webhook", () => {
     const { videos } = await getPlaylyVideosGabungan();
 
     expect(videos.map((v) => v.id)).toEqual(["k1"]);
+  });
+});
+
+// ==============  JUDUL KETIKAN ADMIN DI JALUR PENONTON  ===================
+//
+// Penjaga terhadap kerusakan yang paling mungkin dari fitur ini, dan ia SENYAP:
+// judul tersimpan dengan benar di database, tapi tidak pernah terpasang ke
+// daftar yang menuju penonton. Nol error — owner mengetik, menekan Simpan,
+// melihat "tersimpan", lalu situsnya tetap menampilkan judul lama.
+//
+// Aturan `terapkanJudulManual` sendiri diuji di tests/judul-video-publik.test.ts.
+// Yang dibuktikan DI SINI cuma satu hal yang tak bisa dibuktikan di sana:
+// fungsinya benar-benar DIPASANG di perakit, untuk KEDUA sumber video.
+
+describe("judul ketikan admin (owner 2026-12-14)", () => {
+  it("terpasang ke video dari KEDUA sumber — katalog maupun webhook", async () => {
+    state.katalog.videos = [kartuKatalog("k1")];
+    state.webhook = [barisWebhook("w1")];
+    state.metaManual = {
+      k1: { judul: "Judul Betulan Katalog" },
+      w1: { judul: "Judul Betulan Webhook" },
+    };
+
+    const { videos } = await getPlaylyVideosGabungan();
+    const judul = new Map(videos.map((v) => [v.id, v.title]));
+
+    expect(judul.get("k1")).toBe("Judul Betulan Katalog");
+    expect(judul.get("w1")).toBe("Judul Betulan Webhook");
+  });
+
+  it("video tanpa judul ketikan tetap memakai judul kiriman Playly", async () => {
+    state.katalog.videos = [kartuKatalog("k1")];
+    state.webhook = [barisWebhook("w1")];
+    state.metaManual = { k1: { judul: "Hanya Katalog" } };
+
+    const { videos } = await getPlaylyVideosGabungan();
+    const judul = new Map(videos.map((v) => [v.id, v.title]));
+
+    expect(judul.get("k1")).toBe("Hanya Katalog");
+    expect(judul.get("w1")).toBe("Webhook w1");
   });
 });
 

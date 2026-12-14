@@ -134,3 +134,69 @@ export function jelaskanDurasiManual(nilai: unknown): string | null {
   if (detik > 0) bagian.push(`${detik} detik`);
   return bagian.join(" ");
 }
+
+// -------------------------------------------------------------------------
+// JUDUL ketikan admin (owner 2026-12-14: "terkadang saya hanya perlu mengedit
+// judul film yang diupload dari mitra playly").
+//
+// KENAPA ADA: judul video selama ini datang UTUH dari Playly
+// (lib/playly.ts:819) dan dipakai apa adanya ke penonton, jadi judul berantakan
+// dari mitra — nama berkas rilis, embel-embel promosi, salah tulis — tayang apa
+// adanya dan tak ada satu pun tempat untuk membetulkannya.
+//
+// ⚠️ BATAS YANG SENGAJA: judul ini MENGGANTI yang dilihat penonton saja. Judul
+// asli mitra tetap utuh di daftar admin (`videoPanel` di
+// app/admin/videos/playly/IsiPanelPlayly.tsx dibaca langsung dari Playly), dan
+// itulah yang tetap dipakai mencocokkan berkas unduhan
+// (lib/playly-unduhan-cocok.ts:71 membangun indeksnya dari `v.title`). Kalau
+// judul manual ikut menimpa di sana, berkas `Mercy.2026.1080p.mp4` berhenti
+// cocok dengan videonya — nol error, cuma hasil pencocokan yang mendadak kosong.
+// -------------------------------------------------------------------------
+
+/**
+ * Batas panjang judul.
+ *
+ * 200 jauh di atas judul film terpanjang yang masuk akal, tapi tetap BERBATAS:
+ * judul tergambar di kartu, di `<title>` tab browser, dan di penanda JSON-LD
+ * yang dibaca Google. Teks 1 MB yang masuk ke sana bukan judul, melainkan
+ * kiriman rusak — dan memotongnya diam-diam berarti menayangkan judul yang
+ * tidak pernah diketik siapa pun.
+ */
+export const JUDUL_MAKS = 200;
+
+/**
+ * Terjemahkan ketikan admin jadi judul yang sah, atau `null`.
+ *
+ * `null` berarti "HAPUS judul manual video ini" — bukan error, melainkan
+ * keadaan bawaannya: begitu dihapus, video kembali memakai judul kiriman
+ * Playly. Aturan yang sama persis dengan `parseTahunManual` di atas.
+ *
+ * Yang dibersihkan dan KENAPA:
+ *   • karakter kontrol (tab, baris baru, dan kawan-kawannya yang tak terlihat)
+ *     dibuang — judul hasil salin-tempel dari daftar berkas sering membawanya,
+ *     dan di layar ia tidak kelihatan sama sekali sampai judulnya terlihat
+ *     "punya spasi aneh" tanpa sebab yang bisa dilacak;
+ *   • spasi beruntun dirapatkan jadi satu, lalu dipangkas ujungnya.
+ *
+ * Yang SENGAJA TIDAK dilakukan: menolak `<` dan `>`. Keduanya tidak berbahaya
+ * di jalur ini — React meng-escape teks yang digambar, dan penanda JSON-LD
+ * ditulis lewat `toJsonLdScript` yang meng-escape kurung-buka
+ * (app/tonton/[id]/page.tsx:395-398). Menolaknya cuma menyusahkan tanpa
+ * menutup celah apa pun.
+ */
+export function parseJudulManual(nilai: unknown): string | null {
+  if (nilai === null || nilai === undefined) return null;
+
+  const bersih = String(nilai)
+    // eslint-disable-next-line no-control-regex -- justru karakter inilah yang dibuang
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!bersih) return null;
+  // Diperiksa SESUDAH dibersihkan: judul yang panjangnya cuma karena spasi
+  // beruntun tidak pantas ditolak.
+  if (bersih.length > JUDUL_MAKS) return null;
+
+  return bersih;
+}

@@ -42,6 +42,7 @@ import {
   getPlaylyRatingCached,
   getPublishedPlaylyWebhookVideos,
   getPublishedPlaylyWebhookVideosCached,
+  type PlaylyMetaManualMap,
   type PlaylyWebhookVideo,
 } from "./store";
 import { pisahkanLolosQc, ringkasQc, type PlaylyQcMap } from "./qc-video";
@@ -49,6 +50,7 @@ import { gerbangQcAktif, pesanGerbangQc } from "./qc-gerbang";
 import type { PlaylyImdbMap } from "./playly-imdb";
 import { lengkapiKualitasVideo } from "./kualitas-video";
 import { lengkapiDurasiVideo } from "./durasi-video-publik";
+import { terapkanJudulManual } from "./judul-video";
 import { tempelUnduhanPlayly } from "./playly-unduhan";
 import { tempelJenisVideo } from "./jenis-video";
 import { urutMenurutTahunRilis } from "./tahun-film";
@@ -339,12 +341,10 @@ async function rakitGabungan(
     // Gagal baca = peta kosong, BUKAN halaman gagal: rating ketikan admin cuma
     // MENGUBAH angka di kartu. Tak terbaca = kartu memakai angka IMDb.
     getPlaylyRatingCached().catch(() => ({}) as Record<string, string>),
-    // Tahun & durasi KETIKAN admin. Gagal baca = peta kosong, dan itu
-    // gagal-aman: kartu kembali memakai sumber otomatis (IMDb / Playly),
+    // Judul, tahun & durasi KETIKAN admin. Gagal baca = peta kosong, dan itu
+    // gagal-aman: kartu kembali memakai sumber otomatis (Playly / IMDb),
     // persis perilaku sebelum fitur isian manual ini ada.
-    getPlaylyMetaManualCached().catch(
-      () => ({}) as Record<string, { tahun?: string; durasiDetik?: number }>,
-    ),
+    getPlaylyMetaManualCached().catch(() => ({}) as PlaylyMetaManualMap),
     // Catatan QC per film — menentukan film boleh tayang atau ditahan.
     //
     // ⚠️ GAGAL BACA = PETA KOSONG, dan dengan gerbang menyala itu berarti
@@ -410,27 +410,37 @@ async function rakitGabungan(
   // Satu-satunya pemanggil aturan ini, dengan sengaja: seluruh halaman (/film,
   // /discover, beranda, baris genre, hasil cari) membaca daftar dari sini, jadi
   // urutannya mustahil menyimpang antar halaman.
+  //
+  // JUDUL ketikan admin dipasang PALING LUAR, sesudah `tempelUnduhanPlayly`
+  // (owner 2026-12-14). Urutannya mengikat, bukan selera: pencocokan berkas
+  // unduhan membangun indeksnya dari judul video
+  // (lib/playly-unduhan-cocok.ts:71), jadi mengganti judul lebih dalam berarti
+  // berkas `Mercy.2026.1080p.mp4` berhenti cocok dengan videonya — nol error,
+  // cuma hasil pencocokan yang mendadak kosong.
   const semuaVideo = urutMenurutTahunRilis(
-    tempelJenisVideo(
-      lengkapiDurasiVideo(
-        lengkapiKualitasVideo(
-          tempelUnduhanPlayly(
-            gabungVideoPlayly(
-              katalog.videos,
-              webhookAman,
-              hiddenIds.ids,
-              genres,
-              imdb,
-              kualitas,
-              ratingManual,
+    terapkanJudulManual(
+      tempelJenisVideo(
+        lengkapiDurasiVideo(
+          lengkapiKualitasVideo(
+            tempelUnduhanPlayly(
+              gabungVideoPlayly(
+                katalog.videos,
+                webhookAman,
+                hiddenIds.ids,
+                genres,
+                imdb,
+                kualitas,
+                ratingManual,
+              ),
+              linkUnduhan,
             ),
-            linkUnduhan,
           ),
+          imdb,
+          metaManual,
         ),
-        imdb,
-        metaManual,
+        jenis,
       ),
-      jenis,
+      metaManual,
     ),
   );
 

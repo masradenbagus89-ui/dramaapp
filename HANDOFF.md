@@ -166,6 +166,48 @@
 
 ---
 
+## 2026-12-14 (ke-4) — 🤫 "Subtitle ga keluar" ternyata JEDA SUNYI, bukan kerusakan
+
+Owner menyalakan subtitle Indonesia di kartu QC, layarnya tetap kosong, lalu melapor
+_"sudah saya hidupkan tapi subtitle ga keluar"_.
+
+🔍 **Ditelusuri ke datanya — subtitlenya BENAR SEMUA:** *Dead Howling (2026)*
+(`1795330064118`) punya **1.052 baris** Indonesia asli (`"Virus yang sangat menular"`),
+`geserDetik: 0`, format WEBVTT sah, endpoint membalas **200 `text/vtt` 68.384 byte**. Diuji
+juga di Chrome: track `id` **`mode=showing`, 1.232 cue termuat**. Semuanya bekerja.
+
+⭐ **Yang terjadi: posisi 28:21 jatuh tepat di JEDA SUNYI.** Dialog terakhir berakhir
+**28:03**, berikutnya baru mulai **28:32** — jeda **29 detik**. Film itu punya **50 jeda
+lebih dari 20 detik** (wajar untuk film horor), jadi peluang mendarat di salah satunya besar.
+
+⭐⭐ **PELAJARAN: LAYAR YANG SEDANG BENAR TAPI DIAM TIDAK BISA DIBEDAKAN DARI LAYAR YANG
+RUSAK.** Ini pola yang SAMA dengan "daftar nama subtitle" sehari sebelumnya dan dengan
+"0 terisi" di isi massal: sistemnya benar, tapi tidak menyatakan keadaannya, sehingga
+pembaca mengisi sendiri tafsiran yang paling buruk. **Tiap layar yang bisa kosong secara
+SAH wajib menyatakan bahwa kosongnya itu normal** — kalau tidak, ia akan dilaporkan sebagai
+kerusakan, dan waktu habis untuk menelusuri sesuatu yang tidak rusak.
+
+✅ **Diperbaiki, dua hal kecil:**
+1. **"1.052 baris termuat"** di sebelah tombol bahasa — bukti berkasnya hidup walau tak ada
+   teks yang sedang tergambar. Berkas yang benar-benar kosong/gagal dilaporkan merah
+   (`0 baris — periksa di menu Subtitle`), jadi dua keadaan itu tak lagi terlihat sama.
+2. **Tombol "Lompat ke dialog"** — meloncat ke baris berikutnya. Tanpa ini, memeriksa
+   subtitle berarti MENUNGGU, dan dengan 800+ film menunggu bukan cara yang bisa
+   diselesaikan siapa pun.
+
+🪤 **Cue hanya ada SESUDAH berkasnya selesai diambil**, dan tidak ada event yang dijamin
+menyala di semua browser untuk track yang sudah pernah dimuat — jadi jumlahnya dibaca ulang
+beberapa kali lalu berhenti begitu ketemu. Menampilkan "0 baris" terlalu cepat = menuduh
+berkas yang sebenarnya baik.
+
+🧪 **Uji-balik yang GAGAL dulu, dan itu berguna:** mutasi pertama (mengubah kelas jadi
+`hidden`) **tidak membuat tes merah** — tesnya membaca `textContent`, dan jsdom tidak
+menerapkan CSS. Diulang dengan mutasi yang benar-benar menghapus fungsinya → **3 tes
+merah**. ⭐ **Uji-balik yang hijau belum tentu berarti tesnya kuat; bisa juga mutasinya yang
+tidak menyentuh apa yang diuji.** 3 penjaga baru (16 total). Gerbang **5/5**, **3.488 tes**.
+
+---
+
 ## 2026-12-14 (ke-3) — 🔴 Centang "Subtitle" di QC ternyata TIDAK BISA DIBUKTIKAN. Diperbaiki.
 
 Owner: _"disini kan ada subtitle tapi tidak bisa saya coba jadi bagaimana saya bisa

@@ -25,6 +25,7 @@ import {
   Play,
   RotateCw,
   ShieldCheck,
+  SkipForward,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -263,6 +264,23 @@ export default function PlaylyQcKartu({
    */
   const [subAktif, setSubAktif] = useState<string | null>(null);
 
+  /**
+   * Berapa baris dialog yang BERHASIL dimuat untuk bahasa yang aktif.
+   * null = belum diketahui (berkasnya masih diambil).
+   *
+   * KENAPA ADA (owner 2026-12-14, laporan kedua): owner menyalakan Indonesia,
+   * layarnya tetap kosong, lalu melapor "subtitle ga keluar". Ditelusuri ke
+   * datanya — subtitlenya BENAR, 1.052 baris, dan baris di sekitar menit itu
+   * ada. Yang terjadi: posisinya (28:21) jatuh tepat di JEDA SUNYI; dialog
+   * terakhir berakhir 28:03, berikutnya baru mulai 28:32. Film itu punya 50
+   * jeda lebih dari 20 detik.
+   *
+   * ⭐ Jadi layar sedang benar, tapi diam — dan diam tidak bisa dibedakan dari
+   * rusak. Angka ini yang membedakannya: "1.052 baris termuat" membuktikan
+   * berkasnya hidup walau tak ada teks yang sedang tergambar.
+   */
+  const [jumlahBaris, setJumlahBaris] = useState<number | null>(null);
+
   /** Pasang kecepatan ke elemen video — dipakai tombol DAN saat video baru siap. */
   const pasangKecepatan = useCallback((nilai: number) => {
     setKecepatan(nilai);
@@ -282,12 +300,51 @@ export default function PlaylyQcKartu({
    */
   const pasangSubtitle = useCallback((kode: string | null) => {
     setSubAktif(kode);
+    setJumlahBaris(null);
     const v = videoRef.current;
     if (!v) return;
     for (const t of Array.from(v.textTracks)) {
       t.mode = kode && t.language === kode ? "showing" : "disabled";
     }
+    // Cue baru ada SESUDAH berkasnya selesai diambil, dan tidak ada event yang
+    // dijamin menyala di semua browser untuk track yang sudah pernah dimuat.
+    // Dibaca ulang beberapa kali, berhenti begitu ketemu — lebih jujur
+    // daripada menampilkan "0 baris" yang belum tentu benar.
+    let sisa = 20;
+    const lihat = () => {
+      const t = Array.from(v.textTracks).find((x) => x.language === kode);
+      const n = t?.cues?.length ?? 0;
+      if (n > 0 || sisa-- <= 0) setJumlahBaris(n);
+      else setTimeout(lihat, 250);
+    };
+    if (kode) lihat();
   }, []);
+
+  /**
+   * Lompat ke dialog BERIKUTNYA.
+   *
+   * KENAPA ADA: tanpa ini, memeriksa subtitle berarti menunggu — dan di film
+   * dengan 50 jeda panjang, menunggu di tempat yang salah terbaca seperti
+   * "subtitlenya tidak jalan". Dengan 800+ film yang harus diperiksa, menunggu
+   * bukan cara yang bisa diselesaikan siapa pun.
+   */
+  const lompatKeDialog = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const t = Array.from(v.textTracks).find((x) => x.language === subAktif);
+    const cues = t?.cues;
+    if (!cues?.length) return;
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i] as TextTrackCue;
+      // +0,05 detik supaya mendarat DI DALAM dialognya, bukan tepat di
+      // batasnya — tepat di batas, sebagian browser belum menggambar apa pun.
+      if (c.startTime > v.currentTime + 0.1) {
+        v.currentTime = c.startTime + 0.05;
+        void v.play().catch(() => {});
+        return;
+      }
+    }
+  }, [subAktif]);
 
   /**
    * Penghitung "Coba lagi" — dinaikkan tombolnya, dibaca efek di bawah.
@@ -661,10 +718,47 @@ export default function PlaylyQcKartu({
               >
                 Mati
               </button>
-              <span className="text-zinc-500">
-                — nyalakan Indonesia, lalu lihat apakah teksnya cocok dengan
-                suaranya
-              </span>
+              {/* BUKTI BERKASNYA HIDUP. Tanpa angka ini, layar yang sedang
+                  sunyi tidak bisa dibedakan dari subtitle yang rusak — dan
+                  itu persis yang membuat owner melapor "subtitle ga keluar"
+                  padahal berkasnya benar (posisinya kebetulan di jeda 29
+                  detik tanpa dialog). */}
+              {subAktif ? (
+                jumlahBaris === null ? (
+                  <span className="text-zinc-500">memuat…</span>
+                ) : jumlahBaris > 0 ? (
+                  <>
+                    <span className="text-emerald-300">
+                      {jumlahBaris.toLocaleString("id-ID")} baris termuat
+                    </span>
+                    <button
+                      type="button"
+                      onClick={lompatKeDialog}
+                      className="rounded-full border border-zinc-700 px-2.5 py-1 text-zinc-300 transition hover:border-zinc-500"
+                    >
+                      <SkipForward
+                        className="mr-1 inline size-3.5"
+                        aria-hidden="true"
+                      />
+                      Lompat ke dialog
+                    </button>
+                    <span className="text-zinc-500">
+                      — layar kosong bukan berarti rusak; film ini banyak jeda
+                      sunyi
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-rose-300">
+                    0 baris — berkasnya gagal dimuat atau memang kosong. Periksa
+                    di menu Subtitle.
+                  </span>
+                )
+              ) : (
+                <span className="text-zinc-500">
+                  — nyalakan Indonesia, lalu lihat apakah teksnya cocok dengan
+                  suaranya
+                </span>
+              )}
             </div>
           ) : (
             <p className="text-xs text-zinc-400">

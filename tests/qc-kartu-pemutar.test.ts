@@ -233,6 +233,92 @@ describe("pengatur kecepatan pemutar QC", () => {
     expect(tombol("Indonesia")?.getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("🪤 layar sunyi dibedakan dari subtitle rusak lewat jumlah baris", async () => {
+    // ⭐ Laporan kedua owner 2026-12-14: "sudah saya hidupkan tapi subtitle ga
+    // keluar". Ditelusuri ke datanya — subtitlenya BENAR (1.052 baris), dan
+    // posisinya (28:21) jatuh tepat di JEDA SUNYI: dialog terakhir berakhir
+    // 28:03, berikutnya baru 28:32. Film itu punya 50 jeda >20 detik.
+    //
+    // Jadi layar sedang benar, tapi DIAM — dan diam tidak bisa dibedakan dari
+    // rusak. Angka inilah yang membedakannya.
+    await bukaKartu();
+    await putar();
+
+    const video = container.querySelector("video") as HTMLVideoElement;
+    // jsdom tidak memuat berkas <track>, jadi cue-nya dipalsukan di sini —
+    // yang diuji LAYARNYA, bukan pengurai VTT milik browser.
+    const trackId = Object.defineProperty(
+      { language: "id", mode: "showing", cues: { length: 1052 } },
+      "x",
+      {},
+    );
+    Object.defineProperty(video, "textTracks", {
+      configurable: true,
+      value: [trackId],
+    });
+
+    // Nyalakan ulang supaya pembacanya berjalan atas track palsu di atas.
+    const tombolId = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Indonesia",
+    );
+    await act(async () => {
+      tombolId!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+
+    expect(container.textContent).toMatch(/1\.052 baris termuat/);
+    // Dan kalimat yang menjawab kebingungannya secara langsung.
+    expect(container.textContent).toMatch(/layar kosong bukan berarti rusak/i);
+  });
+
+  it("tombol 'Lompat ke dialog' tersedia saat subtitle termuat", async () => {
+    // Tanpa ini, memeriksa subtitle berarti MENUNGGU — dan di film dengan 50
+    // jeda panjang, menunggu di tempat yang salah terbaca seperti "tidak
+    // jalan". Dengan 800+ film, menunggu bukan cara yang bisa diselesaikan.
+    await bukaKartu();
+    await putar();
+    const video = container.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "textTracks", {
+      configurable: true,
+      value: [{ language: "id", mode: "showing", cues: { length: 7 } }],
+    });
+    const tombolId = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Indonesia",
+    );
+    await act(async () => {
+      tombolId!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    expect(container.textContent).toContain("Lompat ke dialog");
+  });
+
+  it("berkas subtitle yang KOSONG dilaporkan sebagai masalah, bukan didiamkan", async () => {
+    // 0 baris berarti berkasnya gagal dimuat atau memang kosong — itu keadaan
+    // yang BERBEDA dari sunyi, dan harus menyebut langkah perbaikannya.
+    await bukaKartu();
+    await putar();
+    const video = container.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "textTracks", {
+      configurable: true,
+      value: [{ language: "id", mode: "showing", cues: { length: 0 } }],
+    });
+    const tombolId = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Indonesia",
+    );
+    await act(async () => {
+      tombolId!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 6000));
+    });
+    expect(container.textContent).toMatch(/0 baris/);
+    expect(container.textContent).toMatch(/menu Subtitle/i);
+  });
+
   it("pemilih bahasa TIDAK tampil sebelum filmnya diputar", async () => {
     // Tombol yang diklik lalu tidak terjadi apa-apa lebih membingungkan
     // daripada tidak ada tombol: belum ada pemutar untuk menampilkan apa pun.

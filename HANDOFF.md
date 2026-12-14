@@ -166,6 +166,60 @@
 
 ---
 
+## 2026-12-14 (ke-3) — 🔴 Centang "Subtitle" di QC ternyata TIDAK BISA DIBUKTIKAN. Diperbaiki.
+
+Owner: _"disini kan ada subtitle tapi tidak bisa saya coba jadi bagaimana saya bisa
+memastikan subtitlenya benar karena ada tulisan subtitle tapi ketika sudah tayang sub
+indonesia tidak cocok"_.
+
+⭐⭐ **PELAJARAN TERPENTING DARI SELURUH FITUR QC INI, dan ini kesalahan saya sendiri:
+KARTU QC MENAMPILKAN "Subtitle terpasang: Inggris, Indonesia, Tionghoa" — SEBUAH DAFTAR
+NAMA.** Daftar itu membuktikan berkasnya **ADA**; ia tidak bisa membuktikan teksnya
+**COCOK**. Padahal yang dicentang berbunyi _"Subtitle-nya jalan, bahasanya cocok, dan
+tidak meleset dari suaranya"_. Owner mencentangnya dengan jujur — satu-satunya bukti yang
+tersedia memang daftar itu — lalu menemukan sub Indonesia tidak cocok sesudah film tayang.
+
+**Itu PERSIS kebohongan yang fitur QC ini dibuat untuk mencegah, dan saya yang
+membangunnya.** Tiga panel lain di kartu ini sudah benar sejak awal (poster besar
+benar-benar terlihat, film benar-benar diputar); yang keempat diam-diam turun jadi
+pemeriksaan KELENGKAPAN, bukan KEBENARAN.
+
+⭐ **ATURAN YANG LAHIR: tiap centang QC wajib punya ALAT BUKTI di layar yang sama. Kalau
+yang bisa dilihat hanya "datanya ada", maka kalimat centangnya sedang menjanjikan lebih
+dari yang bisa dibuktikan — dan centang begitu lebih berbahaya daripada tidak ada centang,
+karena ia menerbitkan rasa aman yang palsu.** Periksa ulang keempatnya tiap kali ada item
+QC baru ditambahkan.
+
+✅ **Diperbaiki:** subtitlenya kini BENAR-BENAR diputar di kartu QC — `<track>` per bahasa
++ tombol pemilih (Indonesia · Inggris · Tionghoa · Mati), dan **Indonesia dinyalakan
+sendiri** begitu film diputar (bahasa yang dipakai penonton = yang paling perlu diperiksa;
+menuntut admin mencari tombolnya dulu berarti sebagian besar film akan dicentang tanpa
+subtitlenya pernah terlihat sekali pun).
+
+🔑 **Dua keputusan yang mengikat:**
+1. **Lewat `/api/playly/subtitle` — endpoint PENONTON, bukan jalur admin tersendiri.** QC
+   harus menilai teks yang BENAR-BENAR dilihat penonton; jalur sendiri berarti suatu saat
+   keduanya bisa menyajikan teks berbeda dan QC-nya memeriksa yang salah.
+2. **Disalurkan lewat alamat KITA, tanpa `crossOrigin` di `<video>`** — pola yang sama
+   persis dengan `PlaylyPlayer`. `<track>` tunduk CORS: berkas dari domain lain ditolak
+   browser **tanpa pesan apa pun**, dan gejalanya identik dengan "subtitle tidak ada".
+
+🪤 **`mode` milik TextTrack, bukan atribut `default`.** `default` hanya berlaku sekali saat
+track pertama dimuat, jadi berpindah bahasa sesudahnya tidak terjadi apa-apa. Dan track
+yang baru dimuat selalu mulai `disabled` — karena itu dipasang ulang di `onLoadedMetadata`,
+alasan yang sama dengan `playbackRate`. Dipakai `disabled`, bukan `hidden`: `hidden` tetap
+memproses cue-nya diam-diam, sehingga dua bahasa bisa tergambar bertumpuk.
+
+6 penjaga baru di `tests/qc-kartu-pemutar.test.ts` (13 total), uji-balik 2 titik merah lalu
+hijau. Gerbang **5/5**, **241 berkas / 3.485 tes**.
+
+⚠️ **Yang BELUM dikerjakan:** film yang subtitlenya sudah terlanjur dicentang sebelum
+perbaikan ini **tidak otomatis ditinjau ulang** — centangnya tetap berdiri atas bukti yang
+dulu tidak memadai. Kalau owner mau, centang `subtitle` untuk film yang sudah lolos bisa
+dicabut massal supaya diperiksa ulang; itu keputusan owner, bukan AI.
+
+---
+
 ## 2026-12-14 (ke-2) — ⚡ Halaman admin Video Playly: 28.087 → ±9.000 elemen
 
 Owner: _"bagian filter ini lama loadingnya"_, sambil menunjuk dropdown saringan **panel QC**.

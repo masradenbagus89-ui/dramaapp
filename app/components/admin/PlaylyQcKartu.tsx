@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Captions,
   Check,
   Gauge,
   Loader2,
@@ -248,10 +249,44 @@ export default function PlaylyQcKartu({
   const [kecepatan, setKecepatan] = useState(1);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  /**
+   * Bahasa subtitle yang sedang DITAMPILKAN di pemutar; null = dimatikan.
+   *
+   * KENAPA ADA (owner 2026-12-14): kartu ini dulu cuma menulis "Subtitle
+   * terpasang: Inggris, Indonesia, Tionghoa" — sebuah DAFTAR NAMA. Dengan itu,
+   * centang "subtitle-nya jalan, bahasanya cocok, dan tidak meleset dari
+   * suaranya" mustahil dibuktikan: yang terlihat cuma bahwa berkasnya ADA.
+   * Owner mencentangnya, lalu menemukan sub Indonesia TIDAK COCOK sesudah film
+   * tayang — persis kebohongan yang fitur QC ini dibuat untuk mencegah.
+   *
+   * Jadi subtitlenya sekarang benar-benar DIPUTAR di sini.
+   */
+  const [subAktif, setSubAktif] = useState<string | null>(null);
+
   /** Pasang kecepatan ke elemen video — dipakai tombol DAN saat video baru siap. */
   const pasangKecepatan = useCallback((nilai: number) => {
     setKecepatan(nilai);
     if (videoRef.current) videoRef.current.playbackRate = nilai;
+  }, []);
+
+  /**
+   * Nyalakan satu bahasa subtitle, matikan sisanya.
+   *
+   * ⚠️ Atribut `default` pada <track> TIDAK cukup: ia hanya berlaku sekali saat
+   * track pertama dimuat, jadi berpindah bahasa sesudahnya tidak terjadi
+   * apa-apa. Yang benar-benar menentukan adalah `mode` milik TextTrack.
+   *
+   * "disabled", bukan "hidden": `hidden` tetap memuat & memproses cue-nya
+   * diam-diam, dan di layar QC itu berarti dua bahasa bisa tergambar bertumpuk
+   * tanpa ada yang menyadari dari mana yang kedua datang.
+   */
+  const pasangSubtitle = useCallback((kode: string | null) => {
+    setSubAktif(kode);
+    const v = videoRef.current;
+    if (!v) return;
+    for (const t of Array.from(v.textTracks)) {
+      t.mode = kode && t.language === kode ? "showing" : "disabled";
+    }
   }, []);
 
   /**
@@ -280,6 +315,17 @@ export default function PlaylyQcKartu({
         if (batal) return;
         setIsi(data);
         setMemuat(false);
+        // Bahasa yang akan dinyalakan begitu filmnya diputar. Indonesia
+        // didahulukan: itu bahasa yang dipakai penonton, jadi itu yang paling
+        // perlu diperiksa. Menuntut admin mencari tombolnya dulu berarti
+        // sebagian besar film akan dicentang tanpa subtitlenya pernah terlihat.
+        //
+        // Ditetapkan DI SINI — sekali per film, saat kartunya dibuka — bukan
+        // di efek yang bergantung pada `isi`: `isi` ikut berubah tiap centang
+        // tersimpan, dan di situ pilihan bahasa admin akan dipaksa kembali ke
+        // Indonesia tanpa ia menyentuh apa pun.
+        const b = data.fakta.bahasaSubtitle;
+        setSubAktif(b.includes("id") ? "id" : (b[0] ?? null));
       })
       .catch((err: unknown) => {
         if (batal) return;
@@ -479,11 +525,41 @@ export default function PlaylyQcKartu({
                 // milik ELEMEN, dan elemen yang baru selalu mulai dari 1× —
                 // tanpa baris ini, membuka film berikutnya diam-diam kembali
                 // ke kecepatan normal sementara tombolnya masih menyala "4×".
+                //
+                // Subtitle juga dinyalakan di sini, dengan alasan yang sama:
+                // `mode` milik TextTrack, dan track yang baru dimuat selalu
+                // mulai "disabled". Tanpa ini, tombol bahasa menyala tapi
+                // layarnya diam — dan QC subtitle jadi mustahil lagi.
                 onLoadedMetadata={(e) => {
                   e.currentTarget.playbackRate = kecepatan;
+                  for (const t of Array.from(e.currentTarget.textTracks)) {
+                    t.mode =
+                      subAktif && t.language === subAktif ? "showing" : "disabled";
+                  }
                 }}
                 className="aspect-video w-full rounded-xl border border-zinc-700 bg-black"
-              />
+              >
+                {/* Disalurkan lewat alamat KITA (/api/playly/subtitle), bukan
+                    alamat aslinya — pola yang sama persis dengan pemutar
+                    penonton (PlaylyPlayer): <track> tunduk aturan CORS, jadi
+                    berkas dari domain lain ditolak browser TANPA pesan apa pun
+                    di layar. Karena se-origin, <video> juga tidak perlu
+                    `crossOrigin` — atribut itu punya syarat sendiri dan bisa
+                    membuat VIDEONYA gagal dimuat.
+                    ⚠️ Yang dipakai endpoint PENONTON, bukan jalur admin
+                    tersendiri: QC harus menilai teks yang BENAR-BENAR dilihat
+                    penonton. Jalur sendiri berarti suatu saat keduanya bisa
+                    menyajikan teks berbeda, dan QC-nya memeriksa yang salah. */}
+                {fakta.bahasaSubtitle.map((kode) => (
+                  <track
+                    key={kode}
+                    kind="subtitles"
+                    srcLang={kode}
+                    label={namaBahasa(kode)}
+                    src={`/api/playly/subtitle?id=${encodeURIComponent(videoId)}&lang=${encodeURIComponent(kode)}`}
+                  />
+                ))}
+              </video>
               {/* PENGATUR KECEPATAN (owner 2026-12-12: "tombol dipercepat").
                   Ditaruh DI LUAR pemutar, bukan mengandalkan menu titik-tiga
                   bawaan browser: menu itu berbeda di tiap browser, sebagian
@@ -543,16 +619,67 @@ export default function PlaylyQcKartu({
             </div>
           )}
 
-          <p className="text-xs text-zinc-400">
-            Subtitle terpasang:{" "}
-            {fakta.bahasaSubtitle.length ? (
-              <span className="text-zinc-200">
-                {fakta.bahasaSubtitle.map(namaBahasa).join(", ")}
+          {/* PEMILIH SUBTITLE — menggantikan daftar nama yang pasif.
+              Daftar nama cuma membuktikan berkasnya ADA; ia tidak bisa
+              membuktikan teksnya COCOK, padahal itu persis yang dicentang.
+              Tombol ini menyalakan subtitlenya di pemutar, jadi admin menilai
+              dari yang dilihatnya sendiri. Hanya muncul saat filmnya sedang
+              diputar — tombol yang diklik lalu tidak terjadi apa-apa lebih
+              membingungkan daripada tidak ada tombol. */}
+          {videoUrl && fakta.bahasaSubtitle.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="flex items-center gap-1.5 text-zinc-400">
+                <Captions className="size-3.5 shrink-0" aria-hidden="true" />
+                Subtitle:
               </span>
-            ) : (
-              <span className="text-amber-300">belum ada</span>
-            )}
-          </p>
+              {fakta.bahasaSubtitle.map((kode) => (
+                <button
+                  key={kode}
+                  type="button"
+                  onClick={() => pasangSubtitle(kode)}
+                  aria-pressed={subAktif === kode}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 font-semibold transition",
+                    subAktif === kode
+                      ? "border-amber-500 bg-amber-500/15 text-amber-200"
+                      : "border-zinc-700 text-zinc-300 hover:border-zinc-500",
+                  )}
+                >
+                  {namaBahasa(kode)}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => pasangSubtitle(null)}
+                aria-pressed={subAktif === null}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 transition",
+                  subAktif === null
+                    ? "border-zinc-500 bg-zinc-700/40 text-zinc-200"
+                    : "border-zinc-700 text-zinc-400 hover:border-zinc-500",
+                )}
+              >
+                Mati
+              </button>
+              <span className="text-zinc-500">
+                — nyalakan Indonesia, lalu lihat apakah teksnya cocok dengan
+                suaranya
+              </span>
+            </div>
+          ) : (
+            <p className="text-xs text-zinc-400">
+              Subtitle terpasang:{" "}
+              {fakta.bahasaSubtitle.length ? (
+                <span className="text-zinc-200">
+                  {fakta.bahasaSubtitle.map(namaBahasa).join(", ")} — tekan{" "}
+                  <strong className="text-zinc-300">Putar filmnya</strong> untuk
+                  mengujinya
+                </span>
+              ) : (
+                <span className="text-amber-300">belum ada</span>
+              )}
+            </p>
+          )}
 
           {fakta.berkasBelumSiap ? (
             <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-100">

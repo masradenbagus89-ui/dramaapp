@@ -16,6 +16,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createElement as h, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { readFileSync } from "node:fs";
 import PlaylyQcKartu from "../app/components/admin/PlaylyQcKartu";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -173,6 +174,72 @@ describe("pengatur kecepatan pemutar QC", () => {
     expect(teks).not.toContain("Unexpected token");
     expect(teks).not.toContain("DOCTYPE");
     expect(teks).toMatch(/dinyalakan ulang/i);
+  });
+
+  it("subtitle BENAR-BENAR dipasang ke pemutar, bukan cuma didaftar namanya", async () => {
+    // ⭐ Inti perbaikan 2026-12-14. Kartu ini dulu cuma menulis "Subtitle
+    // terpasang: Inggris, Indonesia, Tionghoa" — daftar nama yang membuktikan
+    // berkasnya ADA, bukan teksnya COCOK. Owner mencentang "subtitle-nya jalan,
+    // bahasanya cocok", lalu menemukan sub Indonesia tidak cocok sesudah film
+    // tayang. Daftar nama TIDAK BOLEH jadi dasar centang itu lagi.
+    await bukaKartu();
+    await putar();
+    const track = [...container.querySelectorAll("track")];
+    expect(track.length, "tidak ada <track> sama sekali").toBe(2);
+    expect(track.map((t) => t.getAttribute("srclang")).sort()).toEqual(["en", "id"]);
+  });
+
+  it("subtitle disalurkan lewat alamat KITA — kalau tidak, browser menolaknya diam-diam", () => {
+    // <track> tunduk aturan CORS: berkas dari domain lain ditolak browser TANPA
+    // pesan apa pun di layar. Gejalanya persis sama dengan "subtitle tidak ada".
+    // Pola ini dipakai juga oleh pemutar penonton (PlaylyPlayer).
+    const src = readFileSync("app/components/admin/PlaylyQcKartu.tsx", "utf8");
+    expect(src).toContain("/api/playly/subtitle?id=");
+  });
+
+  it("memakai endpoint PENONTON, supaya yang di-QC = yang dilihat penonton", () => {
+    // Jalur admin tersendiri berarti suatu saat keduanya bisa menyajikan teks
+    // berbeda — dan QC-nya memeriksa yang salah tanpa ada yang tahu.
+    const src = readFileSync("app/components/admin/PlaylyQcKartu.tsx", "utf8");
+    expect(src).not.toMatch(/\/api\/admin\/[a-z/]*subtitle/);
+  });
+
+  it("Indonesia dinyalakan sendiri — bukan menunggu admin mencari tombolnya", async () => {
+    await bukaKartu();
+    await putar();
+    const tombolId = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "Indonesia",
+    );
+    expect(tombolId, "tombol bahasa Indonesia tidak ada").toBeTruthy();
+    expect(tombolId?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("bisa berpindah bahasa dan mematikannya", async () => {
+    await bukaKartu();
+    await putar();
+    const tombol = (teks: string) =>
+      [...container.querySelectorAll("button")].find((b) => b.textContent === teks);
+
+    await act(async () => {
+      tombol("Inggris")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(tombol("Inggris")?.getAttribute("aria-pressed")).toBe("true");
+    expect(tombol("Indonesia")?.getAttribute("aria-pressed")).toBe("false");
+
+    await act(async () => {
+      tombol("Mati")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(tombol("Mati")?.getAttribute("aria-pressed")).toBe("true");
+    expect(tombol("Indonesia")?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("pemilih bahasa TIDAK tampil sebelum filmnya diputar", async () => {
+    // Tombol yang diklik lalu tidak terjadi apa-apa lebih membingungkan
+    // daripada tidak ada tombol: belum ada pemutar untuk menampilkan apa pun.
+    await bukaKartu();
+    expect(container.textContent).not.toContain("Subtitle:");
+    // Tapi keberadaan subtitlenya tetap disebut, lengkap dengan cara mengujinya.
+    expect(container.textContent).toContain("Putar filmnya");
   });
 
   it("🪤 kecepatan DIPASANG ULANG saat video siap, bukan ikut hilang", async () => {

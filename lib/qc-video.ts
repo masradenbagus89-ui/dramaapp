@@ -507,3 +507,74 @@ export function bolehDicentang(
 export function adalahItemQc(nilai: unknown): nilai is ItemQc {
   return typeof nilai === "string" && (ITEM_QC as readonly string[]).includes(nilai);
 }
+
+// ===========  SARINGAN TAHUN (owner 2026-12-14)  =========================
+//
+// KENAPA ADA: "bisa kamu tambahkan filter tahun". Dengan 507 film yang belum
+// di-QC, mengerjakannya berurutan dari atas tidak punya ujung yang terasa.
+// Memilih satu tahun memecahnya jadi tumpukan yang bisa diselesaikan — dan
+// film setahun biasanya berasal dari gelombang unggahan yang sama, jadi
+// masalahnya pun cenderung mirip.
+
+/**
+ * Ambil tahun 4 digit dari nilai IMDb.
+ *
+ * ⚠️ IMDb memulangkan RENTANG untuk serial: "2024–2027", "2026–" (dengan tanda
+ * pisah panjang, bukan hubung biasa). Diukur di katalog produksi 2026-12-14:
+ * 14 film memakai bentuk itu. Tanpa penormalan, "2026" dan "2026–" jadi DUA
+ * pilihan terpisah di dropdown — dan admin yang memilih salah satunya diam-diam
+ * kehilangan film yang sebenarnya setahun.
+ *
+ * Yang diambil tahun MULAI: itu yang dipakai orang menyebut sebuah judul.
+ */
+export function normalkanTahun(mentah: string): string {
+  return (String(mentah ?? "").match(/\d{4}/) ?? [""])[0];
+}
+
+/**
+ * Tahun dari judul berformat "Judul Film (2023)".
+ *
+ * Cadangan untuk film yang belum dicocokkan ke IMDb — 24 film per 2026-12-14.
+ *
+ * ⚠️ HANYA angka dalam KURUNG di UJUNG judul. Aturan selonggar "empat angka di
+ * mana saja" akan membaca "Blade Runner 2049" sebagai tahun 2049 dan "2012"
+ * sebagai tahun 2012 — keduanya judul, bukan tahun rilis, dan salahnya senyap:
+ * filmnya cuma pindah ke kelompok tahun yang keliru.
+ */
+export function tahunDariJudul(judul: string): string {
+  return (String(judul ?? "").match(/\((\d{4})\)\s*$/) ?? ["", ""])[1];
+}
+
+/** Nilai dropdown yang berarti "jangan saring menurut tahun". */
+export const TAHUN_SEMUA = "";
+
+/**
+ * Daftar tahun yang ada di katalog + berapa filmnya, TERBARU DULU.
+ *
+ * Film tanpa tahun sengaja TIDAK dibuatkan baris sendiri: ia tetap terjangkau
+ * lewat "Semua tahun", dan baris "(tanpa tahun)" di dropdown lebih sering
+ * menimbulkan pertanyaan daripada menyelesaikan pekerjaan.
+ */
+export function hitungTahun<T extends { id: string }>(
+  videos: readonly T[],
+  tahun: Record<string, string> = {},
+): { tahun: string; jumlah: number }[] {
+  const per = new Map<string, number>();
+  for (const v of videos) {
+    const t = tahun[v.id];
+    if (t) per.set(t, (per.get(t) ?? 0) + 1);
+  }
+  return [...per.entries()]
+    .map(([t, jumlah]) => ({ tahun: t, jumlah }))
+    .sort((a, b) => b.tahun.localeCompare(a.tahun));
+}
+
+/** Saring daftar menurut tahun. Selalu array baru, alasan sama dengan saringan lain. */
+export function saringVideoTahun<T extends { id: string }>(
+  videos: readonly T[],
+  tahun: Record<string, string> = {},
+  pilihan: string = TAHUN_SEMUA,
+): T[] {
+  if (!pilihan) return [...videos];
+  return videos.filter((v) => tahun[v.id] === pilihan);
+}

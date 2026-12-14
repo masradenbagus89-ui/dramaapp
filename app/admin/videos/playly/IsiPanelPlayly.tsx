@@ -23,7 +23,7 @@ import {
   getPlaylyQc,
   getPlaylySubtitleIndeks,
 } from "@/lib/store";
-import { ringkasQc } from "@/lib/qc-video";
+import { normalkanTahun, ringkasQc, tahunDariJudul } from "@/lib/qc-video";
 import { gerbangQcAktif } from "@/lib/qc-gerbang";
 import { bacaDomainUnduhan } from "@/lib/playly-unduhan-domain";
 import { ringkasImdbUntukAdmin } from "@/lib/playly-imdb";
@@ -224,6 +224,25 @@ async function muatIsiPanelPlayly() {
             // centang (±300 byte/film) yang tak satu pun dibaca daftar di
             // browser. Audit-nya diambil per film saat kartunya dibuka.
             awalQc={ringkasQc(qc)}
+            // Tahun per film, untuk saringan tahun di panel QC (owner
+            // 2026-12-14). Dirakit DI SERVER karena di sinilah peta IMDb penuh
+            // tersedia — `imdbRingkas` yang diseberangkan ke browser memang
+            // membawa `year`, tapi hanya untuk film yang sudah dicocokkan; 24
+            // film lain tahunnya cuma ada di judulnya.
+            //
+            // Yang dikirim HANYA tahunnya (±4 byte/film, ±20 KB sekatalog),
+            // bukan seluruh entri IMDb — alasan yang sama dengan daftar-putih
+            // FIELD_IMDB_ADMIN.
+            tahun={(() => {
+              const peta: Record<string, string> = {};
+              for (const v of videoPanel) {
+                const y =
+                  normalkanTahun(imdb[v.id]?.year ?? "") ||
+                  tahunDariJudul(v.title);
+                if (y) peta[v.id] = y;
+              }
+              return peta;
+            })()}
             gerbangAktif={gerbangQcAktif()}
           />
         }

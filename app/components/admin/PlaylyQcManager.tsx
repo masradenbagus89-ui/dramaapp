@@ -16,7 +16,13 @@
 // Membukanya dengan 763 baris campur aduk memaksa admin menyaring sendiri tiap
 // kali, dan yang sudah selesai cuma jadi gangguan.
 import { useMemo, useState } from "react";
-import { AlertTriangle, ListFilter, ShieldCheck, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarRange,
+  ListFilter,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { saringDenganKetikan } from "@/lib/pencarian";
@@ -26,10 +32,13 @@ import {
   LABEL_STATUS_QC,
   SARING_QC_BAWAAN,
   hitungQc,
+  hitungTahun,
   namaSingkatAdmin,
   rekapPemeriksa,
   saringVideoQc,
+  saringVideoTahun,
   statusQcVideo,
+  TAHUN_SEMUA,
   type RingkasQc,
   type SaringQc,
   type StatusQc,
@@ -62,6 +71,7 @@ const NADA_STATUS: Record<StatusQc, string> = {
 export default function PlaylyQcManager({
   videos,
   awalQc,
+  tahun = {},
   gerbangAktif,
 }: {
   videos: VideoRingkas[];
@@ -71,21 +81,45 @@ export default function PlaylyQcManager({
    * dibuka. Alasannya di lib/qc-video.ts pada `RingkasQc`.
    */
   awalQc: RingkasQc;
+  /**
+   * Tahun rilis per film (videoId -> "2026"), untuk saringan tahun.
+   *
+   * Dirakit di server dari peta IMDb dengan cadangan judul, dan sudah
+   * dinormalkan — rentang serial ("2024–2027") disederhanakan ke tahun mulai,
+   * supaya "2026" dan "2026–" tidak jadi dua pilihan terpisah di dropdown.
+   * Bawaannya kosong supaya pemanggil & tes lama tetap berlaku apa adanya.
+   */
+  tahun?: Record<string, string>;
   /** true = film yang belum lolos BENAR-BENAR ditahan dari penonton. */
   gerbangAktif: boolean;
 }) {
   const [qc, setQc] = useState<RingkasQc>(awalQc);
   const [saring, setSaring] = useState<SaringQc>(SARING_QC_BAWAAN);
   const [cari, setCari] = useState("");
+  /** Tahun yang dipilih; string kosong = semua tahun. */
+  const [pilihTahun, setPilihTahun] = useState(TAHUN_SEMUA);
   const [halaman, setHalaman] = useState(HALAMAN_PERTAMA);
   const [ukuran, setUkuran] = useState<UkuranHalaman>(UKURAN_BAWAAN);
   /** Film yang sedang dibuka kartunya; null = belum ada yang dibuka. */
   const [dibuka, setDibuka] = useState<string | null>(null);
 
-  const angka = useMemo(() => hitungQc(videos, qc), [videos, qc]);
+  // Angka di tombol status dihitung atas daftar yang SUDAH tersaring tahun —
+  // kalau dihitung atas seluruh katalog, admin melihat "Belum di-QC (507)"
+  // lalu daftarnya cuma berisi 60 film, dan selisih itu terbaca seperti film
+  // yang hilang.
+  const angka = useMemo(
+    () => hitungQc(saringVideoTahun(videos, tahun, pilihTahun), qc),
+    [videos, qc, tahun, pilihTahun],
+  );
+  /** Tahun yang ada di katalog + jumlahnya, terbaru dulu. */
+  const daftarTahun = useMemo(() => hitungTahun(videos, tahun), [videos, tahun]);
 
   const tersaring = useMemo(() => {
-    const menurutStatus = saringVideoQc(videos, qc, saring);
+    // Tahun DULU, baru status: saringan tahun memotong daftar jauh lebih
+    // banyak (±200 film per tahun dari 848), jadi pekerjaan sesudahnya lebih
+    // ringan. Hasil akhirnya sama apa pun urutannya — ini soal ongkos.
+    const menurutTahun = saringVideoTahun(videos, tahun, pilihTahun);
+    const menurutStatus = saringVideoQc(menurutTahun, qc, saring);
     // Email PEMERIKSA ikut dicari, bukan cuma judul & pengunggah — tanpa itu
     // tombol nama di kotak ringkasan akan mengetikkan nama ke kotak cari lalu
     // memulangkan NOL hasil, dan nol hasil itu terbaca seperti "ternyata dia
@@ -96,7 +130,7 @@ export default function PlaylyQcManager({
       v.creator,
       ...(qc[v.id]?.oleh ?? []),
     ]);
-  }, [videos, qc, saring, cari]);
+  }, [videos, qc, saring, cari, tahun, pilihTahun]);
 
   /** Siapa sudah memeriksa berapa film — dihitung dari daftar yang sama. */
   const rekap = useMemo(() => rekapPemeriksa(videos, qc), [videos, qc]);
@@ -246,6 +280,32 @@ export default function PlaylyQcManager({
             </option>
           ))}
         </DropdownSaringan>
+
+        {/* SARINGAN TAHUN (owner 2026-12-14). Dengan 507 film belum di-QC,
+            mengerjakannya berurutan dari atas tidak punya ujung yang terasa;
+            memilih satu tahun memecahnya jadi tumpukan yang bisa diselesaikan.
+            Hanya muncul kalau tahunnya memang diketahui — dropdown berisi satu
+            pilihan tak menyelesaikan apa pun selain memenuhi layar. */}
+        {daftarTahun.length > 1 ? (
+          <DropdownSaringan
+            label="Saring menurut tahun rilis"
+            ikon={CalendarRange}
+            nilai={pilihTahun}
+            onNilai={(nilai) => {
+              setPilihTahun(nilai);
+              setHalaman(HALAMAN_PERTAMA);
+            }}
+            aktif={pilihTahun !== TAHUN_SEMUA}
+            nada="sky"
+          >
+            <option value={TAHUN_SEMUA}>Semua tahun</option>
+            {daftarTahun.map((t) => (
+              <option key={t.tahun} value={t.tahun}>
+                {t.tahun} ({t.jumlah})
+              </option>
+            ))}
+          </DropdownSaringan>
+        ) : null}
 
         <KotakCariDaftar
           nilai={cari}

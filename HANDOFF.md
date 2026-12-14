@@ -166,6 +166,40 @@
 
 ---
 
+## 2026-12-14 (ke-7) — 📅 Saringan TAHUN di panel QC
+
+Owner: _"bisa kamu tambahkan filter tahun"_. Dengan **507 film** belum di-QC, mengerjakannya
+berurutan dari atas tidak punya ujung yang terasa; memilih satu tahun memecahnya jadi
+tumpukan yang bisa diselesaikan — dan film setahun biasanya dari gelombang unggahan yang
+sama, jadi masalahnya pun cenderung mirip.
+
+🪤 **DUA JEBAKAN DATA, dua-duanya ditemukan dengan MENGUKUR katalog dulu, bukan menebak:**
+
+1. **IMDb memulangkan RENTANG untuk serial** — `2024–2027`, `2026–` (tanda pisah panjang,
+   bukan hubung). 14 film memakai bentuk itu. Tanpa penormalan, **"2026" dan "2026–" jadi
+   DUA pilihan terpisah** di dropdown, dan admin yang memilih salah satunya diam-diam
+   kehilangan film yang sebenarnya setahun. `normalkanTahun()` mengambil tahun MULAI.
+2. **24 film tidak punya tahun di IMDb, tapi punya di JUDULNYA** (`"Dead Howling (2026)"`).
+   ⚠️ Aturan cadangannya SEMPIT dengan sengaja — hanya angka **dalam kurung di UJUNG**
+   judul. Aturan selonggar "empat angka di mana saja" membaca **"Blade Runner 2049"**
+   sebagai tahun 2049 dan **"2012"** sebagai tahun 2012; salahnya SENYAP, filmnya cuma
+   pindah ke kelompok tahun yang keliru. Dikunci tes.
+
+⭐ **Angka di tombol status dihitung atas daftar yang SUDAH tersaring tahun.** Kalau
+dihitung atas seluruh katalog, admin melihat "Belum di-QC (507)" lalu daftarnya berisi 60
+film — dan selisih itu terbaca seperti film yang hilang. Pola yang sama sudah tercatat di
+`hitungQc`: angka yang lebih besar dari isi daftar selalu bikin orang mencari yang tidak ada.
+
+Tahun dirakit **di server** (peta IMDb penuh ada di sana), dan yang diseberangkan hanya
+tahunnya — ±4 byte/film — bukan entri IMDb utuh; alasan sama dengan `FIELD_IMDB_ADMIN`.
+Dropdown disembunyikan kalau tahunnya cuma satu: pilihan tunggal tidak menyelesaikan apa pun
+selain memenuhi layar.
+
+11 penjaga baru, uji-balik 2 jebakan di atas (3 tes merah) lalu hijau. Gerbang **5/5**,
+**241 berkas / 3.502 tes**.
+
+---
+
 ## 2026-12-14 (ke-6) — 📺 Iklan di video itu HARDSUB, bukan subtitle kita
 
 Owner menemukan film **Under Paris** membawa iklan _"Support MELONGMOVIE agar tetap eksis…

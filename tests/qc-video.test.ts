@@ -15,14 +15,19 @@ import {
   adalahItemQc,
   bolehDicentang,
   hitungQc,
+  hitungTahun,
   jumlahCentang,
   namaSingkatAdmin,
+  normalkanTahun,
   pemeriksaVideo,
   pisahkanLolosQc,
   rekapPemeriksa,
   ringkasQc,
   saringVideoQc,
+  saringVideoTahun,
   statusDariJumlah,
+  TAHUN_SEMUA,
+  tahunDariJudul,
   statusQcVideo,
   sudahLolosQc,
   type PlaylyQcMap,
@@ -355,6 +360,90 @@ describe("mesin menolak centang yang mustahil benar", () => {
 
   it("item tak dikenal TIDAK PERNAH boleh dicentang", () => {
     expect(bolehDicentang("apa-saja" as never, LENGKAP).boleh).toBe(false);
+  });
+});
+
+describe("saringan tahun", () => {
+  describe("menormalkan tahun dari IMDb", () => {
+    it("rentang serial disederhanakan ke tahun MULAI", () => {
+      // ⚠️ IMDb memulangkan rentang untuk serial. Diukur di katalog produksi
+      // 2026-12-14: 14 film memakai bentuk ini. Tanpa penormalan, "2026" dan
+      // "2026–" jadi DUA pilihan terpisah di dropdown, dan admin yang memilih
+      // salah satunya diam-diam kehilangan film yang sebenarnya setahun.
+      expect(normalkanTahun("2024–2027")).toBe("2024");
+      expect(normalkanTahun("2026–")).toBe("2026");
+      expect(normalkanTahun("2023")).toBe("2023");
+    });
+
+    it("nilai kosong/aneh jadi string kosong, bukan 'NaN'", () => {
+      for (const aneh of ["", "   ", "tidak diketahui", "20", undefined as never]) {
+        expect(normalkanTahun(aneh), String(aneh)).toBe("");
+      }
+    });
+  });
+
+  describe("tahun dari judul — cadangan untuk film tanpa IMDb", () => {
+    it("membaca angka dalam kurung di UJUNG judul", () => {
+      expect(tahunDariJudul("Dead Howling (2026)")).toBe("2026");
+      expect(tahunDariJudul("Under Paris (2024)  ")).toBe("2024");
+    });
+
+    it("🪤 angka di judul BUKAN tahun rilis — jangan dibaca", () => {
+      // Aturan selonggar "empat angka di mana saja" akan membaca "Blade Runner
+      // 2049" sebagai tahun 2049. Salahnya SENYAP: filmnya cuma pindah ke
+      // kelompok tahun yang keliru, tanpa satu pun error.
+      expect(tahunDariJudul("Blade Runner 2049")).toBe("");
+      expect(tahunDariJudul("2012")).toBe("");
+      expect(tahunDariJudul("Avengers 2019 Edition")).toBe("");
+    });
+
+    it("judul tanpa tahun memulangkan kosong", () => {
+      expect(tahunDariJudul("Qodrat")).toBe("");
+      expect(tahunDariJudul("")).toBe("");
+    });
+  });
+
+  describe("daftar & penyaringan", () => {
+    const DAFTAR = [v("a"), v("b"), v("c"), v("d")];
+    const TAHUN = { a: "2026", b: "2025", c: "2026" }; // d sengaja tanpa tahun
+
+    it("tahun diurut TERBARU dulu, dengan jumlahnya", () => {
+      expect(hitungTahun(DAFTAR, TAHUN)).toEqual([
+        { tahun: "2026", jumlah: 2 },
+        { tahun: "2025", jumlah: 1 },
+      ]);
+    });
+
+    it("film tanpa tahun tidak membuat baris sendiri di dropdown", () => {
+      // Ia tetap terjangkau lewat "Semua tahun"; baris "(tanpa tahun)" lebih
+      // sering menimbulkan pertanyaan daripada menyelesaikan pekerjaan.
+      expect(hitungTahun(DAFTAR, TAHUN).map((t) => t.tahun)).not.toContain("");
+    });
+
+    it("menyaring hanya film pada tahun yang dipilih", () => {
+      expect(saringVideoTahun(DAFTAR, TAHUN, "2026").map((x) => x.id)).toEqual(["a", "c"]);
+      expect(saringVideoTahun(DAFTAR, TAHUN, "2025").map((x) => x.id)).toEqual(["b"]);
+    });
+
+    it("'semua tahun' memulangkan salinan utuh, termasuk yang tanpa tahun", () => {
+      const hasil = saringVideoTahun(DAFTAR, TAHUN, TAHUN_SEMUA);
+      expect(hasil.map((x) => x.id)).toEqual(["a", "b", "c", "d"]);
+      expect(hasil).not.toBe(DAFTAR);
+    });
+
+    it("bekerja berdampingan dengan saringan status QC", () => {
+      // Dua saringan dipakai bersama di panel; yang dijaga di sini: keduanya
+      // MENYEMPIT, bukan saling menimpa.
+      const ringkas = ringkasQc({ a: LOLOS, b: LOLOS });
+      const tahun2026 = saringVideoTahun(DAFTAR, TAHUN, "2026");
+      expect(saringVideoQc(tahun2026, ringkas, "lolos").map((x) => x.id)).toEqual(["a"]);
+      expect(saringVideoQc(tahun2026, ringkas, "belum").map((x) => x.id)).toEqual(["c"]);
+    });
+
+    it("peta tahun kosong = tidak ada yang disaring keluar", () => {
+      expect(hitungTahun(DAFTAR, {})).toEqual([]);
+      expect(saringVideoTahun(DAFTAR, {}, TAHUN_SEMUA)).toHaveLength(4);
+    });
   });
 });
 

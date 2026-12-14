@@ -166,6 +166,23 @@
 
 ---
 
+## 2026-12-14 — ✅ Isi massal subtitle kini MENYIMPULKAN hasilnya, bukan cuma melaporkan angka
+
+Owner menjalankan isi otomatis lalu melapor _"gagal terus baik indonesia maupun inggris"_. Layar menulis `30 / 30 film (English) · 0 terisi · 30 tidak ada · **0 gagal** · selesai`.
+
+⭐ **PELAJARAN: ANGKA YANG BENAR TETAP BISA JADI LAPORAN YANG SALAH. Nol yang berdiri sendiri selalu terbaca sebagai kegagalan**, dan pembaca yang sedang menunggu hasil akan memilih tafsiran paling buruk. Deretan angka netral menyerahkan penafsiran ke pembacanya — layar harus MENYIMPULKAN. Ini pola yang KETIGA dalam dua hari (sesudah "Failed to fetch" dan "ganti saringannya"): pesan yang benar secara teknis tapi gagal sebagai pesan.
+
+🔍 **Diukur dulu sebelum menyalahkan kode** (seluruhnya dari produksi, 2026-12-14):
+- **746 film sudah punya subtitle** (745 `en` · 746 `id` · 167 `zh`; 578 film dwibahasa, 167 tribahasa) — sistemnya justru bekerja.
+- **28 film** punya nomor IMDb tapi penyedia memang tak punya subtitlenya; diuji langsung ke OpenSubtitles untuk 4 di antaranya → **200 dengan 0 sumber** (jawaban, bukan error).
+- **57 film** belum punya nomor IMDb → tidak pernah ikut dicari sama sekali. Ini satu-satunya yang masih bisa digerakkan.
+
+⚠️ **WYZIE SEKARANG MENOLAK SIAPA PUN TANPA KUNCI** — `401 API key required`, bahkan untuk Oppenheimer. Catatan lama ("gratis 1.000/hari") sudah BASI; jalur tanpa kunci kini hanya OpenSubtitles. Akibatnya jalur Wyzie **tidak bisa diuji dari komputer ini** (kuncinya di Railway) — pembuktiannya tidak langsung: kalau kunci bermasalah pesannya berbunyi _"Wyzie menolak kuncinya"_ / _"jatah habis"_, bukan _"Belum ada subtitle untuk film ini"_.
+
+✅ **Yang dibangun:** `simpulkanIsiMassal()` (fungsi murni, `lib/subtitle-massal.ts`) + kotak kesimpulan di panel. Tiga nada, dan **hanya satu yang menuntut tindakan**: `perhatian` (ada yang benar-benar gagal) · `nihil` (penyedia tak punya — BIRU, bukan kuning) · `berhasil`. 🪤 **Warna peringatan pada keadaan yang SEHAT adalah cara tercepat membuat orang berhenti mempercayai warna di panel** — itu sebabnya "nihil" biru. Urutan penilaian: **gagal diperiksa DULU**, supaya satu kerusakan nyata tidak tenggelam di balik 99 keberhasilan. Film terhalang-IMDb disebut di SEMUA cabang, bukan cuma saat nihil — kalau hanya muncul saat gagal, ia tak pernah terlihat selama masih ada film lain yang bisa dikerjakan. 13 penjaga di `tests/subtitle-kesimpulan-massal.test.ts`, uji-balik 2 titik (4 tes merah) lalu hijau. Gerbang **5/5**, **240 berkas / 3.474 tes**.
+
+---
+
 ## 2026-12-12 — ✅ QC FILM **SUDAH TAYANG** (`21300b1`) — 668 film kini ditahan sampai diperiksa
 
 > ✅ **DIRILIS & DIVERIFIKASI DI PRODUKSI 2026-12-12.** Owner menyetujui ("push"), kedua remote

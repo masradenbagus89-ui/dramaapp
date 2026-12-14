@@ -17,13 +17,20 @@ import { Captions, Loader2, Search, Sparkles, Trash2 } from "lucide-react";
 import type { PlaylyVideo } from "@/lib/playly";
 import type { PlaylySubtitleIndeks } from "@/lib/store";
 import type { BahasaTersedia, KandidatSubtitle } from "@/lib/subtitle-cari";
-import { ambilBatch, saringCalonMassal, UKURAN_BATCH } from "@/lib/subtitle-massal";
+import {
+  ambilBatch,
+  saringCalonMassal,
+  simpulkanIsiMassal,
+  UKURAN_BATCH,
+  type HitunganMassal,
+} from "@/lib/subtitle-massal";
 import { BATAS_GESER_DETIK } from "@/lib/playly-subtitle";
 import KotakCariDaftar from "./KotakCariDaftar";
 import PaginasiDaftar from "./PaginasiDaftar";
 import { useDaftarAdmin } from "./useDaftarAdmin";
 import { Button } from "@/components/ui/button";
 import BantuanSingkat from "./BantuanSingkat";
+import { cn } from "@/lib/utils";
 
 type Pesan = { jenis: "ok" | "gagal"; teks: string };
 
@@ -631,6 +638,28 @@ export default function PlaylySubtitleManager({
           )}
         </div>
 
+        {/* KESIMPULAN — digambar hanya SESUDAH pekerjaan berhenti.
+            KENAPA ADA (owner 2026-12-14): baris angka di atas sudah benar, tapi
+            owner membacanya sebagai "gagal terus" padahal tertulis 0 gagal.
+            Yang menonjol adalah "0 terisi", dan nol yang berdiri sendiri selalu
+            terbaca sebagai kegagalan. Deretan angka netral menyerahkan
+            penafsiran ke pembacanya — dan pembaca yang sedang menunggu hasil
+            akan memilih tafsiran paling buruk. Aturan "kapan ini kerusakan,
+            kapan bukan" ada di lib/subtitle-massal.ts supaya bisa diuji. */}
+        {jalan?.berhenti && (
+          <KesimpulanIsiMassal
+            hitungan={{
+              terisi: jalan.terisi,
+              nihil: jalan.nihil,
+              gagal: jalan.gagal,
+            }}
+            tanpaImdb={tanpaImdb}
+            labelBahasa={
+              BAHASA.find((b) => b.kode === jalan.lang)?.label ?? jalan.lang
+            }
+          />
+        )}
+
         {/* Jalur mana yang aktif. Tanpa ini, kunci yang salah ketik terlihat
             sama persis dengan kunci yang benar — sampai kuotanya habis. */}
         {pakaiKunci !== null && (
@@ -1028,6 +1057,64 @@ export default function PlaylySubtitleManager({
         onHalaman={daftar.setHalaman}
         onUkuran={daftar.setUkuran}
       />
+    </div>
+  );
+}
+
+/**
+ * Kotak kesimpulan sesudah isi massal berhenti.
+ *
+ * Tiga nada, dan hanya SATU yang menuntut tindakan teknis:
+ *   perhatian (merah)  — ada yang benar-benar gagal
+ *   nihil (biru)       — penyedia tidak punya subtitlenya; BUKAN kerusakan
+ *   berhasil (hijau)   — ada yang terisi
+ *
+ * Warna "nihil" sengaja BIRU, bukan kuning/merah: kuning menandakan ada yang
+ * perlu dibereskan, dan di sini justru tidak ada. Memberi warna peringatan
+ * pada keadaan yang sehat adalah cara paling cepat membuat orang berhenti
+ * mempercayai warna di panel ini.
+ */
+function KesimpulanIsiMassal({
+  hitungan,
+  tanpaImdb,
+  labelBahasa,
+}: {
+  hitungan: HitunganMassal;
+  tanpaImdb: number;
+  labelBahasa: string;
+}) {
+  const k = simpulkanIsiMassal(hitungan, { tanpaImdb, labelBahasa });
+  const nada = {
+    berhasil: {
+      kotak: "border-emerald-500/40 bg-emerald-500/10",
+      judul: "text-emerald-200",
+      ikon: "✅",
+    },
+    nihil: {
+      kotak: "border-sky-500/40 bg-sky-500/10",
+      judul: "text-sky-200",
+      ikon: "ℹ️",
+    },
+    perhatian: {
+      kotak: "border-rose-500/40 bg-rose-500/10",
+      judul: "text-rose-200",
+      ikon: "⚠️",
+    },
+  }[k.nada];
+
+  return (
+    <div className={cn("mt-3 rounded-lg border p-3", nada.kotak)}>
+      <p className={cn("text-xs font-semibold", nada.judul)}>
+        {nada.ikon} {k.judul}
+      </p>
+      <p className="mt-1 text-[11px] leading-relaxed text-zinc-300">
+        {k.penjelasan}
+      </p>
+      {k.langkah ? (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">
+          {k.langkah}
+        </p>
+      ) : null}
     </div>
   );
 }

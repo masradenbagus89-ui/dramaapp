@@ -164,3 +164,105 @@ export function pilihTerbaikDariImdb(mentah: unknown): PilihanMassal | null {
 
   return layak[0];
 }
+
+// -------------------------------------------------------------------------
+// KESIMPULAN sesudah isi massal selesai.
+//
+// KENAPA ADA (owner 2026-12-14): owner menjalankan isi massal, melihat baris
+// `30 / 30 film (English) · 0 terisi · 30 tidak ada · 0 gagal · selesai`, lalu
+// melapor "gagal terus baik indonesia maupun inggris". Padahal barisnya sendiri
+// sudah menulis **0 gagal**.
+//
+// ⭐ AKAR MASALAHNYA BUKAN ANGKANYA — angkanya benar. Yang menonjol bagi
+// pembaca adalah "0 terisi", dan nol yang berdiri sendiri selalu terbaca
+// sebagai kegagalan. Deretan angka netral menyerahkan penafsiran ke pembacanya,
+// dan pembaca yang sedang menunggu hasil akan memilih tafsiran yang paling
+// buruk. Jadi layar harus MENYIMPULKAN, bukan cuma melaporkan.
+//
+// Dipisah jadi fungsi MURNI supaya aturan "kapan ini kerusakan, kapan bukan"
+// bisa diuji tanpa merender apa pun — dan supaya ia punya satu tempat, bukan
+// tersebar sebagai rantai ternary di dalam JSX.
+// -------------------------------------------------------------------------
+
+/** Hitungan mentah dari satu putaran isi massal. */
+export type HitunganMassal = {
+  /** Film yang subtitlenya berhasil dipasang. */
+  terisi: number;
+  /** Penyedia menjawab "saya tidak punya" — JAWABAN, bukan kerusakan. */
+  nihil: number;
+  /** Benar-benar gagal: koneksi, kunci ditolak, jatah habis, berkas rusak. */
+  gagal: number;
+};
+
+export type KesimpulanMassal = {
+  /** Menentukan warna kotaknya. "perhatian" = satu-satunya yang menuntut tindakan teknis. */
+  nada: "berhasil" | "nihil" | "perhatian";
+  judul: string;
+  penjelasan: string;
+  /** Langkah berikutnya. String kosong = memang tidak ada yang bisa dikerjakan. */
+  langkah: string;
+};
+
+/**
+ * Terjemahkan hitungan jadi satu kesimpulan yang bisa dibaca orang.
+ *
+ * Urutan penilaiannya disengaja: GAGAL diperiksa lebih dulu, karena hanya itu
+ * yang menuntut tindakan teknis. Satu kegagalan di tengah seratus keberhasilan
+ * tetap harus muncul — kalau tidak, kerusakan yang nyata tenggelam di balik
+ * kabar baik.
+ */
+export function simpulkanIsiMassal(
+  h: HitunganMassal,
+  opsi: { tanpaImdb: number; labelBahasa: string },
+): KesimpulanMassal {
+  const { tanpaImdb, labelBahasa } = opsi;
+
+  // Langkah berikutnya SAMA apa pun hasilnya: film tanpa nomor IMDb tidak
+  // pernah ikut dicari, jadi selama masih ada, itulah satu-satunya yang bisa
+  // digerakkan. Disebut di sini supaya tidak perlu diulang di tiap cabang.
+  const langkah =
+    tanpaImdb > 0
+      ? `Yang masih bisa digerakkan: ${tanpaImdb} film belum punya nomor IMDb, jadi tidak pernah ikut dicari. Cocokkan dulu di menu IMDb — yang berhasil langsung bisa dicarikan subtitle.`
+      : "";
+
+  if (h.gagal > 0) {
+    return {
+      nada: "perhatian",
+      judul: `${h.gagal} film gagal diproses`,
+      penjelasan:
+        "Ini berbeda dari \u201ctidak ada\u201d: gagal berarti ada yang bermasalah di jalurnya \u2014 sambungan, kunci API, atau jatah harian penyedia. Lihat \u201cSebab paling sering\u201d di bawah untuk tahu yang mana.",
+      langkah,
+    };
+  }
+
+  if (h.terisi > 0) {
+    return {
+      nada: "berhasil",
+      judul: `Selesai — ${h.terisi} film terisi subtitle ${labelBahasa}`,
+      penjelasan: h.nihil
+        ? `${h.nihil} film lain belum punya subtitle di penyedia. Itu bukan kerusakan — tidak ada yang gagal.`
+        : "Semua film yang diproses berhasil terisi.",
+      langkah,
+    };
+  }
+
+  if (h.nihil > 0) {
+    // INI kasus yang melahirkan fungsi ini. Nol terisi + nol gagal.
+    return {
+      nada: "nihil",
+      judul: "Selesai — tidak ada yang gagal",
+      penjelasan: `Ke-${h.nihil} film sudah diperiksa, dan penyedia memang belum punya subtitle ${labelBahasa} untuk film-film itu. Ini bukan kerusakan: subtitle dibuat sukarelawan, dan film yang masih baru atau jarang ditonton sering belum ada yang mengerjakan.`,
+      langkah:
+        langkah ||
+        "Untuk film-film ini tidak ada lagi yang bisa diotomatiskan — subtitlenya perlu dipasang sendiri lewat panel per film, atau ditunggu sampai ada yang membuatnya.",
+    };
+  }
+
+  // Nol semuanya: tombol ditekan saat memang tak ada yang perlu dikerjakan.
+  return {
+    nada: "berhasil",
+    judul: "Tidak ada film yang perlu diisi",
+    penjelasan: `Semua film yang punya nomor IMDb sudah punya subtitle ${labelBahasa}.`,
+    langkah,
+  };
+}

@@ -140,7 +140,7 @@ export const GENRE_FILM: readonly string[] = [
   "Western",
 ];
 
-const SET_GENRE_FILM = new Set(GENRE_FILM.map((g) => g.toLowerCase()));
+const NAMA_GENRE_FILM = new Map(GENRE_FILM.map((g) => [g.toLowerCase(), g]));
 
 /**
  * Jumlah kolom tiap dropdown panjang.
@@ -219,7 +219,7 @@ const DRAMA_ASIA: readonly {
 
 /** Apakah nama ini genre film (bukan kategori khas drama)? */
 function genreFilmResmi(nama: string): boolean {
-  return SET_GENRE_FILM.has(nama.toLowerCase());
+  return NAMA_GENRE_FILM.has(nama.toLowerCase());
 }
 
 /**
@@ -545,20 +545,18 @@ export function buildNavMenus(
   }));
 
   const lengkap = [...semuaGenre, ...tambahan];
-  const genreFilmMenu = lengkap.filter((i) => genreFilmResmi(i.nilai));
+  const namaGenreMenu = new Set(lengkap.map((i) => i.nilai.toLowerCase()));
+  const genreFilmMenu = [...namaGenreMenu].flatMap((nama) => {
+    const genre = NAMA_GENRE_FILM.get(nama);
+    return genre ? [{ label: labelGenre(genre), href: tautan({ genre }) }] : [];
+  });
   const kategoriDramaMenu = lengkap.filter((i) => !genreFilmResmi(i.nilai));
 
   const kandidat: (NavMenu | null)[] = [
     menu(
       "genre",
       "Genre",
-      // Dua sumber yang SENGAJA digabung dalam satu daftar: kategori kurasi
-      // DramaKu (?cat=) lebih dulu, lalu genre sinema OMDb (?genre=) yang
-      // BELUM terwakili kategori mana pun. Tanpa penyaringan itu, "Action"
-      // akan muncul dua kali dengan arti berbeda — penonton mengira menunya
-      // rusak. Keduanya sudah dihitung dari katalog, jadi tiap pilihannya
-      // dijamin berisi.
-      // Label diterjemahkan, alamatnya TIDAK — lihat catatan di `NavItem`.
+      // Gunakan genre sinema meski nama yang sama juga dipakai untuk kurasi.
       genreFilmMenu,
       { kolom: KOLOM_GENRE, lebarNama: true },
     ),

@@ -36,12 +36,15 @@ export const TEKS_TANPA_POSTER = "No poster";
  * bukan tombol yang memasang pemutar di tempat. Itu yang membuat tiap video
  * punya alamat sendiri untuk dibagikan.
  */
-export default function KartuVideo({ video }: { video: PlaylyVideoPublik }) {
+export default function KartuVideo({ video, genreTampil }: {
+  video: PlaylyVideoPublik;
+  genreTampil?: string;
+}) {
   // Baris kecil di bawah judul. Kategori pilihan admin didahulukan karena
   // itulah yang menempatkan video ini di baris genre; `genre` teks bebas dari
   // katalog jadi cadangan. Keduanya kosong = barisnya tidak digambar sama
   // sekali, bukan diisi tanda hubung (lihat aturan lencana di lib/types.ts).
-  const label = labelGenreGabungan(video.kategori ?? video.genre);
+  const label = labelGenreGabungan(genreTampil ?? video.kategori ?? video.genre);
 
   return (
     <Link

@@ -171,12 +171,12 @@ describe("buildNavMenus", () => {
     expect(label).not.toContain("Action");
   });
 
-  it("memisahkan alamat kategori (?cat=) dari genre sinema (?genre=)", () => {
+  it("menu Genre memakai genre sinema meski namanya juga dipakai untuk kategori", () => {
     const genre = buildNavMenus(KAYA).find((m) => m.key === "genre");
     const cari = (l: string) => genre?.items.find((i) => i.label === l)?.href;
     // Label Indonesia, alamat ejaan asli katalog. Inilah kegagalan senyap yang
     // paling mungkin: label ikut terkirim ke alamat → halaman hampa.
-    expect(cari("Aksi")).toBe("/discover?cat=Action");
+    expect(cari("Aksi")).toBe("/discover?genre=Action");
     expect(cari("Horor")).toBe("/discover?genre=Horror");
     expect(cari("Fiksi Ilmiah")).toBe("/discover?genre=Sci-Fi");
   });

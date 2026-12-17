@@ -166,9 +166,9 @@
 
 ---
 
-## 2026-12-17 (ke-2) — 📥 DITARIK dari rekan: poster katalog Playly 2:3 — ⛔ BELUM TAYANG, menunggu keputusan owner
+## 2026-12-17 (ke-2) — 📥 Poster katalog Playly 2:3 dari rekan — ✅ TAYANG `e4e6463`
 
-⛔ **SUDAH DIGABUNG KE `main` LOKAL, BELUM DI-PUSH KE MANA PUN.** Owner: *"commit 4dd62b2 sekarang ada di branch feat/poster-playly kamu tarik brand yusup kerjakan"*. Branch `dramaku/feat/poster-playly` ditarik, digabung `--no-ff` (merge commit baru di atas `6c36449`). **Gabung BERSIH, nol konflik** — dua commit `main` yang lebih baru (`d1d292f`, `6c36449`) cuma dokumentasi, nol irisan dengan 36 berkas yang disentuh rekan. Catatan rekan: `docs/serah-terima/2026-12-16-poster-katalog-playly.md`.
+✅ **SUDAH TAYANG `e4e6463` — antrean KOSONG** (`main` = `origin/main` = `dramaku/main` = **`e4e6463`**, fast-forward `6c36449..e4e6463` di kedua remote). Owner: *"commit 4dd62b2 sekarang ada di branch feat/poster-playly kamu tarik brand yusup kerjakan"*, lalu memilih **opsi 1 — rilis apa adanya** sesudah disodorkan tiga pilihan berisi akibatnya. Branch `dramaku/feat/poster-playly` ditarik, digabung `--no-ff` (merge commit baru di atas `6c36449`). **Gabung BERSIH, nol konflik** — dua commit `main` yang lebih baru (`d1d292f`, `6c36449`) cuma dokumentasi, nol irisan dengan 36 berkas yang disentuh rekan. Catatan rekan: `docs/serah-terima/2026-12-16-poster-katalog-playly.md`.
 
 **Apa isi commit `4dd62b2`:** Playly (2026-12-16) mengirim poster katalog tegak 2:3 di field `poster`, terpisah dari `thumb` 16:9, dan MELARANG thumb dipakai sebagai poster. Kartu film kini: poster IMDb pilihan admin → poster Playly → tulisan **"No poster"**. Aturannya ditulis sekali di `lib/poster-kartu.ts`. `thumbnail` tetap untuk sampul pemutar, OG/JSON-LD, dan daftar 16:9. Webhook menyimpan `posterUrl`; event `video.updated` kini ditangani. Nol SQL, nol env baru.
 
@@ -190,12 +190,15 @@
 - `perbaruiPlaylyWebhookVideo` (`lib/store.ts:2411`) memulangkan `false` kalau videoId tak dikenal → **tidak membuat baris hantu**, dan `status` + `receivedAt` dipertahankan. Tipenya `Omit<…, "status" | "receivedAt">`, jadi pemanggil tidak BISA menimpanya.
 - Yang TIDAK terdampak, diperiksa: drama Layarindo memakai `CatalogCard` terpisah (`app/components/DramaBrowser.tsx:408`), dan `PlaylyVideoGrid` tetap `v.thumbnail` 16:9. Jadi 40-an drama katalog aman.
 
-🔴 **KEPUTUSAN MILIK OWNER — tiga pilihan, rilis DITAHAN sampai dijawab:**
-1. **Rilis apa adanya.** 4 film kehilangan gambar di beranda; bisa dibereskan sendiri dengan mencocokkan keempatnya ke IMDb di panel admin. Permintaan Playly dipatuhi penuh hari ini juga.
-2. **Rilis + minta Playly menambahkan `poster` ke `/api/videos`.** Kodenya sudah siap menerima (dibaca dari akar MAUPUN dari `seo`, `lib/playly.ts:831`), jadi begitu Playly mengirimnya, poster langsung terpakai **tanpa rilis baru**. Ini yang paling kecil ongkosnya.
-3. **Tahan dulu** sampai Playly memperbaiki endpoint daftarnya.
+🎯 **BUKTI TAYANG, diukur bukan ditebak:** push `04:49:09Z` → `/api/health` `mulai` **`04:50:22Z`** = **73 detik**. Tujuh alamat penonton **200** (`/` `/beranda` `/film` `/discover` `/katalog` `/api/dramas` `/api/katalog`, 0,2–0,9 dtk). ⭐ **Kode baru terbukti sampai ke BROWSER, bukan cuma server restart:** teks `"No poster"` ada di **4 chunk JS produksi** (`1f_9yfrdvldvh.js`, `1p1e5phrxz8rx.js`, `2a-vmven-jmre.js`, `3xonq_i06w7v-.js` — nama diambil dari build lokal lalu diminta ke produksi, semuanya HTTP 200 dan memuat string itu). `/film` memperlihatkan **832 gambar `m.media-amazon.com`** = poster IMDb tegak.
 
-**Rollback kalau sudah terlanjur push:** `git revert -m 1 <merge>` — nol SQL, nol env, jadi tidak ada yang perlu dibatalkan di database maupun panel Railway.
+🪤 **JEBAKAN PEMBUKTIAN yang hampir membuat rilis sehat terbaca GAGAL — catat supaya sesi lain tak terjebak:** tiga cara memeriksa berturut-turut memulangkan NOL dan semuanya MENYESATKAN. (a) `grep "No poster"` atas 18 chunk yang **dirujuk di HTML `/film`** → 0, padahal kodenya tayang: chunk `KartuVideo` TIDAK dirujuk di HTML awal, ia dimuat belakangan. (b) Mencari `<img>` di 1200 karakter sebelum judul film → 0 untuk keempat film, padahal halaman itu penuh gambar: judulnya muncul di **payload data Next.js**, bukan di markup kartu — `/film` merender kartunya di browser. (c) `grep '"poster":'` di HTML → 0, **tapi `'"thumbnail":'` juga 0** padahal thumbnail jelas ada sejak dulu → payload RSC tidak menyimpan nama field apa adanya, jadi tes itu tidak sensitif sejak awal. **Yang akhirnya membuktikan: KONTROL dulu** — pastikan metodenya bisa mendeteksi pada build LOKAL yang sudah pasti berisi kode baru, baru pakai ke produksi. Aturan yang lahir: **nol hasil dari tes yang belum pernah dibuktikan bisa memulangkan hasil positif bukan bukti apa-apa.**
+
+🔴 **Sisa milik owner — 4 film perlu dicocokkan ke IMDb** supaya posternya terisi: **Esok Tanpa Ibu (2026)** `1795348683171` · **Wake Up Dead Man: A Knives Out Mystery (2025)** `1795512938493` · **Ramayana Rise of a Legend (2026)** `1797404208715` · **Guarding Stars (2026)** `1797430750418`. Keempatnya `imdbId` **KOSONG** dari Playly, jadi pencocokan otomatis tidak bisa — harus lewat pencarian judul di Admin → Video Playly → IMDb. ⚠️ "Esok Tanpa Ibu" film Indonesia, jadi pencarian IMDb bisa nihil (IMDb memakai judul resmi, sering Inggris) — itu batas yang sudah diketahui, bukan kerusakan.
+
+➡️ **Langkah berikutnya yang paling kecil ongkosnya: minta Playly menambahkan `poster` ke `/api/videos`.** Kodenya SUDAH siap menerima — dibaca dari akar MAUPUN dari dalam `seo` (`lib/playly.ts:831`), pola yang sama dengan `thumbnail`. Jadi begitu Playly mengirimnya, poster langsung terpakai **tanpa rilis baru, tanpa satu baris kode pun diubah**.
+
+**Rollback:** `git revert -m 1 aacc9c8 && git push origin main` — nol SQL, nol env, jadi tidak ada yang perlu dibatalkan di database maupun panel Railway.
 
 ---
 

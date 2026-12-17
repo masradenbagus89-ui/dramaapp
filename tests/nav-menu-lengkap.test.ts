@@ -90,9 +90,9 @@ describe("1. Menu Genre ikut menghitung katalog VIDEO", () => {
       ],
     );
     const href = hrefMenu(menus, "genre");
-    expect(href).toContain("/discover?cat=Fantasy");
-    expect(href).toContain("/discover?cat=Horror");
-    expect(href).toContain("/discover?cat=Action");
+    expect(href).toContain("/discover?genre=Fantasy");
+    expect(href).toContain("/discover?genre=Horror");
+    expect(href).toContain("/discover?genre=Action");
   });
 
   it("genre OMDb milik video ikut, dan TIDAK kembar dengan kategori", () => {
@@ -104,8 +104,8 @@ describe("1. Menu Genre ikut menghitung katalog VIDEO", () => {
       [video({ kategori: "Horror", genre: "Horror, Mystery" })],
     );
     const href = hrefMenu(menus, "genre");
-    expect(href).toContain("/discover?cat=Horror");
-    expect(href).not.toContain("/discover?genre=Horror");
+    expect(href.filter((h) => h === "/discover?genre=Horror")).toHaveLength(1);
+    expect(href).not.toContain("/discover?cat=Horror");
     expect(href).toContain("/discover?genre=Mystery");
   });
 
@@ -113,7 +113,7 @@ describe("1. Menu Genre ikut menghitung katalog VIDEO", () => {
     // Pagar lama yang tidak boleh ikut longgar: label boleh "Horor", alamatnya
     // WAJIB "Horror". Label yang bocor ke alamat = halaman hampa tanpa error.
     const menus = buildNavMenus([drama()], [video({ kategori: "Horror" })]);
-    expect(hrefMenu(menus, "genre")).not.toContain("/discover?cat=Horor");
+    expect(hrefMenu(menus, "genre")).not.toContain("/discover?genre=Horor");
     expect(labelMenu(menus, "genre")).toContain("Horor");
   });
 
@@ -317,8 +317,8 @@ describe("5. Genre khusus film, sisanya di Lainnya", () => {
       ...(lainnya?.items ?? []),
     ].map((i) => i.href);
     for (const h of [
-      "/discover?cat=Action",
-      "/discover?cat=Horror",
+      "/discover?genre=Action",
+      "/discover?genre=Horror",
       "/discover?cat=Tycoon",
       "/discover?cat=Harem",
       "/discover?cat=Time+Travel",

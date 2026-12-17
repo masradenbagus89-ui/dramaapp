@@ -24,8 +24,10 @@ import { TEKS_SEKUNDER } from "./shell";
 export default function CatalogCard({
   drama,
   href,
+  genreTampil = drama.category,
 }: {
   drama: Drama;
+  genreTampil?: string;
   /**
    * Tujuan klik. Default `/drama/<id>` (halaman detail).
    *
@@ -61,7 +63,7 @@ export default function CatalogCard({
         {drama.title}
       </h3>
       <p className={cn("mt-0.5 line-clamp-1 text-[11px]", TEKS_SEKUNDER)}>
-        {labelGenre(drama.category)}
+        {labelGenre(genreTampil)}
       </p>
     </Link>
   );

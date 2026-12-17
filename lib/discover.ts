@@ -310,7 +310,9 @@ function cocokNegara(d: Drama, negara: string): boolean {
 
 function cocokGenre(d: Drama, genre: string): boolean {
   if (genre === "all") return true;
-  return genreDari(d).includes(genre);
+  const daftar = genreDari(d);
+  const dicari = genre.toLowerCase();
+  return (daftar.length ? daftar : [d.category]).some((g) => g.toLowerCase() === dicari);
 }
 
 export function filterAndSortDramas(

@@ -97,6 +97,7 @@ export default function DramaBrowser({
   const router = useRouter();
 
   const [filter, setFilter] = useState<CatalogFilter>(() => bacaFilter(searchParams));
+  const genreTampil = filter.genre === "all" ? undefined : filter.genre;
   const hasilRef = useRef<HTMLDivElement>(null);
 
   /**
@@ -405,9 +406,13 @@ export default function DramaBrowser({
           <div className={GRID_CLASS}>
             {hasilHalaman.map((item) =>
               item.jenis === "drama" ? (
-                <CatalogCard key={`d-${item.id}`} drama={item.drama} />
+                <CatalogCard key={`d-${item.id}`} drama={item.drama} genreTampil={genreTampil} />
               ) : (
-                <KartuVideo key={`v-${item.id}`} video={item.video} />
+                <KartuVideo
+                  key={`v-${item.id}`}
+                  video={item.video}
+                  genreTampil={genreTampil}
+                />
               ),
             )}
           </div>

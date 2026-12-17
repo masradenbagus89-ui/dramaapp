@@ -69,20 +69,16 @@ export function negaraFilm(v: PlaylyVideoPublik): string[] {
   return pecahDaftar(v.country);
 }
 
-/**
- * Apakah film ini cocok dengan satu nilai penyaring genre?
- *
- * ⚠️ `category` dan `genre` dari penyaring DIADU ke daftar yang SAMA, dan itu
- * disengaja. Untuk drama keduanya memang beda arti (kategori kurasi vs genre
- * OMDb), tapi film tidak punya kategori kurasi — nol film pernah diberi
- * kategori oleh admin. Kalau `category` hanya diadu ke `v.kategori`, maka
- * mengklik "Komedi" (yang mengirim `cat=Comedy`) akan memulangkan NOL film
- * selamanya, dan halaman tetap kosong persis seperti sebelum perbaikan ini.
- */
-function cocokSatuGenre(v: PlaylyVideoPublik, nilai: string): boolean {
+/** Kategori admin menjadi cadangan untuk film yang belum punya genre sinema. */
+function genreSinemaFilm(v: PlaylyVideoPublik): string[] {
+  const genre = pecahDaftar(v.genre);
+  return genre.length ? genre : pecahDaftar(v.kategori);
+}
+
+function cocokSatuGenre(daftar: string[], nilai: string): boolean {
   if (!nilai || nilai === "all" || nilai === "Semua") return true;
   const dicari = samakan(nilai);
-  return genreFilm(v).some((g) => samakan(g) === dicari);
+  return daftar.some((g) => samakan(g) === dicari);
 }
 
 function cocokNegaraFilm(v: PlaylyVideoPublik, nilai: string): boolean {
@@ -178,8 +174,8 @@ export function saringFilm(
   if (kind === "series") return [];
   return videos.filter(
     (v) =>
-      cocokSatuGenre(v, category) &&
-      cocokSatuGenre(v, genre) &&
+      cocokSatuGenre(genreFilm(v), category) &&
+      cocokSatuGenre(genreSinemaFilm(v), genre) &&
       cocokNegaraFilm(v, negara) &&
       cocokTahunFilm(v, year) &&
       cocokRatingFilm(v, minRating),

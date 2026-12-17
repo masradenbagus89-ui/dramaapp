@@ -7,6 +7,8 @@ import {
 } from "@/lib/film-jelajah";
 import type { PlaylyVideoPublik } from "@/lib/playly-publik";
 import type { Drama } from "@/lib/types";
+import { buildNavMenus } from "@/lib/nav-katalog";
+import { bacaFilter, filterOptions } from "@/lib/discover";
 
 function film(ubah: Partial<PlaylyVideoPublik> = {}): PlaylyVideoPublik {
   return {
@@ -53,6 +55,25 @@ describe("genreFilm", () => {
 });
 
 describe("saringFilm", () => {
+  it("menu Kriminal menyaring menurut genre film saat kategori admin berbeda", () => {
+    const daftar = [
+      film({ id: "kriminal", genre: "Action, crime", kategori: "Action" }),
+      film({ id: "komedi", genre: "Comedy", kategori: "Crime" }),
+      film({ id: "kerajaan", genre: "History, Action", kategori: "Historical" }),
+      film({ id: "kategori-saja", kategori: "Crime" }),
+    ];
+    const menu = buildNavMenus([drama({ category: "Action" })], daftar)
+      .find((m) => m.key === "genre");
+    const item = menu?.items.find((i) => i.label === "Kriminal");
+    expect(item).toBeDefined();
+    const filter = bacaFilter(new URL(item!.href, "https://example.test").searchParams);
+
+    expect(saringFilm(daftar, filterOptions(filter)).map((v) => v.id)).toEqual([
+      "kriminal",
+      "kategori-saja",
+    ]);
+  });
+
   // INI jebakan yang membuat seluruh perbaikan bisa nol guna. Tombol "Komedi"
   // mengirim `cat=Comedy`, sedangkan film tidak punya kategori kurasi sama
   // sekali — nilainya hanya ada di `genre` OMDb. Kalau tes ini merah, mengklik

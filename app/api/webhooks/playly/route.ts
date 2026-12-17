@@ -7,6 +7,7 @@ import {
   type UnduhanWebhook,
 } from "@/lib/playly-webhook";
 import {
+  perbaruiPlaylyWebhookVideo,
   setPlaylyWebhookVideoStatus,
   upsertPlaylyLinkUnduhan,
   upsertPlaylyWebhookVideo,
@@ -193,9 +194,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // video.published — parseWebhookPayload menjamin embedUrl sudah terisi dan
-    // lolos daftar domain, jadi tidak ada baris tanpa alamat player yang masuk.
-    const video: PlaylyWebhookVideo = {
+    // video.published / video.updated — parseWebhookPayload menjamin embedUrl
+    // sudah terisi dan lolos daftar domain, jadi tidak ada baris tanpa alamat
+    // player yang masuk.
+    const data: Omit<PlaylyWebhookVideo, "status" | "receivedAt"> = {
       videoId: payload.videoId,
       title: payload.title,
       description: payload.description,
@@ -205,9 +207,31 @@ export async function POST(req: NextRequest) {
       durationSeconds: payload.durationSeconds,
       embedUrl: payload.embedUrl!,
       thumbnailUrl: payload.thumbnailUrl,
-      status: "published",
-      receivedAt,
+      // Ditulis apa adanya, TERMASUK null: Playly memakai null untuk "kreator
+      // belum memasang/menghapus poster", jadi poster lama wajib ikut terhapus.
+      posterUrl: payload.posterUrl,
     };
+
+    if (payload.event === "video.updated") {
+      const ketemu = await perbaruiPlaylyWebhookVideo(data);
+      // Video tak dikenal: 200, bukan 404 — alasannya sama dengan penarikan di
+      // atas. Video katalog tetap mendapat poster barunya dari penyegaran
+      // katalog berkala; baris webhook hanya untuk video yang KITA terima.
+      if (!ketemu) {
+        return balas({ ok: true, event: payload.event, videoId: data.videoId, updated: false });
+      }
+      const downloads = payload.downloads ? await simpanUnduhan(payload.downloads) : undefined;
+      segarkanCachePublik();
+      return balas({
+        ok: true,
+        event: payload.event,
+        videoId: data.videoId,
+        updated: true,
+        ...(downloads ? { downloads } : {}),
+      });
+    }
+
+    const video: PlaylyWebhookVideo = { ...data, status: "published", receivedAt };
     const aksi = await upsertPlaylyWebhookVideo(video);
     // Link disimpan SESUDAH videonya. Kalau langkah ini gagal, Playly menerima
     // 500 lalu mengirim ulang — dan pengiriman ulang itu aman di kedua langkah

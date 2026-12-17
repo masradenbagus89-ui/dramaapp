@@ -172,7 +172,7 @@ export default async function TontonPage(props: PageProps<"/tonton/[id]">) {
     id: v.id,
     judul: v.title,
     href: `/tonton/${encodeURIComponent(v.id)}`,
-    gambar: v.thumbnail ?? null,
+    gambar: v.poster ?? null,
     keterangan: labelGenreGabungan(v.kategori ?? v.genre),
     // Baris ketiga di kolom sempit. Durasi dipilih karena katalog video tidak
     // punya angka "ditonton" seperti katalog drama.

@@ -42,6 +42,7 @@ const filmUji = (): PlaylyVideoPublik => ({
   creator: "",
   embedUrl: "https://contoh.test/embed",
   thumbnail: null,
+  poster: null,
   dramaTitle: null,
   dramaHref: null,
   episode: null,

@@ -26,6 +26,7 @@ function video(
     creator: "coklat",
     embedUrl: `https://playly-dashboard.vercel.app/id/${id}/embed`,
     thumbnail: "https://contoh.test/sampul.jpg",
+    poster: "https://contoh.test/sampul.jpg",
     dramaTitle: null,
     dramaHref: null,
     episode: null,
@@ -72,9 +73,19 @@ describe("baris beranda menggambar kartu video", () => {
     expect(html).toContain('src="https://contoh.test/sampul.jpg"');
   });
 
-  it("video tanpa sampul tetap tergambar (ikon, bukan gambar rusak)", () => {
-    const html = render([kartuVideo(video("v1", { thumbnail: null, title: "Tanpa Sampul" }))]);
+  it("video tanpa poster menulis \"No poster\" — thumb TIDAK dipakai (aturan Playly 2026-12-16)", () => {
+    const html = render([
+      kartuVideo(
+        video("v1", {
+          poster: null,
+          thumbnail: "https://contoh.test/thumb-16x9.jpg",
+          title: "Tanpa Sampul",
+        }),
+      ),
+    ]);
     expect(html).toContain("Tanpa Sampul");
+    expect(html).toContain("No poster");
+    expect(html).not.toContain("thumb-16x9.jpg");
     expect(html).not.toContain("src=\"null\"");
   });
 

@@ -48,6 +48,7 @@ import {
   DURATION_KEYS,
   EMBED_KEYS,
   ID_KEYS,
+  POSTER_KEYS,
   THUMB_KEYS,
   TITLE_KEYS,
   extractEmbedUrl,
@@ -129,6 +130,10 @@ const DESCRIPTION_KEYS = [
  */
 export type PlaylyWebhookEvent =
   | "video.published"
+  // Bentuk payload sama dengan published (pemberitahuan Playly 2026-12-16:
+  // keduanya membawa `video.poster`). Bedanya di route: hanya MEMPERBARUI
+  // baris yang sudah ada, tidak pernah menerbitkan ulang video yang ditarik.
+  | "video.updated"
   | "video.unpublished"
   | "video.deleted"
   | "video.downloads";
@@ -200,6 +205,8 @@ export type PlaylyWebhookPayload = {
   embedUrl: string | null;
   /** Sampul yang SUDAH lolos https / data-URI gambar; null kalau tak ada. */
   thumbnailUrl: string | null;
+  /** Poster katalog 2:3 (`video.poster`), lolos penyaring yang sama; null = belum ada. */
+  posterUrl: string | null;
   /**
    * Link unduhan dari field `downloads` yang OPSIONAL. null = field tidak
    * dikirim (payload lama) — dan itu berarti "jangan sentuh link apa pun",
@@ -502,7 +509,7 @@ export function parseWebhookPayload(
   // Yang tidak boleh diam-diam lolos adalah event yang DISEBUT tapi asing.
   const event = bacaTeks(rec, "event") ?? "video.published";
   const penarikan = statusPenarikan(event);
-  if (event !== "video.published" && !penarikan) {
+  if (event !== "video.published" && event !== "video.updated" && !penarikan) {
     // Playly boleh menambah jenis kejadian baru kapan saja. Itu BUKAN error di
     // sisi kita: route membalas 200 supaya Playly berhenti mengirim ulang.
     return { ok: false, abaikan: true, error: `Event '${event}' tidak ditangani.` };
@@ -534,6 +541,7 @@ export function parseWebhookPayload(
         durationSeconds: null,
         embedUrl: null,
         thumbnailUrl: null,
+        posterUrl: null,
         // Video yang ditarik tidak perlu link unduhan; kalau ikut dikirim,
         // diabaikan — menyimpannya cuma menambah link untuk video tersembunyi.
         downloads: null,
@@ -565,6 +573,7 @@ export function parseWebhookPayload(
         durationSeconds: null,
         embedUrl: null,
         thumbnailUrl: null,
+        posterUrl: null,
         downloads: unduhan.hasil,
       },
     };
@@ -594,17 +603,21 @@ export function parseWebhookPayload(
   const thumbnailUrl = thumbMentah
     ? normalizeThumbnail(thumbMentah, config.baseUrl)
     : null;
+  // Poster lewat penyaring yang sama. Tidak pernah diisi dari thumb (aturan Playly).
+  const posterMentah = pickString(video, POSTER_KEYS);
+  const posterUrl = posterMentah
+    ? normalizeThumbnail(posterMentah, config.baseUrl)
+    : null;
 
   return {
     ok: true,
     payload: {
-      // Ditulis literal, bukan meneruskan `event`. Di titik ini cuma SATU nilai
-      // yang mungkin tersisa: penjaga di atas sudah memulangkan event asing,
-      // dan jalur penarikan sudah return lebih dulu. Menuliskannya apa adanya
-      // membuat TypeScript ikut yakin — `event` sendiri masih bertipe string
-      // lebar karena kesimpulan itu datang dari variabel `penarikan`, bukan
-      // dari bentuk `event`-nya.
-      event: "video.published",
+      // Ditulis sebagai literal, bukan meneruskan `event`. Di titik ini cuma DUA
+      // nilai yang mungkin tersisa: penjaga di atas sudah memulangkan event
+      // asing, dan jalur penarikan sudah return lebih dulu. Menuliskannya apa
+      // adanya membuat TypeScript ikut yakin — `event` sendiri masih bertipe
+      // string lebar karena kesimpulan itu datang dari variabel `penarikan`.
+      event: event === "video.updated" ? "video.updated" : "video.published",
       videoId,
       title: pickString(video, TITLE_KEYS) ?? "(tanpa judul)",
       description: pickString(video, DESCRIPTION_KEYS),
@@ -616,6 +629,7 @@ export function parseWebhookPayload(
       ),
       embedUrl,
       thumbnailUrl,
+      posterUrl,
       downloads: unduhan.hasil,
     },
   };

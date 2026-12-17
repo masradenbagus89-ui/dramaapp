@@ -54,6 +54,7 @@ const film = (i: number): PlaylyVideoPublik => ({
   creator: "",
   embedUrl: "https://contoh.test/embed",
   thumbnail: "https://contoh.test/sampul.jpg",
+  poster: "https://contoh.test/sampul.jpg",
   dramaTitle: null,
   dramaHref: null,
   episode: null,

@@ -45,6 +45,7 @@ function video(
     creator: "coklat",
     embedUrl: `https://playly-dashboard.vercel.app/id/${id}/embed`,
     thumbnail: null,
+    poster: null,
     dramaTitle: null,
     dramaHref: null,
     episode: null,

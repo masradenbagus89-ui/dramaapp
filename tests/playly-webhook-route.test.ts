@@ -527,3 +527,56 @@ describe("POST /api/webhooks/playly — badan aneh tidak boleh merobohkan server
     expect(await getPlaylyWebhookVideos()).toEqual([]);
   });
 });
+
+// POSTER KATALOG + video.updated (pemberitahuan Playly 2026-12-16).
+describe("POST /api/webhooks/playly — poster & video.updated", () => {
+  const POSTER = "https://playly-dashboard.vercel.app/api/thumb?k=p.jpg";
+  const kirimUpdate = (video: Record<string, unknown>) =>
+    kirim(JSON.stringify({ ...JSON.parse(payloadTerbit(video)), event: "video.updated" }));
+
+  it("video.published menyimpan posterUrl", async () => {
+    await kirim(payloadTerbit({ poster: POSTER }));
+    const [v] = await getPlaylyWebhookVideos();
+    expect(v.posterUrl).toBe(POSTER);
+  });
+
+  it("video.updated memperbarui poster TANPA mengubah status & urutan", async () => {
+    await kirim(payloadTerbit({ poster: null }));
+    const [awal] = await getPlaylyWebhookVideos();
+
+    const res = await kirimUpdate({ poster: POSTER, title: "Judul Baru" });
+    expect(res.status).toBe(200);
+    expect((await res.json()).updated).toBe(true);
+
+    const [v] = await getPlaylyWebhookVideos();
+    expect(v).toMatchObject({ posterUrl: POSTER, title: "Judul Baru", status: "published" });
+    expect(v.receivedAt).toBe(awal.receivedAt);
+  });
+
+  it("video.updated untuk video yang sudah DITARIK tidak menerbitkannya lagi", async () => {
+    // Pagar utama: "diperbarui" bukan "diterbitkan". Tanpa ini kreator yang
+    // mengganti poster video yang sudah ditarik membuatnya tampil lagi.
+    await kirim(payloadTerbit());
+    await kirim(JSON.stringify({ event: "video.unpublished", video: { id: "vid-001" } }));
+    await kirimUpdate({ poster: POSTER });
+
+    const [v] = await getPlaylyWebhookVideos();
+    expect(v.status).toBe("unpublished");
+    expect(v.posterUrl).toBe(POSTER);
+    expect(await getPublishedPlaylyWebhookVideos()).toEqual([]);
+  });
+
+  it("video.updated untuk video tak dikenal: 200 dan TIDAK membuat baris baru", async () => {
+    const res = await kirimUpdate({ poster: POSTER });
+    expect(res.status).toBe(200);
+    expect((await res.json()).updated).toBe(false);
+    expect(await getPlaylyWebhookVideos()).toEqual([]);
+  });
+
+  it("poster null di video.updated MENGHAPUS poster lama (kreator mencabutnya)", async () => {
+    await kirim(payloadTerbit({ poster: POSTER }));
+    await kirimUpdate({ poster: null });
+    const [v] = await getPlaylyWebhookVideos();
+    expect(v.posterUrl).toBeNull();
+  });
+});

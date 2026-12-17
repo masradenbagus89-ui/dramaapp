@@ -17,19 +17,19 @@ import {
 
 type FilmUji = {
   id: string;
-  thumbnail?: string | null;
+  poster?: string | null;
   rating?: string | null;
 };
 
 /** Film bersampul dengan rating yang ditentukan. Urutan array = urutan tahun. */
 const film = (id: string, rating: string | null): FilmUji => ({
   id,
-  thumbnail: `https://contoh.test/${id}.jpg`,
+  poster: `https://contoh.test/${id}.jpg`,
   rating,
 });
 
 const siapkan = (daftar: FilmUji[], jumlahBaris = 5) =>
-  siapkanTampilanDepan<FilmUji, { id: string; thumbnail?: string | null }, { id: string }>({
+  siapkanTampilanDepan<FilmUji, { id: string; poster?: string | null }, { id: string }>({
     film: daftar,
     series: [],
     drama: [],
@@ -109,7 +109,7 @@ describe("baris poster paling atas menyaring rating rendah", () => {
 
   it("film tanpa sampul tetap tidak ikut, ambang tidak melonggarkan itu", () => {
     const { barisAtas } = siapkan([
-      { id: "tanpa-sampul", thumbnail: null, rating: "9.0" },
+      { id: "tanpa-sampul", poster: null, rating: "9.0" },
       film("bersampul", "6.5"),
     ]);
     expect(barisAtas.map((b) => b.item.id)).toEqual(["bersampul"]);

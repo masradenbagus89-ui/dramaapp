@@ -37,9 +37,16 @@ import {
 } from "./store";
 import type { PlaylyImdbMap } from "./playly-imdb";
 import type { JenisVideo } from "./jenis-video";
+import { pilihPosterKartu } from "./poster-kartu";
 
 /** Satu video Playly + label drama, kalau admin memang mengaitkannya. */
 export type PlaylyVideoPublik = PlaylyVideo & {
+  /**
+   * Gambar kartu katalog tegak 2:3 — hasil `pilihPosterKartu`. null = tampilkan
+   * "No poster". `thumbnail` (warisan PlaylyVideo) tetap ada untuk sampul
+   * PEMUTAR dan pratinjau bagikan, yang memang berbentuk 16:9.
+   */
+  poster: string | null;
   /** Judul drama yang dikaitkan; null kalau video ini berdiri sendiri. */
   dramaTitle: string | null;
   /** Alamat halaman drama terkait; null kalau tidak dikaitkan. */
@@ -353,20 +360,9 @@ export async function getPlaylyVideosPublik(): Promise<PlaylyPublikResult> {
   // JANGAN kembali ke Promise.all atas seluruh daftar.
   const videos = tampil.map<PlaylyVideoPublik>((v) => ({
     ...v,
-    // POSTER IMDb MENANG atas sampul Playly (keputusan owner 2026-10-08, sesudah
-    // melihat hasilnya di produksi). Sampul Playly adalah cuplikan acak dari isi
-    // video — sering gelap, kadang cuma logo studio — sedangkan poster film
-    // memang dibuat untuk mengundang orang menonton.
-    //
-    // Video yang BELUM dicocokkan tidak berubah sama sekali: tanpa entri di peta
-    // imdb, cabang pertama kosong dan sampul Playly tetap dipakai. Jadi aturan
-    // ini hanya berlaku pada video yang admin pilih sendiri, dan bisa dibatalkan
-    // per video lewat tombol Lepas.
-    //
-    // Rantainya memakai `||`, bukan `??`: poster yang host-nya tak lolos pagar
-    // tersimpan sebagai string KOSONG, dan string kosong harus ikut jatuh ke
-    // cadangan — bukan diteruskan sebagai alamat gambar yang pasti gagal dimuat.
-    thumbnail: imdb[v.id]?.poster || v.thumbnail || null,
+    // Kartu katalog: aturan prioritasnya di lib/poster-kartu.ts.
+    // `thumbnail` dari `...v` dibiarkan apa adanya = sampul pemutar 16:9.
+    poster: pilihPosterKartu(imdb[v.id]?.poster, v.poster),
     ...labelUntuk(v.id),
   }));
 

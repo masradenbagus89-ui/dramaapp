@@ -124,14 +124,14 @@ export async function GET(req: NextRequest) {
         // judul IMDb di sini akan membuat admin memeriksa teks yang tidak
         // pernah muncul di situs.
         judul: video.title,
-        // SENGAJA `video.thumbnail` apa adanya, BUKAN dirakit ulang dari peta
+        // SENGAJA `video.poster` apa adanya, BUKAN dirakit ulang dari peta
         // IMDb di sini: kedua jalur perakit sudah menerapkan aturan "poster
         // IMDb menang atas sampul Playly" (lib/playly-publik.ts untuk katalog,
         // lib/playly-gabungan.ts:156 untuk webhook). Menyalin aturan prioritas
         // itu ke tempat KETIGA berarti suatu saat salah satunya berubah dan QC
         // memeriksa gambar yang berbeda dari yang dilihat penonton — persis
         // kebohongan yang fitur ini dibuat untuk mencegahnya.
-        poster: video.thumbnail ?? "",
+        poster: video.poster ?? "",
         tahun: video.year ?? "",
         kreator: video.creator,
         bahasaSubtitle: Object.keys(indeksSubtitle[id] ?? {}),

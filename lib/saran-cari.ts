@@ -43,7 +43,7 @@ export type VideoUntukSaran = {
   id: string;
   title: string;
   year?: string | null;
-  thumbnail?: string | null;
+  poster?: string | null;
 };
 
 /**
@@ -74,7 +74,7 @@ export function rakitIndeksSaran(
     id: v.id,
     judul: v.title,
     tahun: v.year || undefined,
-    poster: v.thumbnail || undefined,
+    poster: v.poster || undefined,
     // 🪤 Video Playly TIDAK memakai /drama/<id>. Alamatnya dirakit
     // `alamatTonton` (slug + id) — memakai pola drama di sini akan menghasilkan
     // saran yang diklik lalu mendarat di halaman 404, dan itu lebih buruk

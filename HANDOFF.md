@@ -166,11 +166,11 @@
 
 ---
 
-## 2026-12-17 (ke-4) — 📥 Filter Genre dari rekan — ⏸️ DITAHAN, menunggu izin rilis owner
+## 2026-12-17 (ke-4) — 📥 Filter Genre dari rekan — ✅ TAYANG `e8feda0`
 
 **Pemicu:** owner — *"tarik branch fix/filter-genre-film (commit 56a1c51). Isinya perbaikan filter Genre agar saat memilih Kriminal, hasilnya hanya memuat judul yang bergenre Kriminal."*
 
-**Status:** digabung ke `main` lokal (`92d9c09`, `--no-ff`, **nol konflik**), gerbang pra-rilis **LOLOS**, **belum di-push**. Branch rekan tepat di atas `main` terkini (tertinggal **0 commit**) — tidak ada risiko kemunduran senyap seperti kasus `redesign/playly-card`. Catatan rekan: `docs/serah-terima/2026-12-17-filter-genre.md`. Nol SQL, nol env baru, dan rekan **tidak** menyentuh tiga berkas catatan milik owner (patuh AGENTS.local.md §1).
+**Status:** digabung ke `main` lokal (`92d9c09`, `--no-ff`, **nol konflik**), gerbang pra-rilis **LOLOS**, **SUDAH di-push & TAYANG `e8feda0`**. Branch rekan tepat di atas `main` terkini (tertinggal **0 commit**) — tidak ada risiko kemunduran senyap seperti kasus `redesign/playly-card`. Catatan rekan: `docs/serah-terima/2026-12-17-filter-genre.md`. Nol SQL, nol env baru, dan rekan **tidak** menyentuh tiga berkas catatan milik owner (patuh AGENTS.local.md §1).
 
 **Gerbang `npm run gerbang` — kelima pemeriksaan hijau, diverifikasi dari log bukan dari exit code:** hapus `.next` → `next build` *Compiled successfully in 8.4s* → `tsc --noEmit` lolos → `vitest run` **243 berkas / 3.544 tes lulus** → **10 berkas di antrean push, nol berkas rahasia**.
 
@@ -201,6 +201,71 @@ Penyunting "Genre" di panel admin (`app/api/admin/playly/genre/route.ts`) menuli
 ### 🙈 Pengaruhnya ke cara owner memverifikasi
 
 Karena kartu sekarang menampilkan genre yang SEDANG DIPILIH, membuka Kriminal akan membuat **seluruh** kartu berlabel "Kriminal" — apa pun hasil penyaringnya. Artinya memeriksa label kartu **tidak lagi bisa membuktikan** penyaringnya benar. Bukti yang sah sekarang: angka 0 pelanggaran di tabel atas, dan tes `tests/film-jelajah.test.ts` yang menguji rantai penuh menu → `bacaFilter` → `saringFilm`.
+
+### ✅ TAYANG `e8feda0` — diukur sesudah rilis, bukan ditebak
+
+Owner memberi izin **"rilis apa adanya"** lewat popup berisi akibatnya. Dual push SUKSES:
+`eece1ed..e8feda0` di **`dramaku`** (cermin) lalu **`origin`** (produksi). Push **09:44:54Z** →
+`/api/health` `mulai` **09:47:14Z** = **140 detik**.
+
+**🎯 Bukti kode baru sampai ke produksi — tautan menu Genre TERBALIK persis seperti diramalkan**
+(patokan "sebelum" diambil DULU dari HTML produksi, jadi nol-nya bermakna):
+
+| tautan | sebelum | sesudah |
+|---|---|---|
+| `/discover?cat=Crime` | 2 | **0** |
+| `/discover?genre=Crime` | 0 | **1** |
+| `/discover?cat=Horror` | 1 | **0** |
+| `/discover?genre=Horror` | 1 | **2** |
+
+**Hasil atas katalog yang TAYANG sekarang (379 film), diekstrak dari payload halaman:**
+Kriminal **67 judul · 0 pelanggaran** · Komedi 100 · Aksi 203 · Horor 78 · Fantasi 34 · Romantis 22 —
+**nol pelanggaran di semuanya**, nol genre kosong. Lima alamat penonton (`/` `/beranda` `/film`
+`/katalog` `/api/dramas`) semua **200**.
+
+🪤 **JEBAKAN PEMBUKTIAN yang menggigit saya sendiri — alarm PALSU "katalog film hilang".**
+Tangkapan pertama sesudah restart memulangkan **0 film** dan saya sempat menyimpulkan katalog lenyap.
+Dua sebabnya, dan **keduanya salah saya**: (a) halaman pertama sesudah restart memang masih dingin
+(57 KB, belum terisi), dan (b) **pola grep saya `\\"kategori\\"` tidak cocok dengan escape di
+tangkapan baru** — jadi tesnya memulangkan 0 untuk halaman yang sebenarnya penuh. Dengan `grep -oF`
+polos + **kontrol positif** (`embedUrl`, `durationLabel`, `dramaHref`), `/discover` berisi
+**379 film + 40 drama**, identik dengan `/film`. ⭐ **Aturan yang sudah tertulis di catatan 2026-12-17
+(ke-2) terbukti lagi: nol hasil dari tes yang belum pernah dibuktikan bisa memulangkan hasil positif
+BUKAN bukti apa-apa.** Jalankan kontrolnya dulu.
+
+❓ **Jumlah film 437 → 379 (−58) antara dua pengukuran — BELUM diselidiki, dan hampir pasti BUKAN dari
+rilis ini.** Alasannya bisa ditunjuk: katalog yang tertanam berasal dari `getPlaylyVideosPublik`, dan
+**nol berkas pemuat data ada di diff** — saringan baru bekerja SESUDAH katalog tertanam, jadi ia tak
+bisa mengurangi isinya. Angka ini memang naik-turun sendiri (tercatat 369 pada 2026-11-09, 421 pada
+2026-12-17 ke-2, 437 lalu 379 hari ini) karena gerbang QC, video yang disembunyikan, dan perubahan di
+sisi mitra. Layak dicek kalau owner merasa filmnya berkurang.
+
+### 🆕 TEMUAN BARU dari rilis ini — footer dan kepala kini BERBEDA JAWABAN untuk nama yang sama
+
+Tautan **"Genre Populer" di footer** (`app/components/beranda/FooterSitus.tsx:147`) dan baris genre
+beranda (`lib/beranda-catalog.ts:312`) masih membangun `?cat=`, sementara menu Genre di kepala
+sekarang `?genre=`. **Sebelum rilis ini keduanya identik** (sama-sama `cat=`); sekarang menyimpang:
+
+| label | footer (`?cat=`) | menu kepala (`?genre=`) | selisih |
+|---|---|---|---|
+| Aksi | 212 | 203 | **9** |
+| Fantasi | 40 | 34 | **6** |
+| Romantis | 23 | 22 | 1 |
+| Komedi | 100 | 100 | 0 |
+| Kriminal | 67 | 67 | 0 |
+
+Jadi mengklik **"Aksi" di footer memulangkan 9 film LEBIH BANYAK** daripada "Aksi" di menu atas — nama
+sama, dua jawaban. Ini melanggar §3.3 (*satu konsep = satu nama tetap*) dan bukan hal yang boleh
+diperbaiki diam-diam karena mengubah perilaku yang sudah tayang. **Belum dikerjakan — menunggu putusan
+owner.** Perbaikannya kecil: footer memakai `genre=` untuk nama yang ada di `GENRE_FILM`, `cat=`
+untuk kategori khas drama — persis aturan yang sudah dipakai `buildNavMenus`.
+
+⚠️ **Nol tes menjaga perbaikan yang sebenarnya diminta owner.** Tes baru rekan menguji PENYARING
+(yang ternyata sudah benar); `genreTampil` — label kartu yang jadi inti keluhan — **nol tes**
+(`grep -rln genreTampil tests/` → kosong). Kalau sesi berikutnya mengembalikan kartu ke
+`drama.category`, bug yang owner laporkan **kambuh tanpa satu pun tes merah**. Penjaganya ditawarkan,
+belum dipasang.
+
 
 ### Yang masih di tangan owner
 

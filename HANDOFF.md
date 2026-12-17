@@ -166,6 +166,50 @@
 
 ---
 
+## 2026-12-17 (ke-4) — 📥 Filter Genre dari rekan — ⏸️ DITAHAN, menunggu izin rilis owner
+
+**Pemicu:** owner — *"tarik branch fix/filter-genre-film (commit 56a1c51). Isinya perbaikan filter Genre agar saat memilih Kriminal, hasilnya hanya memuat judul yang bergenre Kriminal."*
+
+**Status:** digabung ke `main` lokal (`92d9c09`, `--no-ff`, **nol konflik**), gerbang pra-rilis **LOLOS**, **belum di-push**. Branch rekan tepat di atas `main` terkini (tertinggal **0 commit**) — tidak ada risiko kemunduran senyap seperti kasus `redesign/playly-card`. Catatan rekan: `docs/serah-terima/2026-12-17-filter-genre.md`. Nol SQL, nol env baru, dan rekan **tidak** menyentuh tiga berkas catatan milik owner (patuh AGENTS.local.md §1).
+
+**Gerbang `npm run gerbang` — kelima pemeriksaan hijau, diverifikasi dari log bukan dari exit code:** hapus `.next` → `next build` *Compiled successfully in 8.4s* → `tsc --noEmit` lolos → `vitest run` **243 berkas / 3.544 tes lulus** → **10 berkas di antrean push, nol berkas rahasia**.
+
+### 🪤 RALAT atas diagnosa di catatan rekan — diukur, bukan ditebak
+
+Catatan rekan menulis *"film komedi bisa ikut masuk ke Kriminal"*. **Diukur atas katalog film PRODUKSI (437 judul, diekstrak dari payload halaman `/discover` di layarindo.online), itu TIDAK terjadi:**
+
+| | sebelum | sesudah |
+|---|---|---|
+| Hasil klik **Kriminal** | **84 judul** | **84 judul** |
+| Judul yang gugur | — | **0** |
+| Judul yang genre-nya BUKAN Crime | **0** | **0** |
+
+Jadi penyaringnya **sudah benar sejak sebelum perbaikan** untuk Kriminal. **Yang salah adalah LABEL di kartu:** dari 84 hasil, **45 kartu berlabel SELAIN "Kriminal"** — Komedi=19, Aksi=14, Misteri=4, Horor=3, Kerajaan/Koboi/Fantasi/Romantis/Sejarah=1 masing-masing — karena kartu dulu menampilkan `kategori` pilihan admin, bukan genre yang sedang dipilih. **Itulah yang owner lihat** saat menyimpulkan "ada judul Komedi di Kriminal": judul seperti *Super Troopers 3* (genre: `Comedy, Crime, Mystery`) memang bergenre Crime, tapi kartunya tertulis "Komedi". Perbaikan rekan mendarat tepat di situ.
+
+### ⚠️ Dampak NYATA perbaikan ini ada di genre LAIN, bukan di Kriminal
+
+7 genre berubah hasilnya, **23 judul gugur** seluruhnya: **Aksi −12**, **Fantasi −6**, Petualangan/Drama/Misteri/Romantis/Perang masing-masing −1. **Nol genre menjadi kosong**, jadi tidak ada pilihan menu yang berubah jadi halaman hampa. Contoh yang gugur dan memang PANTAS gugur: *Dogman (2023)* (genre `Documentary`, kategori admin `Action`), *Mavka: The Forest Song* (genre `Animation, Adventure, Comedy`, kategori admin `Action`), *Thor: Love and Thunder* (genre `Action, Adventure, Comedy`, kategori admin `Drama`).
+
+### 🔑 Konsekuensi yang HARUS diketahui owner — penyunting Genre di /admin jadi hampir tak berefek
+
+Penyunting "Genre" di panel admin (`app/api/admin/playly/genre/route.ts`) menulis ke kolom **`kategori`**, **bukan** ke `genre` OMDb. Sesudah perbaikan ini, menu Genre memakai `genre` OMDb lebih dulu dan `kategori` hanya jadi cadangan saat `genre` kosong. Diukur di produksi: **433 dari 437 film sudah punya genre OMDb** → pilihan admin tidak lagi menentukan penempatan menu Genre untuk mereka; **tersisa 4 film** yang genre-nya kosong. **27 film** kategori admin-nya bentrok dengan genre OMDb.
+
+**Akibatnya: kalau metadata OMDb salah, admin kehilangan cara membetulkan penempatannya** — dulu kategori manual jadi jaring pengaman, sekarang tidak. Contoh nyata: *Dogman (2023)* ber-genre OMDb `Documentary` (kemungkinan salah cocok IMDb — film Luc Besson itu Crime/Drama), dan sekarang ia pindah ke menu Dokumenter tanpa cara membetulkannya dari panel.
+
+⛳ **Yang TIDAK ikut berubah:** baris genre di `/beranda` tetap memakai `kategori` admin (logika pengelompokannya nol disentuh merge ini), dan pemanggil lain kartu — `BarisGeser`, `CatalogBrowser`, `TabKatalogTampilan` — tidak mengoper `genreTampil`, jadi nilai bawaannya = perilaku lama. **Nol perubahan senyap di halaman lain** (diperiksa satu per satu, bukan diasumsikan).
+
+### 🙈 Pengaruhnya ke cara owner memverifikasi
+
+Karena kartu sekarang menampilkan genre yang SEDANG DIPILIH, membuka Kriminal akan membuat **seluruh** kartu berlabel "Kriminal" — apa pun hasil penyaringnya. Artinya memeriksa label kartu **tidak lagi bisa membuktikan** penyaringnya benar. Bukti yang sah sekarang: angka 0 pelanggaran di tabel atas, dan tes `tests/film-jelajah.test.ts` yang menguji rantai penuh menu → `bacaFilter` → `saringFilm`.
+
+### Yang masih di tangan owner
+
+1. **Izin rilis** — `git push dramaku main` lalu `git push origin main` (TOMBOL RILIS, belum dijalankan).
+2. Sesudah tayang: buka **layarindo.online/discover**, klik **Genre → Kriminal**, pastikan halamannya berisi (±84 judul) dan kartunya berlabel "Kriminal".
+3. Putuskan soal penyunting Genre di /admin yang kini hampir tak berefek (poin 🔑 di atas) — ini **belum** dikerjakan dan tidak termasuk permintaan owner.
+
+---
+
 ## 2026-12-17 (ke-3) — 🎥 DUA video panduan TIM QA — ✅ JADI, suara perempuan (bukan Dila)
 
 **Pemicu:** owner meneruskan permintaan Sandi di Slack — *"buatin lagi dong 1 video khusus untuk kami aja tim QA, isinya cara pakai nya, flow kerjanya, dan fitur-fitur penting lainnya dalam 1 video, poin poin penting aja, gausa dijelasin sampai detail banget, hari ini ditunggu"* — lalu owner sendiri: *"tidak perlu detail yang penting mereka bisa paham cara menjalankan layarindo misal cara isi manual dan lain lain, kamu bisa ambil potongan video <folder Drive>"*.

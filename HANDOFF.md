@@ -166,6 +166,39 @@
 
 ---
 
+## 2026-12-17 (ke-2) — 📥 DITARIK dari rekan: poster katalog Playly 2:3 — ⛔ BELUM TAYANG, menunggu keputusan owner
+
+⛔ **SUDAH DIGABUNG KE `main` LOKAL, BELUM DI-PUSH KE MANA PUN.** Owner: *"commit 4dd62b2 sekarang ada di branch feat/poster-playly kamu tarik brand yusup kerjakan"*. Branch `dramaku/feat/poster-playly` ditarik, digabung `--no-ff` (merge commit baru di atas `6c36449`). **Gabung BERSIH, nol konflik** — dua commit `main` yang lebih baru (`d1d292f`, `6c36449`) cuma dokumentasi, nol irisan dengan 36 berkas yang disentuh rekan. Catatan rekan: `docs/serah-terima/2026-12-16-poster-katalog-playly.md`.
+
+**Apa isi commit `4dd62b2`:** Playly (2026-12-16) mengirim poster katalog tegak 2:3 di field `poster`, terpisah dari `thumb` 16:9, dan MELARANG thumb dipakai sebagai poster. Kartu film kini: poster IMDb pilihan admin → poster Playly → tulisan **"No poster"**. Aturannya ditulis sekali di `lib/poster-kartu.ts`. `thumbnail` tetap untuk sampul pemutar, OG/JSON-LD, dan daftar 16:9. Webhook menyimpan `posterUrl`; event `video.updated` kini ditangani. Nol SQL, nol env baru.
+
+🔴 **PRASYARAT ❓ REKAN SUDAH DIJAWAB — DAN JAWABANNYA GAGAL.** Rekan menandainya *"BELUM terverifikasi, kunci di komputer saya ditolak 401, owner wajib cek sebelum rilis"*. Kuncinya ternyata ADA di komputer owner (`.env.railway.local` → `PLAYLY_API_KEY`), jadi sesi ini memeriksanya sendiri. Hasil, diukur bukan ditebak:
+- `GET /api/videos?limit=200` (**sumber UTAMA daftar film**) → HTTP 200, 50 video, **NOL dari 50 punya field `poster`** — tidak di akar, tidak di dalam `seo`. Isi `seo` cuma `duration, uploadDate, thumbnailUrl, siapGoogle, jsonLd`.
+- Tujuh tebakan parameter (`include=poster`, `fields=`, `full=1`, `detail=1`, `withPoster=1`, `v=2`) → **semua 200, semua tetap tanpa field poster**. Tidak ada saklar tersembunyi.
+- Silang: 5 id yang SAMA dari `/api/videos` ditanyakan ke `/api/public-video` → kelimanya `poster: null`.
+- `GET /api/catalog` (jalur cadangan) → field `poster` ADA di 100 dari 100, tapi **cuma 52 terisi dari 600** video terkumpul. Lebih penting: **id `/api/videos` yang ketemu di katalog = 0 dari 50** → menambal poster dari katalog **tidak menutup**, bukan jalan keluar yang murah.
+
+✅ **TAPI DAMPAK NYATANYA KECIL — 4 film, bukan ratusan.** Dihitung dari database produksi (`app_data`, dokumen `playly:qc` + `playly:imdb` + `playly:hidden`): 558 catatan QC → **424 lolos QC** (4 centang penuh) − 83 disembunyikan = **421 film benar-benar tampil**. Dari 421 itu **417 tetap bergambar** lewat poster IMDb (dokumen `playly:imdb`: 878 dicocokkan, **865 berposter**), dan hanya **4 film (1,0%)** yang jadi "No poster" + hilang dari seksi beranda. **Sebabnya gerbang QC sendiri**: salah satu dari 4 centang wajib adalah **"Poster"**, jadi admin sudah memasang poster IMDb sebelum film diloloskan — gerbang QC dan rilis ini saling menutup tanpa direncanakan.
+
+⭐ **TEMUAN YANG LEBIH BERHARGA DARIPADA ANGKA 4 ITU: keempat film terdampak JUSTRU PUNYA poster di Playly.** `/api/public-video` untuk keempatnya memulangkan `poster` TERISI — Esok Tanpa Ibu (2026) · Wake Up Dead Man: A Knives Out Mystery (2025) · Ramayana Rise of a Legend (2026) · Guarding Stars (2026). Jadi masalahnya **bukan** kreator belum memasang poster, melainkan **endpoint daftar tidak membawa field itu**. Artinya jalur "poster Playly" — salah satu dari dua sumber gambar yang jadi INTI commit ini — **praktis mati**, dan akan tetap mati untuk setiap film baru sampai Playly menambahkan `poster` ke `/api/videos`. Angka 4 hari ini kecil hanya karena poster IMDb menutupinya; ia membesar tiap ada film baru yang belum dicocokkan IMDb.
+
+✅ **Gerbang pra-rilis LOLOS 5/5** (dijalankan TANPA `ALLOW_FILE_MODE`, jadi build memakai database sungguhan seperti produksi): hapus `.next` ✓ · `npm run build` sukses · `npx tsc --noEmit` **0 error** · **243 berkas / 3.543 tes NOL merah** · **0 berkas rahasia** di 36 berkas antrean push.
+
+🔬 **Klaim rekan diperiksa sendiri, tidak ditelan mentah (§2.1):**
+- Poster Playly benar-benar tegak: gambar `1796705460188` diunduh dan diukur → **600 × 900 piksel, rasio 0,667 = tepat 2:3**. Bukan thumb yang diberi nama lain — walau URL-nya menunjuk folder `thumbs/`.
+- Webhook aman: verifikasi pengirim (`app/api/webhooks/playly/route.ts:105-110`) **mendahului** cabang `video.updated` (baris 215). Pengaman tidak dilemahkan.
+- `perbaruiPlaylyWebhookVideo` (`lib/store.ts:2411`) memulangkan `false` kalau videoId tak dikenal → **tidak membuat baris hantu**, dan `status` + `receivedAt` dipertahankan. Tipenya `Omit<…, "status" | "receivedAt">`, jadi pemanggil tidak BISA menimpanya.
+- Yang TIDAK terdampak, diperiksa: drama Layarindo memakai `CatalogCard` terpisah (`app/components/DramaBrowser.tsx:408`), dan `PlaylyVideoGrid` tetap `v.thumbnail` 16:9. Jadi 40-an drama katalog aman.
+
+🔴 **KEPUTUSAN MILIK OWNER — tiga pilihan, rilis DITAHAN sampai dijawab:**
+1. **Rilis apa adanya.** 4 film kehilangan gambar di beranda; bisa dibereskan sendiri dengan mencocokkan keempatnya ke IMDb di panel admin. Permintaan Playly dipatuhi penuh hari ini juga.
+2. **Rilis + minta Playly menambahkan `poster` ke `/api/videos`.** Kodenya sudah siap menerima (dibaca dari akar MAUPUN dari `seo`, `lib/playly.ts:831`), jadi begitu Playly mengirimnya, poster langsung terpakai **tanpa rilis baru**. Ini yang paling kecil ongkosnya.
+3. **Tahan dulu** sampai Playly memperbaiki endpoint daftarnya.
+
+**Rollback kalau sudah terlanjur push:** `git revert -m 1 <merge>` — nol SQL, nol env, jadi tidak ada yang perlu dibatalkan di database maupun panel Railway.
+
+---
+
 ## 2026-12-17 — 🔍 AUDIT: dramaapp NOL memakai Supabase project lama `vhsridhwjbqypwummrtp`
 
 ✅ **SUDAH TAYANG `d1d292f` — audit saja, nol kode berubah, antrean KOSONG** (`main` = `origin/main` = `dramaku/main` = **`d1d292f`**, fast-forward `9fad650..d1d292f` di kedua remote).

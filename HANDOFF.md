@@ -166,6 +166,106 @@
 
 ---
 
+## 2026-12-17 (ke-3) — 🎥 DUA video panduan TIM QA — ✅ JADI, suara perempuan (bukan Dila)
+
+**Pemicu:** owner meneruskan permintaan Sandi di Slack — *"buatin lagi dong 1 video khusus untuk kami aja tim QA, isinya cara pakai nya, flow kerjanya, dan fitur-fitur penting lainnya dalam 1 video, poin poin penting aja, gausa dijelasin sampai detail banget, hari ini ditunggu"* — lalu owner sendiri: *"tidak perlu detail yang penting mereka bisa paham cara menjalankan layarindo misal cara isi manual dan lain lain, kamu bisa ambil potongan video <folder Drive>"*.
+
+**HASIL — `D:\Users\user18\4-VIDEO-PANDUAN-QA\` — DUA video, ditonton berurutan:**
+
+| # | Berkas | Durasi | Isi |
+|---|---|---|---|
+| 1 | `Panduan Tim QA 2 - Alur Kerja Film - 17 Desember 2026.mp4` | **6:06** | Cara menjalankan Layarindo: IMDb → Isi manual → Link download → Subtitle → Daftar video Playly |
+| 2 | `Panduan Tim QA - QC Film - 17 Desember 2026.mp4` | **5:19** | Pemeriksaan sebelum tayang: 4 centang + cara membetulkan yang salah |
+
+Keduanya **1920×1080 · H.264 12 fps · audio AAC 48 kHz mono** + `.srt` masing-masing (77 & 78 cue) + satu `BACA-DULU.txt` yang memuat daftar isi kedua video. ⚠️ **Nomor "2" di nama berkas = urutan TONTON, bukan urutan dibuat** — video alur kerja sengaja ditonton DULU, QC-nya langkah terakhir dari alur itu. Versi suara laki-laki ditahan di `arsip-suara-cowok\`, **jangan ikut dikirim**.
+Sengaja folder BARU, terpisah dari `3-VIDEO-DOKUMENTASI-LAYARINDO` (itu untuk atasan; ini untuk tim QA).
+
+### 🎬 Video 2 — "Alur Kerja Film" (dibuat sesudah QC, atas permintaan susulan owner)
+
+**Pemicu:** *"buatkan video satu lagi untuk tim QA tidak perlu detail yang penting mereka bisa paham cara menjalankan layarindo jadi bukan video QC saja"*. Cakupan dipilih owner lewat popup: **alur kerja film Playly**, bukan tur seluruh panel admin dan bukan sisi penonton.
+
+⭐ **Kerangkanya diambil dari kode, bukan dikarang:** `AdminSidebar.tsx:83-85` menulis *"Urutannya mengikuti urutan KERJA, bukan abjad"*. Jadi video ini mengajarkan satu kalimat yang menutupi seluruh panel: **kerjakan menu dari atas ke bawah**. 16 adegan: grup menu → IMDb (4 angka · "semua tampil otomatis, tugas Anda menyembunyikan" · Cocokkan semua + **jatah 1.000 permintaan/hari** · Tebak kategori · saringan) → pintu **"Isi manual"** yang tidak ada di menu kiri → tab "Belum lengkap" + membetulkan judul → Link download (5 penyedia × 2 kualitas · **syarat nama berkas** untuk pencocokan Drive/Mega) → Subtitle → **ketergantungan yang paling sering bikin bingung: isi-otomatis subtitle HANYA untuk film yang sudah ber-IMDb** → Daftar video Playly (opsional) → ringkasan urutan.
+
+🛡️ **Pagar perekaman diperketat** karena panel ini penuh tombol borongan yang MENULIS ke produksi: **"Cocokkan semua", "Tebak kategori", "Simpan semua", "Isi otomatis semua", dan ikon mata sembunyikan SEMUA hanya DISOROT, nol diklik** — satu klik "Cocokkan semua" menulis data IMDb massal sekaligus membakar jatah OMDb harian tim. Yang diklik cuma tautan antar-menu + tab penyaring tampilan.
+
+✅ **Selector diperiksa DULU sebelum merekam** lewat `cek-selector-layarindo.mjs naskah-qa2.json` → **19 target, 0 tidak ketemu**. Itu sebabnya perekamannya lolos sekali jalan, berbeda dengan video QC yang gagal tiga putaran. ⭐ **Jadikan kebiasaan: jalankan pemeriksa selector sebelum tiap perekaman baru** — ongkosnya ±1 menit, menggantikan ±6 menit perekaman yang terbuang.
+
+### 🔊 Perjalanan suaranya — tiga putaran, dan kenapa berakhir BUKAN di Dila
+
+**Putaran 1 — ditolak.** Owner: *"video ini suara cowok, kan saya bilang ambil saja potongan video yang lama jadi suara tetap suara dila"*.
+
+**Putaran 2 — jalur ElevenLabs disiapkan, lalu gugur.** Owner: *"ElevenLabs nya sudah tidak bisa di buka lagi jadi sekarang kamu bantu saya yang mengerjakan suara dila nya"*.
+
+**Putaran 3 — owner mendengar 3 contoh lalu memilih.** Pilihannya: **suara perempuan Google** (*"contoh suara 2"* / *"a"*).
+
+🪤 **KENAPA SUARANYA COWOK SEJAK AWAL — sebab yang baru ketahuan di putaran 2.** Mesin ini cuma punya **4 suara terpasang**, dan **satu-satunya yang berbahasa Indonesia adalah "Microsoft Andika" — LAKI-LAKI** (diperiksa lewat `SpeechSynthesizer::AllVoices`). Jadi "suara mesin Indonesia" di mesin ini **tidak punya pilihan perempuan sama sekali** — itu bukan setelan yang bisa diubah. Fakta ini seharusnya diketahui SEBELUM popup pilihan suara ditawarkan.
+
+🚫 **Suara neural Microsoft Edge TIDAK BISA dipakai dari mesin ini.** Daftar suaranya memuat **`id-ID-GadisNeural` (perempuan, natural)** — kandidat terbaik pengganti Dila. Tapi WebSocket-nya membalas **403 "Invalid Request"** di **dua** endpoint (`speech.platform.bing.com` dan `api.msedgeservices.com`), **bahkan sesudah token `Sec-MS-GEC` dihitung benar** (SHA-256 dari Windows file time dibulatkan 5 menit + trusted token). Diagnosanya lewat handshake curl langsung, bukan menebak dari `TypeError`/close 1006 yang tidak menjelaskan apa pun. Penyebab paling masuk akal: Microsoft memblokir akses dari IP pusat data — dan mesin ini **server RDP sewaan**. ⭐ **Jangan ulangi percobaan ini tanpa alasan baru.**
+
+✅ **Yang akhirnya dipakai: Google Translate TTS (`tl=id`), suara perempuan, tanpa kunci API.** Skrip `zz-skrip/buat-suara-google.mjs` **BARU** — memecah narasi di batas kalimat (batas layanan ±200 huruf; memotong per sekian-huruf akan mematahkan intonasi), mengunduh tiap potongan, menolak balasan yang **bukan `audio/*`** (layanan membalas HTML saat menolak — kalau disimpan apa adanya, berkas rusaknya baru ketahuan jauh di belakang), lalu menyambungnya jadi WAV 16 kHz mono **berbentuk sama persis dengan keluaran Andika** sehingga `rekam-qa.mjs` & `gabung-qa.mjs` nol perubahan.
+
+🔑 **`LAJU = 1.20` BUKAN ANGKA BEBAS — jangan diubah tanpa menyodorkan contoh baru ke owner.** Suara Google bicara ±33% lebih lambat daripada Andika (21,84s vs 16,47s untuk kalimat yang sama), dan contoh yang owner DENGAR lalu SETUJUI adalah versi yang sudah dipercepat 1,20×. Mengubah angkanya = menghasilkan suara yang berbeda dari yang disetujui.
+
+📌 **Kalau akun ElevenLabs hidup lagi:** jalur termurah BUKAN dubbing video seperti 4 Des, melainkan **Text-to-Speech dari naskah** (`naskah-qa.json`, ±4.000 karakter — muat di paket gratis ±10.000/bulan). `zz-skrip/terima-suara-dila.mjs` sudah ada dan siap memasang hasilnya (pagar selisih durasi >3 detik = berhenti).
+
+⚠️ **RALAT CARA SAYA MENANYAKANNYA.** Popup pilihan suara menyodorkan "suara mesin (selesai hari ini)" vs "ElevenLabs (butuh kerja owner)" — dan owner memilih yang pertama. Yang TIDAK disebut di popup itu: memilih suara mesin berarti **suaranya berbeda dari 4 video 4 Desember**. Owner memilih kecepatan tanpa tahu ia sedang menukar konsistensi suara. ⭐ **Aturan: kalau sebuah pilihan membuat hasil baru MENYIMPANG dari hasil lama yang sudah diterima, sebutkan penyimpangan itu DI DALAM popup — "lebih cepat" tidak cukup jadi alasan memilih.**
+
+### 🪤 "Ambil potongan video lama" memang TIDAK BISA — dan sebabnya bukan teknis
+
+Suara Dila bukan berkas yang tersimpan di mesin ini; ia suara layanan **ElevenLabs "Dila — Indonesia Voice Over & Announcer"** di akun owner (**nol kunci API** ElevenLabs di `.env.local`, `.env.example`, `.env.railway.local`, `.env.vercel.local` — sudah diperiksa, jadi AI tidak bisa membuatnya sendiri). Yang bisa dipotong dari video lama hanyalah kalimat yang **pernah diucapkan** — dan di keempat video 4 Desember **nol kalimat** menyebut QC Film, tombol Periksa, empat centang, maupun "Isi manual", karena panel itu baru ada 12 Desember. Jadi tidak ada bahan untuk dipotong.
+
+**Jalurnya sama persis dengan 4 Des:** draft bersuara mesin diunggah ke ElevenLabs (dubbing/voice changer) → dikembalikan bersuara Dila. Durasi draft **4:39 < batas unggah 5 menit**, jadi **tidak perlu dipotong** seperti putaran 1 Des.
+
+🛠️ **Sudah disiapkan supaya putaran berikutnya satu perintah:**
+- Berkas siap-unggah disalin ke Downloads dengan nama yang tak bisa salah ambil: `UNGGAH INI KE ELEVENLABS - Panduan Tim QA - 17 Desember 2026.mp4` (mengikuti pelajaran 4 Des: owner **tiga kali** mengunggah berkas keliru sampai cara ini dipakai). ⚠️ Di Downloads masih ada dua `.mp3` lama bernama *"UNGGAH INI KE ELEVENLABS - Tambah Drama & IMDb - 4 Desember 2026"* — sisa pekerjaan yang SUDAH selesai; owner sudah diberi tahu supaya tidak tertukar.
+- `zz-skrip/terima-suara-dila.mjs` **BARU** — begitu berkas kembalian ada, ia mencarinya sendiri di Downloads (`ElevenLabs_*`), **memeriksa selisih durasi terhadap draft (> 3 detik = BERHENTI** — pagar dari pelajaran 4 Des: dua kiriman pernah bernama sama padahal isinya video berbeda), menangani kiriman berupa **video** (dipakai apa adanya, nol encode ulang) maupun **audio** (ditempel dengan `-c:v copy`), menyalin `.srt`, lalu melaporkan durasi + volume sebagai bukti suaranya memang berganti. Diuji saat berkasnya belum ada: membaca draft **279,33s · −20,1 dB** lalu memberi pesan jelas, bukan error.
+
+**Dua keputusan owner (popup):** isi = **alur kerja QC film** (bukan tur semua menu) · suara = **mesin** (Microsoft Andika, offline) supaya selesai hari itu juga.
+
+### 🪤 "Ambil potongan video lama" TIDAK BISA menutupi isi intinya
+
+Folder Drive yang owner kirim (`1OKo2pr1ionsCY8cQyNMYSxDmUr2VsVB1`) dibaca dengan `zz-skrip/baca-folder-drive2.mjs`: isinya **persis 4 video 4 Desember** yang salinan lokalnya sudah ada di mesin ini. Masalahnya **ketiga layar yang justru jadi kerja harian tim QA belum ada di satu pun video itu**, karena semuanya lahir SESUDAH 4 Desember: panel **QC Film** (12 Des), **saringan tahun di QC** (14 Des), **edit judul film** (14 Des). Jadi bagian intinya WAJIB rekaman baru — dan itu yang dikerjakan.
+
+### Isi video (14 adegan)
+
+Kartu judul → menemukan menu QC Film → arti "Gerbang AKTIF" → membaca ringkasan tim → 3 saringan keadaan → saringan tahun + kotak cari → tombol "Periksa" → kenapa **"Putar filmnya" wajib ditekan dulu** → 4 centang (Judul · Poster · **Film, termasuk menolak iklan/watermark** · Subtitle) → yang salah dibetulkan lewat Subtitle/IMDb/Link download → **membetulkan judul lewat "Isi manual"** → cara mengisinya → ringkasan alur kerja.
+
+⭐ **Satu jebakan sengaja ditonjolkan:** menu **"Isi manual" TIDAK ADA di sidebar** (`AdminSidebar.tsx:87-94`, keputusan owner 2026-11-11) — pintunya duduk di halaman **IMDb**, sebaris dengan saringan. Admin baru tidak akan menemukannya sendiri, padahal itu satu-satunya tempat membetulkan judul yang salah.
+
+### Pagar yang dipegang saat merekam dari PRODUKSI
+
+Panel Playly/QC **tidak ada di salinan lokal** (salinan sengaja tanpa Supabase), jadi direkam dari `layarindo.online` — pola sama dengan `dok-3-video-playly` (izin owner 1 Des). **NOL centang QC ditekan** (mencentang = menandatangani "sudah saya periksa" atas nama admin sungguhan DAN bisa meloloskan film ke penonton), **nol Simpan/Hapus**, dan tombol **"Putar filmnya" sengaja tidak diklik** (isi film tak bisa ditebak, tidak boleh ikut terekam). Yang diklik cuma "Periksa" (membuka kartu) + saringan. Penyapu email otomatis: **NIHIL** alamat email tergambar.
+
+### 🪤 Tiga kegagalan perekaman + akar sebenarnya (jangan ulangi tebakannya)
+
+1. **Sorotan kotak cari meleset.** `input[placeholder*='Cari judul']` cocok ke **6 elemen, 5 di antaranya milik panel lain yang sedang tersembunyi**, dan `.first()` memilih yang tersembunyi → `boundingBox` null. Diganti `input[placeholder*='nama pemeriksa']` (cocok **1**, terlihat).
+2. **Kartu QC tidak terbuka.** Sempat disalahkan ke lebar layar lalu ke waktu tunggu — **dua-duanya salah**. Bukti dari potret: film pertama di daftar membalas **"Film tidak ada di katalog."** Daftar "Belum di-QC" **berubah tiap menit** karena tim QA sedang bekerja, jadi "klik film pertama" memang tidak bisa diandalkan. Diperbaiki dengan memanggil film tertentu lewat kotak cari (`Protector`), dipilih setelah 8 film diuji satu per satu (`zz-skrip/cari-film-sehat.mjs`).
+3. **Jeda tetap selalu rapuh saat merekam.** Kartu butuh ±4 detik saat diuji manual, tapi jauh lebih lama saat direkam (CPU sibuk menangkap 12 frame/detik) — gagalnya SENYAP, adegan berikutnya cuma lapor "elemen tidak ketemu". → **Jenis langkah baru `tunggu` ditambahkan ke `zz-skrip/aksi.mjs`**: menunggu elemen benar-benar tergambar (batas waktu bisa diatur), bukan menebak lamanya. Jenis lama nol tersentuh.
+
+### Bukti
+
+Perekaman terakhir exit bersih dengan **"Semua langkah tutorial berjalan"** (nol selector meleset dari 14 adegan) · penggabungan: **"Semua narasi masuk utuh"** · `ffmpeg -i` atas berkas final: **4:39,33 · 1920×1080 · H.264 + AAC** · cue `.srt` terakhir berakhir **4:38,5** (di dalam durasi, tidak menggantung) · 5 frame kunci diperiksa satu per satu (kartu judul, kartu QC terbuka, sorotan centang "Film", tombol "Isi manual", penutup).
+
+⚠️ **Penutup sempat salah dan sudah dibetulkan:** saringan diganti ke "Sudah tayang" tapi kotak cari masih berisi "Protector", sehingga daftarnya terbaca **"0 dari 872"** — seperti kosong. Kotak cari kini dibersihkan dulu; penutup sekarang menampilkan **"Sudah tayang (424)" dari "872 total"**.
+
+### Angka produksi yang terbaca saat merekam (17 Des 2026)
+
+**872 film · 424 lolos QC · 448 ditahan gerbang** · pemeriksa aktif: megatron3082 (183 lolos), malikizavian (171), m78421975 (32), tbchairulm (29), mas.radenbagus89 (14). Angka ini **berubah tiap jam** — karena itu narasi video sengaja **tidak menyebut angka**, cuma "berapa yang lolos dari berapa total", supaya videonya tidak basi minggu depan.
+
+### 🔎 Temuan sampingan yang BELUM ditindaklanjuti
+
+Sebagian film di daftar QC membalas **"Film tidak ada di katalog."** saat kartunya dibuka — dari 8 film pertama yang diuji, **4 sehat, 4 gagal**. Belum diselidiki: bisa jadi film yang baru disembunyikan/ditarik mitra, bisa juga entri yatim di daftar QC. Layak dicek kalau tim QA melaporkan "filmnya tidak bisa dibuka".
+
+### Yang masih di tangan owner
+
+Tonton **kedua** videonya, lalu unggah `4-VIDEO-PANDUAN-QA` ke Drive dan bagikan ke tim QA — **kecuali** sub-folder `arsip-suara-cowok\`.
+
+**Nol berkas repo disentuh** selain catatan ini — nol kode, nol rilis, nol SQL. Seluruh pekerjaan video hidup di luar repo (`dramaku-video` + folder hasil).
+
+**Berkas baru di pabrik video:** `naskah-qa.json` · `durasi-qa.json` · `zz-suara-qa/` (Andika, pembanding) · `zz-suara-google/` (**yang dipakai**) · `zz-rekaman-qa/` · `zz-potret-qc/` · `naskah-qa2.json` · `durasi-qa2.json` · `zz-suara-google-qa2/` · `zz-rekaman-qa2/` · `zz-potret-alur/` · `zz-skrip/{buat-suara-google,rekam-qa,rekam-qa2,gabung-qa,gabung-qa2,buat-srt-qa,buat-srt-qa2,terima-suara-dila,intip-qc-produksi,intip-alur-playly,cek-selector-qc,cek-kotak-cari,uji-kartu-qc,uji-kartu2,uji-cari-lalu-periksa,cari-film-sehat}.mjs` · slide ke-5 di `zz-slide/slide.json`. Sisa percobaan Edge TTS yang gagal (`diag-ws.mjs`, `buat-suara-gadis.mjs`, naskah & folder contoh) sudah DIBUANG — pelajarannya ada di blok suara di atas, skripnya tidak berguna karena endpoint-nya memang menolak.
+
+---
+
 ## 2026-12-17 (ke-2) — 📥 Poster katalog Playly 2:3 dari rekan — ✅ TAYANG `e4e6463`
 
 ✅ **SUDAH TAYANG `e4e6463` — antrean KOSONG** (`main` = `origin/main` = `dramaku/main` = **`e4e6463`**, fast-forward `6c36449..e4e6463` di kedua remote). Owner: *"commit 4dd62b2 sekarang ada di branch feat/poster-playly kamu tarik brand yusup kerjakan"*, lalu memilih **opsi 1 — rilis apa adanya** sesudah disodorkan tiga pilihan berisi akibatnya. Branch `dramaku/feat/poster-playly` ditarik, digabung `--no-ff` (merge commit baru di atas `6c36449`). **Gabung BERSIH, nol konflik** — dua commit `main` yang lebih baru (`d1d292f`, `6c36449`) cuma dokumentasi, nol irisan dengan 36 berkas yang disentuh rekan. Catatan rekan: `docs/serah-terima/2026-12-16-poster-katalog-playly.md`.

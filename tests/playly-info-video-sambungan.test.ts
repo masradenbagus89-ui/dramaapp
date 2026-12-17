@@ -44,6 +44,7 @@ const VIDEO: PlaylyVideoPublik = {
   creator: "coklat",
   embedUrl: "https://playly-dashboard.vercel.app/id/v1/embed",
   thumbnail: null,
+  poster: null,
   dramaTitle: "Drama A",
   dramaHref: "/drama/drama-a",
   episode: 3,

@@ -83,14 +83,14 @@ const adaTeks = (nilai: string | null | undefined) => Boolean(nilai?.trim());
 /**
  * Susunan halaman depan: baris hitam film saja, lalu sisa untuk seksi bawah.
  *
- * Baris hitam hanya film yang punya sampul, diambil dari depan daftar
+ * Baris hitam hanya film yang punya POSTER katalog (bukan thumb, aturan Playly 2026-12-16), diambil dari depan daftar
  * (tahun terbaru sudah di depan). Film tanpa sampul jadi kotak hitam dan
  * tidak dimasukkan. Judul yang sudah di atas tidak diulang di Film Terbaru.
  * Drama tidak dipotong: semuanya tetap untuk seksi Series.
  */
 export function siapkanTampilanDepan<
-  F extends { id: string; thumbnail?: string | null; rating?: string | null },
-  S extends { id: string; thumbnail?: string | null },
+  F extends { id: string; poster?: string | null; rating?: string | null },
+  S extends { id: string; poster?: string | null },
   D extends { id: string },
 >(sumber: {
   film: F[];
@@ -113,7 +113,7 @@ export function siapkanTampilanDepan<
   const jumlahBaris = Number.isFinite(sumber.jumlahBaris)
     ? Math.max(0, Math.floor(sumber.jumlahBaris))
     : 0;
-  const filmBergambar = sumber.film.filter((v) => adaTeks(v.thumbnail));
+  const filmBergambar = sumber.film.filter((v) => adaTeks(v.poster));
 
   // Hanya film ber-rating layak yang boleh berdiri paling atas (owner
   // 2026-11-28) — lihat AMBANG_RATING_BARIS_ATAS. Urutan TIDAK diubah: daftar
@@ -139,7 +139,7 @@ export function siapkanTampilanDepan<
     barisAtas,
     filmDiDepan: filmDiLuarBarisAtas(filmBergambar, barisAtas, sumber.jumlahFilm),
     filmSeksi: filmLuarBarisAtasLengkap(filmBergambar, barisAtas),
-    seriesSisa: sumber.series.filter((v) => adaTeks(v.thumbnail)),
+    seriesSisa: sumber.series.filter((v) => adaTeks(v.poster)),
     dramaSisa: sumber.drama,
   };
 }

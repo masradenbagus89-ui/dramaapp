@@ -33,6 +33,7 @@ function video(
     creator: "",
     embedUrl: "https://contoh.test/embed",
     thumbnail: "https://contoh.test/poster.jpg",
+    poster: "https://contoh.test/poster.jpg",
     dramaTitle: null,
     dramaHref: null,
     episode: null,

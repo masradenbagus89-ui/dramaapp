@@ -140,6 +140,7 @@ function kartuKatalog(id: string, ubah: Partial<PlaylyVideoPublik> = {}): Playly
     creator: "coklat",
     embedUrl: `https://playly-dashboard.vercel.app/id/${id}/embed`,
     thumbnail: null,
+    poster: null,
     dramaTitle: null,
     dramaHref: null,
     episode: null,
@@ -491,37 +492,52 @@ describe("webhookKeKartu — baris webhook dipaskan ke bentuk yang dikenal kartu
     dicocokkanPada: "2026-10-08T00:00:00.000Z",
   };
 
-  it("poster IMDb MENANG atas sampul kiriman Playly", () => {
+  // Sejak 2026-12-16 kartu memakai `poster` (2:3), BUKAN `thumbnail` (16:9):
+  // rantainya IMDb pilihan admin → poster Playly → null ("No poster"). Thumb
+  // Playly dilarang jadi poster, jadi tak ada di rantai ini sama sekali.
+  const PLAYLY_THUMB = "https://playly.test/cuplikan.jpg";
+  const PLAYLY_POSTER = "https://playly.test/poster-2x3.jpg";
+
+  it("poster IMDb MENANG atas poster kiriman Playly", () => {
     const kartu = webhookKeKartu(
-      barisWebhook("w1", { thumbnailUrl: "https://playly.test/cuplikan.jpg" }),
+      barisWebhook("w1", { thumbnailUrl: PLAYLY_THUMB, posterUrl: PLAYLY_POSTER }),
       {},
       { w1: metaImdb },
     );
-    expect(kartu.thumbnail).toBe(metaImdb.poster);
+    expect(kartu.poster).toBe(metaImdb.poster);
   });
 
-  it("video yang BELUM dicocokkan tetap memakai sampul Playly", () => {
-    // Pagar paling penting di blok ini: aturan baru tidak boleh menyentuh
-    // video yang admin belum pilih. Tanpa tes ini, kesalahan di rantai
-    // pemilihan bisa mengosongkan sampul 186 video sekaligus.
+  it("video yang BELUM dicocokkan memakai poster Playly", () => {
     const kartu = webhookKeKartu(
-      barisWebhook("w1", { thumbnailUrl: "https://playly.test/cuplikan.jpg" }),
+      barisWebhook("w1", { thumbnailUrl: PLAYLY_THUMB, posterUrl: PLAYLY_POSTER }),
       {},
       {},
     );
-    expect(kartu.thumbnail).toBe("https://playly.test/cuplikan.jpg");
+    expect(kartu.poster).toBe(PLAYLY_POSTER);
   });
 
-  it("poster yang KOSONG jatuh ke sampul Playly, bukan jadi kartu tanpa gambar", () => {
-    // Poster tersimpan kosong kalau host-nya tak lolos pagar `posterAman`.
-    // Nilai kosong harus ikut jatuh ke cadangan — kalau dipakai apa adanya,
-    // kartunya kehilangan gambar yang sebenarnya masih ada.
+  it("poster IMDb yang KOSONG jatuh ke poster Playly", () => {
+    // Poster IMDb tersimpan kosong kalau host-nya tak lolos pagar `posterAman`.
     const kartu = webhookKeKartu(
-      barisWebhook("w1", { thumbnailUrl: "https://playly.test/cuplikan.jpg" }),
+      barisWebhook("w1", { thumbnailUrl: PLAYLY_THUMB, posterUrl: PLAYLY_POSTER }),
       {},
       { w1: { ...metaImdb, poster: "" } },
     );
-    expect(kartu.thumbnail).toBe("https://playly.test/cuplikan.jpg");
+    expect(kartu.poster).toBe(PLAYLY_POSTER);
+  });
+
+  it("tanpa poster apa pun → null, THUMB TIDAK dipakai jadi poster", () => {
+    // Pagar inti permintaan Playly. Baris lama (sebelum ada posterUrl) juga
+    // harus jatuh ke null, bukan ke thumb.
+    for (const baris of [
+      barisWebhook("w1", { thumbnailUrl: PLAYLY_THUMB, posterUrl: null }),
+      barisWebhook("w1", { thumbnailUrl: PLAYLY_THUMB }),
+    ]) {
+      const kartu = webhookKeKartu(baris, {}, {});
+      expect(kartu.poster).toBeNull();
+      // Thumb tetap ada — untuk sampul PEMUTAR, bukan kartu.
+      expect(kartu.thumbnail).toBe(PLAYLY_THUMB);
+    }
   });
 
   it("rating & rating usia ikut dari metadata IMDb", () => {

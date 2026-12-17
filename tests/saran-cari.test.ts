@@ -59,7 +59,7 @@ describe("rakitIndeksSaran — alamat tiap judul", () => {
     // yang bentuk datanya mirip, tapi alamatnya beda. Saran yang diklik lalu
     // membuka halaman kosong lebih buruk daripada tidak ada saran.
     const [s] = rakitIndeksSaran([], [
-      { id: "99", title: "Kota Hujan", year: "2023", thumbnail: "x.jpg" },
+      { id: "99", title: "Kota Hujan", year: "2023", poster: "x.jpg" },
     ]);
     expect(s.href).not.toContain("/drama/");
     expect(s.href).toContain("/tonton/");
@@ -70,7 +70,7 @@ describe("rakitIndeksSaran — alamat tiap judul", () => {
     // `""` di poster membuat <Image src=""> yang di sebagian browser memicu
     // permintaan ke halaman itu sendiri; `undefined` membuat kotaknya polos.
     const [s] = rakitIndeksSaran([], [
-      { id: "1", title: "Tanpa Data", year: null, thumbnail: null },
+      { id: "1", title: "Tanpa Data", year: null, poster: null },
     ]);
     expect(s.tahun).toBeUndefined();
     expect(s.poster).toBeUndefined();

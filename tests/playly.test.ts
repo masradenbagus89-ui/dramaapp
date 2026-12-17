@@ -660,3 +660,43 @@ describe("readPlaylyConfig — katalog publik & pola bawaan", () => {
     expect(readPlaylyConfig({}).embedPattern.pattern).toBe("/id/{id}/embed");
   });
 });
+
+// POSTER KATALOG 2:3 (pemberitahuan Playly 2026-12-16): dibaca terpisah dari
+// thumb, dan thumb tidak pernah menjadi cadangannya.
+describe("poster katalog terpisah dari thumb", () => {
+  const THUMB = "https://playly-dashboard.vercel.app/api/thumb?k=t.jpg";
+  const POSTER_2X3 = "https://playly-dashboard.vercel.app/api/thumb?k=p.jpg";
+  const baca = (extra: Record<string, unknown>) =>
+    normalizePlaylyVideos(
+      {
+        videos: [
+          {
+            id: "v1",
+            title: "Maryam",
+            embedUrl: "https://playly-dashboard.vercel.app/embed/v1",
+            ...extra,
+          },
+        ],
+      },
+      IZIN,
+      POLA,
+    ).videos[0];
+
+  it("field `poster` mengisi poster, `thumb` mengisi thumbnail", () => {
+    const v = baca({ thumb: THUMB, poster: POSTER_2X3 });
+    expect(v.poster).toBe(POSTER_2X3);
+    expect(v.thumbnail).toBe(THUMB);
+  });
+
+  it("poster null tetap null walau thumb ada", () => {
+    expect(baca({ thumb: THUMB, poster: null }).poster).toBeNull();
+  });
+
+  it("`poster` TIDAK lagi dibaca sebagai thumb (dulu ada di THUMB_KEYS)", () => {
+    expect(baca({ poster: POSTER_2X3 }).thumbnail).toBeNull();
+  });
+
+  it("poster bersarang di `seo` ikut terbaca, sama seperti thumb", () => {
+    expect(baca({ seo: { poster: POSTER_2X3 } }).poster).toBe(POSTER_2X3);
+  });
+});

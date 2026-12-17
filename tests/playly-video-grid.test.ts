@@ -22,6 +22,7 @@ function videoKartu(ubah: Partial<PlaylyVideoPublik> = {}): PlaylyVideoPublik {
     creator: "coklat",
     embedUrl: "https://playly-dashboard.vercel.app/id/v1/embed",
     thumbnail: "https://contoh.test/sampul.jpg",
+    poster: "https://contoh.test/sampul.jpg",
     dramaTitle: null,
     dramaHref: null,
     episode: null,

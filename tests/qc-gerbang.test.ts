@@ -73,6 +73,7 @@ function kartu(id: string): PlaylyVideoPublik {
     creator: "dramaku",
     embedUrl: `https://contoh.invalid/${id}`,
     thumbnail: null,
+    poster: null,
     dramaTitle: null,
     dramaHref: null,
     episode: null,

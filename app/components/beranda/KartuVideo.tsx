@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { CHIP, CHIP_GELAP, warnaKualitas } from "@/app/components/lencana-gaya";
 import { IKON_KOSONG, TEKS_SEKUNDER } from "./shell";
 
+/** Teks pengganti poster — kalimatnya ditetapkan Playly (2026-12-16). */
+export const TEKS_TANPA_POSTER = "No poster";
+
 /**
  * Kartu poster untuk satu VIDEO, sebaris dengan kartu drama di beranda.
  *
@@ -18,11 +21,10 @@ import { IKON_KOSONG, TEKS_SEKUNDER } from "./shell";
  * 16:9 di blok terpisah berjudul "Video dari Playly". Kartu ini membuatnya
  * tampil seperti film biasa: bingkai TEGAK 2:3 yang sama dengan poster drama.
  *
- * ⚠️ Sampulnya dipotong, dan itu disengaja. Sampul Playly berbentuk melintang
- * 16:9; dipasang di bingkai tegak dengan `object-cover`, sisi kiri-kanannya
- * terpotong. Pilihan lain (`object-contain`) menyisakan pita hitam atas-bawah
- * yang membuat baris terlihat bolong di antara poster drama. Owner memilih
- * barisan yang rapi.
+ * Gambarnya `video.poster` (tegak 2:3), BUKAN `video.thumbnail`. Sampai
+ * 2026-12-16 kartu ini memotong thumb 16:9 jadi tegak; Playly lalu mengirim
+ * poster katalog tersendiri dan MELARANG thumb dipakai/dipotong jadi poster.
+ * Poster kosong → tulisan "No poster" (keputusan owner 2026-12-16), bukan thumb.
  *
  * ⚠️ Memakai `<img>` biasa, BUKAN `next/image`, dan itu bukan kelalaian: host
  * sampul Playly tidak terdaftar di `next.config.ts` `images.remotePatterns`,
@@ -48,19 +50,23 @@ export default function KartuVideo({ video }: { video: PlaylyVideoPublik }) {
     >
       <div className="relative overflow-hidden rounded-xl ring-1 ring-emas-700/30 transition duration-200 group-hover/kartu:ring-2 group-hover/kartu:ring-emas-400 group-focus-visible/kartu:ring-2 group-focus-visible/kartu:ring-emas-400">
         <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-zinc-900 terang:bg-zinc-200">
-          {video.thumbnail ? (
+          {video.poster ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={video.thumbnail}
+              src={video.poster}
               alt=""
               loading="lazy"
               className="h-full w-full object-cover transition-transform duration-300 group-hover/kartu:scale-105"
             />
           ) : (
-            // Sampul gagal/tidak ada: kotak berikon, BUKAN gambar rusak.
-            // Judulnya tetap terbaca di bawah kartu, jadi videonya tidak
-            // berubah jadi kartu tanpa identitas.
-            <Film className={`size-8 ${IKON_KOSONG}`} aria-hidden="true" />
+            // Poster belum ada: tulisan sesuai aturan Playly, BUKAN thumb.
+            // Judulnya tetap terbaca di bawah kartu.
+            <span className="flex flex-col items-center gap-2">
+              <Film className={`size-8 ${IKON_KOSONG}`} aria-hidden="true" />
+              <span className={`text-xs font-medium ${TEKS_SEKUNDER}`}>
+                {TEKS_TANPA_POSTER}
+              </span>
+            </span>
           )}
 
           {/* Lencana atas: RATING di kiri, KUALITAS di kanan — posisi dan rupa

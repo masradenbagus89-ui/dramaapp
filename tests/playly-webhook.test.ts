@@ -239,6 +239,54 @@ describe("parseWebhookPayload — isi payload tetap diperiksa walau pengirimnya 
     });
   }
 
+  // POSTER KATALOG (pemberitahuan Playly 2026-12-16): `video.poster` disimpan
+  // terpisah dari thumb, lewat penyaring yang sama, dan TIDAK PERNAH diisi
+  // dari thumb walau poster kosong.
+  it("video.poster disimpan sebagai posterUrl, terpisah dari thumb", () => {
+    const hasil = parseWebhookPayload(
+      payloadTerbit({
+        thumb: "https://playly-dashboard.vercel.app/api/thumb?k=t.jpg",
+        poster: "https://playly-dashboard.vercel.app/api/thumb?k=p.jpg",
+      }),
+      CONFIG,
+    );
+    expect(hasil.ok && hasil.payload.posterUrl).toBe(
+      "https://playly-dashboard.vercel.app/api/thumb?k=p.jpg",
+    );
+    expect(hasil.ok && hasil.payload.thumbnailUrl).toBe(
+      "https://playly-dashboard.vercel.app/api/thumb?k=t.jpg",
+    );
+  });
+
+  it("poster null TETAP null — thumb tidak pernah dijadikan poster", () => {
+    const hasil = parseWebhookPayload(
+      payloadTerbit({ thumb: "https://playly-dashboard.vercel.app/t.jpg", poster: null }),
+      CONFIG,
+    );
+    expect(hasil.ok && hasil.payload.posterUrl).toBeNull();
+  });
+
+  it("poster yang bukan https/gambar raster ditolak jadi null (penyaring sama dengan thumb)", () => {
+    for (const jahat of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4="]) {
+      const hasil = parseWebhookPayload(payloadTerbit({ poster: jahat }), CONFIG);
+      expect(hasil.ok && hasil.payload.posterUrl, jahat).toBeNull();
+    }
+  });
+
+  it("video.updated diterima (dulu diabaikan) dan membawa poster", () => {
+    const hasil = parseWebhookPayload(
+      JSON.stringify({
+        ...JSON.parse(payloadTerbit({ poster: "https://playly-dashboard.vercel.app/p.jpg" })),
+        event: "video.updated",
+      }),
+      CONFIG,
+    );
+    expect(hasil.ok).toBe(true);
+    if (!hasil.ok) return;
+    expect(hasil.payload.event).toBe("video.updated");
+    expect(hasil.payload.posterUrl).toBe("https://playly-dashboard.vercel.app/p.jpg");
+  });
+
   it("payload terbit yang lengkap dibaca jadi bentuk siap-simpan", () => {
     const hasil = parseWebhookPayload(payloadTerbit(), CONFIG);
     expect(hasil.ok).toBe(true);
@@ -257,6 +305,8 @@ describe("parseWebhookPayload — isi payload tetap diperiksa walau pengirimnya 
       durationSeconds: null,
       embedUrl: "https://playly-dashboard.vercel.app/id/1/embed",
       thumbnailUrl: null,
+      // Keputusan sadar 2026-12-16: poster katalog Playly ikut disimpan.
+      posterUrl: null,
       // Keputusan sadar 2026-10-05: field `downloads` tidak dikirim = null
       // ("jangan sentuh link apa pun"), BUKAN daftar kosong ("hapus semua").
       downloads: null,
@@ -477,6 +527,7 @@ describe("parseWebhookPayload — bentuk PIPIH (data video langsung di badan)", 
       durationSeconds: null,
       embedUrl: "https://playly-dashboard.vercel.app/id/900/embed",
       thumbnailUrl: "https://playly-dashboard.vercel.app/thumb/900.jpg",
+      posterUrl: null,
       downloads: null,
     });
   });

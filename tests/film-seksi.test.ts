@@ -29,7 +29,7 @@ import {
 import type { Drama } from "../lib/types";
 import type { PlaylyVideoPublik } from "../lib/playly-publik";
 
-type FilmUji = { id: string; rating: string | null; thumbnail?: string | null };
+type FilmUji = { id: string; rating: string | null; poster?: string | null };
 
 const kolam = (jumlah: number): FilmUji[] =>
   Array.from({ length: jumlah }, (_, i) => ({
@@ -37,7 +37,7 @@ const kolam = (jumlah: number): FilmUji[] =>
     // Rating menurun seiring urutan supaya "urut tahun" dan "urut rating"
     // kebetulan TIDAK bisa tertukar tanpa terlihat.
     rating: (9 - i * 0.1).toFixed(1),
-    thumbnail: `https://contoh/${i}.jpg`,
+    poster: `https://contoh/${i}.jpg`,
   }));
 
 describe("filmSeksiTopBulanIni — jendela KEDUA, bukan yang pertama", () => {
@@ -131,15 +131,15 @@ describe("kolam `filmSeksi` — sudah bersih sebelum dibagi", () => {
 
   it("membuang film TANPA sampul — sumber kotak hitam berjejer", () => {
     const campur: FilmUji[] = [
-      { id: "bergambar1", rating: "8.0", thumbnail: "https://contoh/a.jpg" },
-      { id: "kosong", rating: "8.0", thumbnail: "" },
-      { id: "null", rating: "8.0", thumbnail: null },
-      { id: "bergambar2", rating: "8.0", thumbnail: "https://contoh/b.jpg" },
-      { id: "bergambar3", rating: "8.0", thumbnail: "https://contoh/c.jpg" },
+      { id: "bergambar1", rating: "8.0", poster: "https://contoh/a.jpg" },
+      { id: "kosong", rating: "8.0", poster: "" },
+      { id: "null", rating: "8.0", poster: null },
+      { id: "bergambar2", rating: "8.0", poster: "https://contoh/b.jpg" },
+      { id: "bergambar3", rating: "8.0", poster: "https://contoh/c.jpg" },
     ];
     const { filmSeksi } = dapatkan(campur);
     expect(filmSeksi.map((v) => v.id)).toEqual(["bergambar3"]);
-    expect(filmSeksi.every((v) => Boolean(v.thumbnail?.trim()))).toBe(true);
+    expect(filmSeksi.every((v) => Boolean(v.poster?.trim()))).toBe(true);
   });
 
   it("TIDAK dipotong — pembagi jendela butuh melihat kolam utuhnya", () => {
@@ -176,6 +176,7 @@ describe("beranda menggambar Nonton Bareng & Rekomendasi sebagai seksi FILM", ()
     creator: "",
     embedUrl: "https://contoh.test/embed",
     thumbnail: `https://contoh.test/${i}.jpg`,
+    poster: `https://contoh.test/${i}.jpg`,
     dramaTitle: null,
     dramaHref: null,
     episode: null,
@@ -309,6 +310,7 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
     creator: "",
     embedUrl: "https://contoh.test/embed",
     thumbnail: `https://contoh.test/${i}.jpg`,
+    poster: `https://contoh.test/${i}.jpg`,
     dramaTitle: null,
     dramaHref: null,
     episode: null,

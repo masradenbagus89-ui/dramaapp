@@ -2278,6 +2278,12 @@ export type PlaylyWebhookVideo = {
   /** Sampul — SUDAH lolos https / data-URI gambar; null kalau tak ada. */
   thumbnailUrl: string | null;
   /**
+   * Poster katalog 2:3 dari `video.poster` — sudah lolos penyaring yang sama.
+   * Opsional: baris yang tersimpan sebelum Playly mengirim poster tidak
+   * memilikinya, dan itu dibaca sama dengan null ("belum ada poster").
+   */
+  posterUrl?: string | null;
+  /**
    * "published" = boleh tampil. Dua sisanya sama-sama TIDAK tampil, dan
    * dibedakan hanya untuk dibaca admin — mesin memperlakukannya identik:
    *   - "unpublished" = Playly menarik video (bisa kembali sewaktu-waktu).
@@ -2391,6 +2397,27 @@ export async function upsertPlaylyWebhookVideo(
   list[idx] = video;
   await savePlaylyWebhookVideos(list);
   return "diperbarui";
+}
+
+/**
+ * Terapkan `video.updated`: timpa data video yang SUDAH ada, tapi pertahankan
+ * `status` dan `receivedAt` lamanya. False = videoId tak dikenal (tak dibuat).
+ *
+ * Status dipertahankan karena "diperbarui" BUKAN "diterbitkan": kreator yang
+ * mengganti judul/poster video yang sudah ditarik tidak boleh membuatnya tampil
+ * lagi. receivedAt dipertahankan karena daftar diurutkan dengannya — mengganti
+ * poster tidak boleh melompatkan video lama ke urutan teratas.
+ */
+export async function perbaruiPlaylyWebhookVideo(
+  video: Omit<PlaylyWebhookVideo, "status" | "receivedAt">,
+): Promise<boolean> {
+  const list = await getPlaylyWebhookVideos();
+  const idx = list.findIndex((v) => v.videoId === video.videoId);
+  if (idx === -1) return false;
+  const { status, receivedAt } = list[idx];
+  list[idx] = { ...video, status, receivedAt };
+  await savePlaylyWebhookVideos(list);
+  return true;
 }
 
 /**

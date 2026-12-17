@@ -17,6 +17,7 @@ function film(ubah: Partial<PlaylyVideoPublik> = {}): PlaylyVideoPublik {
     creator: "uji",
     embedUrl: "https://playly-dashboard.vercel.app/id/v1/embed",
     thumbnail: null,
+    poster: null,
     dramaTitle: null,
     dramaHref: null,
     episode: null,

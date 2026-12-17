@@ -25,7 +25,7 @@ describe("siapkanTampilanDepan", () => {
     id,
     title: id,
     year: tahun,
-    thumbnail: sampul,
+    poster: sampul,
   });
   const drama = (id: string, poster: string | null) => ({
     id,

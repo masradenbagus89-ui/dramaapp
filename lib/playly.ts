@@ -464,9 +464,15 @@ export const CREATOR_KEYS = [
 export const DURATION_KEYS = [
   "duration", "durationSeconds", "duration_seconds", "length", "durasi",
 ];
+// "poster" SENGAJA tidak ada di THUMB_KEYS (dulu ada). Sejak Playly mengirim
+// poster katalog tegak 2:3 terpisah dari thumb 16:9 (pemberitahuan Playly
+// 2026-12-16), keduanya gambar BERBEDA: thumb = sampul pemutar, poster = kartu
+// katalog. Satu nama di dua daftar membuat yang satu diam-diam mengisi yang
+// lain — persis yang Playly larang ("jangan pakai thumb jadi poster").
 export const THUMB_KEYS = [
-  "thumbnail", "thumbnailUrl", "thumbnail_url", "thumb", "poster", "cover", "image",
+  "thumbnail", "thumbnailUrl", "thumbnail_url", "thumb", "cover", "image",
 ];
+export const POSTER_KEYS = ["poster", "posterUrl", "poster_url"];
 /**
  * Kapan videonya diunggah di Playly.
  *
@@ -495,7 +501,15 @@ export type PlaylyVideo = {
   creator: string;
   /** Alamat player siap tempel — sudah lolos https + daftar domain. */
   embedUrl: string;
+  /** Sampul PEMUTAR 16:9 (thumb Playly). Bukan untuk kartu katalog tegak. */
   thumbnail: string | null;
+  /**
+   * Poster katalog tegak 2:3 dari Playly; null = kreator belum memasangnya.
+   * Opsional dengan alasan yang sama seperti `uploadedAt` di bawah: salinan
+   * cadangan lama di database ditulis sebelum field ini ada, dan "tidak ada"
+   * di sana memang berarti "belum ada poster" — tak perlu dikarang.
+   */
+  poster?: string | null;
   /**
    * Kapan videonya diunggah di Playly, sebagai ISO UTC. null = tidak diketahui.
    *
@@ -813,6 +827,10 @@ export function normalizePlaylyVideos(
     const thumbMentah =
       pickString(rec, THUMB_KEYS) ?? pickString(asRecord(rec.seo) ?? {}, THUMB_KEYS);
     const thumbnail = thumbMentah ? normalizeThumbnail(thumbMentah, pola.baseUrl) : null;
+    // Poster: pola datar-lalu-`seo` dan penyaring yang SAMA. Tanpa cadangan ke thumb.
+    const posterMentah =
+      pickString(rec, POSTER_KEYS) ?? pickString(asRecord(rec.seo) ?? {}, POSTER_KEYS);
+    const poster = posterMentah ? normalizeThumbnail(posterMentah, pola.baseUrl) : null;
 
     videos.push({
       id: id ?? url.toString(),
@@ -822,6 +840,7 @@ export function normalizePlaylyVideos(
       creator: pickString(rec, CREATOR_KEYS) ?? "",
       embedUrl: url.toString(),
       thumbnail,
+      poster,
       // Dibaca dari field MENTAH, bukan lewat pickString: pickString mengubah
       // angka jadi teks, dan epoch milidetik yang sudah jadi teks tidak lagi
       // bisa dibedakan dari tahun. parseWaktuUpload yang memutuskan satuannya.

@@ -28,6 +28,7 @@
 // -------------------------------------------------------------------------
 import { formatDuration } from "./playly";
 import { getPlaylyVideosPublik, type PlaylyVideoPublik } from "./playly-publik";
+import { pilihPosterKartu } from "./poster-kartu";
 import { ratingTampil } from "./rating-video";
 import {
   getPlaylyCadanganCached,
@@ -152,11 +153,10 @@ export function webhookKeKartu(
     // tergambar sebagai tulisan "null" di bawah judul pemutar.
     creator: v.creator ?? "",
     embedUrl: v.embedUrl,
-    // POSTER IMDb MENANG atas sampul kiriman Playly — aturan yang sama persis
-    // dengan jalur katalog di lib/playly-publik.ts (keputusan owner 2026-10-08).
-    // Dua jalur ini WAJIB sepakat: kalau tidak, video yang sama bisa berganti
-    // sampul tergantung pintu mana yang kebetulan membawanya hari itu.
-    thumbnail: m?.poster || v.thumbnailUrl || null,
+    // Sampul PEMUTAR (16:9) dan poster KARTU (2:3) dipisah — lihat
+    // pilihPosterKartu. Aturan poster sengaja dipanggil, bukan disalin.
+    thumbnail: v.thumbnailUrl,
+    poster: pilihPosterKartu(m?.poster, v.posterUrl),
     dramaTitle: null,
     dramaHref: null,
     episode: null,

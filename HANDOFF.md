@@ -166,6 +166,32 @@
 
 ---
 
+## 2026-12-17 — 🔍 AUDIT: dramaapp NOL memakai Supabase project lama `vhsridhwjbqypwummrtp`
+
+✅ **SUDAH TAYANG `d1d292f` — audit saja, nol kode berubah, antrean KOSONG** (`main` = `origin/main` = `dramaku/main` = **`d1d292f`**, fast-forward `9fad650..d1d292f` di kedua remote).
+
+**Pemicunya dari luar:** Fathan meminta via Slack (2026-12-16) agar tiap PIC mengaudit pemakaian Supabase project lama `vhsridhwjbqypwummrtp` sebelum project itu ditutup, dengan daftar 25 Edge Function dan peringatan bahwa **19 user Auth di sana akan ikut hilang**. Permintaannya eksplisit **read-only**: jangan ubah ENV/kode/deployment.
+
+🎯 **HASIL: dramaapp AMAN kalau project itu ditutup.** Tiga sebab, ketiganya diukur bukan ditebak:
+
+1. **Ke-25 Edge Function: 0 berkas.** Dicari satu per satu. Nama-nama itu (`dynadot-renew-domain`, `cloudflare-add-zone`, `gsc-list-properties`) milik aplikasi manajemen domain/SEO, bukan aplikasi nonton drama.
+2. **dramaapp tidak memakai mekanisme Edge Function sama sekali.** 0× `/functions/v1/` · 0× `supabase.functions.invoke` · folder `supabase/` tidak ada · paket `@supabase/supabase-js` **tidak terpasang** (akses database lewat `fetch` polos ke PostgREST, `lib/supabase.ts`).
+3. **dramaapp tidak memakai Supabase Auth.** 0× `/auth/v1/`. Login pakai cookie sesi sendiri (`app/api/auth/login/route.ts` + `lib/session.ts`), akun penonton disimpan sebagai baris tabel `app_data` (`lib/store.ts:668-678`) — **jadi 19 user Auth yang akan hilang itu BUKAN user dramaapp.**
+
+⭐ **SATU-SATUNYA jejak ref lama di repo: `scripts/supabase_connect_test.py:14`** — skrip uji koneksi manual yang mencoba 2 username pooler bergantian. **0 pemanggil** (tak disentuh kode/cron/workflow mana pun). Boleh dibersihkan kapan saja; bukan penghalang penutupan.
+
+🔬 **BUKTI produksi memang sudah di project baru `nvblmpkwyzbpdbshyvzw`** — ini bagian yang layak ditiru caranya, sebab berkas `.env.railway.local` **memperingatkan dirinya sendiri** sebagai "ACUAN MANUAL, bukan sumber kebenaran", jadi membacanya saja bukan bukti. Yang dipakai: hitungan baris milik **server Supabase sendiri** (`Prefer: count=exact` → header `Content-Range: 0-39/40`, permintaan **HEAD** sehingga nol baris data ditarik) dibandingkan dengan `/api/dramas` produksi → **40 judul**. Cocok persis. ⚠️ **Batas jujurnya: 40 = 40 itu bukti KUAT, bukan mutlak** — dua project yang kebetulan sama-sama berisi 40 baris akan terbaca sama.
+
+❓ **Dua hal yang TIDAK bisa dipastikan dari repo, dan sengaja dicatat sebagai BELUM PASTI** (bukan temuan, melainkan batas audit): nilai asli secret GitHub Actions (`SUPABASE_PROJECT_REF`, dipakai 3 workflow backup) tersimpan terenkripsi, dan ENV panel Railway hanya ada di panel. Dokumentasi internal (`docs/backup-database-setup.md:60`) + bukti perilaku di atas sama-sama menunjuk project baru.
+
+✅ **Gerbang LOLOS 5/5** (build ✓ · `tsc` 0 error · **243 berkas / 3.529 tes nol merah** · 2 berkas di antrean push, **nol berkas rahasia**). 🎯 **Smoke test sesudah tayang:** `/api/dramas` **200** (0,33 dtk) · `layarindo.com` **200** · alamat Railway **308** = pengalihan ke domain resmi, benar.
+
+📄 **Hasilnya 2 berkas:** `docs/audit-supabase-project-lama-2026-12-17.md` (laporan lengkap, tabel 25 baris per-function + seluruh bukti) dan `docs/balasan-slack-audit-supabase.md` (**teks siap salin-tempel untuk membalas Fathan, nol secret di dalamnya**).
+
+🔴 **Sisa milik owner:** (1) salin isi `docs/balasan-slack-audit-supabase.md` → tempel ke Slack. (2) Buka GitHub → Settings → Secrets and variables → Actions → pastikan `SUPABASE_PROJECT_REF` berisi `nvblmpkwyzbpdbshyvzw`. Kalau ternyata ref lama, **backup harian berhenti jalan begitu project ditutup — dan gagalnya senyap**, tanpa gejala apa pun di situs.
+
+---
+
 ## 2026-12-14 (ke-8) — ✏️ Judul film kiriman Playly kini BISA dibetulkan
 
 Owner: _"terkadang saya hanya perlu mengedit judul film yang diupload dari mitra playly"_.

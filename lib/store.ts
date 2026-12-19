@@ -68,6 +68,7 @@ import {
   ITEM_QC,
   type ItemQc,
   type PlaylyQcMap,
+  type KoreksiQc,
   type QcVideo,
 } from "./qc-video";
 
@@ -2073,12 +2074,14 @@ export async function setPlaylyQcCentang(
   item: ItemQc,
   dicentang: boolean,
   oleh: string,
-): Promise<QcVideo> {
+  revisi?: string | null,
+): Promise<QcVideo | null> {
   const sekarang = await getPlaylyQc();
   const lama = sekarang[videoId];
+  if (revisi !== undefined && revisi !== (lama?.diubahPada ?? null)) return null;
   const centang: QcVideo["centang"] = { ...(lama?.centang ?? {}) };
 
-  const sekarangIso = new Date().toISOString();
+  const sekarangIso = waktuPerubahanQc(lama);
   if (dicentang) centang[item] = { oleh, pada: sekarangIso };
   else delete centang[item];
 
@@ -2106,27 +2109,50 @@ export async function setPlaylyQcCentang(
     entri.lolosOleh = oleh;
   }
 
-  const baru = { ...sekarang };
-  // Film yang seluruh centangnya dibatalkan DAN belum pernah lolos tidak
-  // meninggalkan entri kosong: dokumen ini dibaca tiap halaman penonton
-  // dirakit, jadi baris hampa adalah beban yang dibayar terus-menerus.
-  //
-  // ⚠️ Syarat `!entri.lolosPada` itulah yang menjaga jejak sengketa: film yang
-  // PERNAH tayang lalu centangnya dicabut TETAP menyimpan entrinya, lengkap
-  // dengan `diubahOleh` — jadi "siapa yang menarik film ini?" selalu bisa
-  // dijawab. Yang dibuang hanya film yang tak pernah sampai ke penonton, dan
-  // di situ memang tidak ada yang bisa disalahkan.
-  if (Object.keys(centang).length === 0 && !entri.lolosPada) delete baru[videoId];
-  else baru[videoId] = entri;
+  return (await simpanEntriQc(videoId, lama, entri)) ? entri : null;
+}
 
+function waktuPerubahanQc(lama: QcVideo | undefined): string {
+  const terakhir = Date.parse(lama?.diubahPada ?? "") || 0;
+  return new Date(Math.max(Date.now(), terakhir + 1)).toISOString();
+}
+
+async function simpanEntriQc(videoId: string, lama: QcVideo | undefined, baru: QcVideo) {
   if (useSupabase) {
-    await sbDocSet(PLAYLY_QC_DOC, baru);
-  } else {
-    const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
-    file.qc = baru;
-    writeLocal("playly.json", file);
+    return sbRpc<boolean>("playly_qc_simpan", {
+      p_video_id: videoId,
+      p_lama: lama ?? null,
+      p_baru: baru,
+    });
   }
-  return entri;
+  const file = readLocal<PlaylyFile>("playly.json", EMPTY_PLAYLY);
+  const qc = { ...file.qc };
+  if (JSON.stringify(qc[videoId]) !== JSON.stringify(lama)) return false;
+  qc[videoId] = baru;
+  writeLocal("playly.json", { ...file, qc });
+  return true;
+}
+
+export async function simpanKoreksiQc(
+  videoId: string,
+  perubahan: KoreksiQc,
+  ulangi: ItemQc[],
+  oleh: string,
+  revisi: string | null,
+): Promise<QcVideo | null> {
+  const lama = (await getPlaylyQc())[videoId];
+  if ((lama?.diubahPada ?? null) !== revisi) return null;
+
+  const centang = { ...lama?.centang };
+  for (const item of ulangi) delete centang[item];
+  const entri: QcVideo = {
+    ...lama,
+    centang,
+    koreksi: { ...lama?.koreksi, ...perubahan },
+    diubahOleh: oleh,
+    diubahPada: waktuPerubahanQc(lama),
+  };
+  return (await simpanEntriQc(videoId, lama, entri)) ? entri : null;
 }
 
 // ---- Link unduhan per video Playly (playly:link-unduhan) ----

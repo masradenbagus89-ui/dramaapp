@@ -26,13 +26,23 @@ Pakai:
   python scripts/jalankan_sql_dramaapp.py supabase_migrations/*.sql --jalankan
 """
 
+import os
 import sys
 from pathlib import Path
 
 import psycopg2
 
 HOST = "aws-1-ap-southeast-1.pooler.supabase.com"
-PORT = 5432  # session mode — WAJIB untuk DDL
+# 5432 = session mode, satu-satunya port yang DULU bisa menjalankan DDL.
+#
+# ⚠️ Sejak 2026-12-19 port 5432 MENOLAK login di project ini dengan pesan yang
+# menyesatkan ("password authentication failed"), padahal kredensial yang SAMA
+# PERSIS diterima di 6543 — dibuktikan lewat scripts/cek_rls_dramaapp.py, yang
+# satu-satunya bedanya memang cuma port. Jadi passwordnya hidup; portnya yang mati.
+#
+# Bawaannya sengaja DIBIARKAN 5432 supaya cara pakai lama tak berubah diam-diam.
+# Kalau 5432 menolak:  DRAMAAPP_DB_PORT=6543 python scripts/jalankan_sql_dramaapp.py ...
+PORT = int(os.environ.get("DRAMAAPP_DB_PORT", "5432"))
 DB = "postgres"
 USER = "creative_raden.nvblmpkwyzbpdbshyvzw"
 BERKAS_PASSWORD = Path(r"C:\Users\user18\Downloads\password.txt")

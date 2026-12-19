@@ -46,7 +46,7 @@ import {
   type PlaylyMetaManualMap,
   type PlaylyWebhookVideo,
 } from "./store";
-import { pisahkanLolosQc, ringkasQc, type PlaylyQcMap } from "./qc-video";
+import { pisahkanLolosQc, ringkasQc, terapkanKoreksiQc, type PlaylyQcMap } from "./qc-video";
 import { gerbangQcAktif, pesanGerbangQc } from "./qc-gerbang";
 import type { PlaylyImdbMap } from "./playly-imdb";
 import { lengkapiKualitasVideo } from "./kualitas-video";
@@ -417,7 +417,7 @@ async function rakitGabungan(
   // (lib/playly-unduhan-cocok.ts:71), jadi mengganti judul lebih dalam berarti
   // berkas `Mercy.2026.1080p.mp4` berhenti cocok dengan videonya — nol error,
   // cuma hasil pencocokan yang mendadak kosong.
-  const semuaVideo = urutMenurutTahunRilis(
+  const semuaVideo = urutMenurutTahunRilis(terapkanKoreksiQc(
     terapkanJudulManual(
       tempelJenisVideo(
         lengkapiDurasiVideo(
@@ -442,7 +442,8 @@ async function rakitGabungan(
       ),
       metaManual,
     ),
-  );
+    qc,
+  ));
 
   // GERBANG QC (owner 2026-12-12) — film yang belum diperiksa manusia TIDAK
   // tampil ke penonton.
@@ -522,12 +523,13 @@ async function rakitGabungan(
         // berubah jadi urutan lama tepat saat halaman sedang bertahan hidup,
         // dan gejalanya ("kok film lama naik ke depan?") akan terbaca sebagai
         // bug baru, bukan sebagai tanda sumber videonya sedang bermasalah.
-        const semuaCadangan = urutMenurutTahunRilis(
+        const semuaCadangan = urutMenurutTahunRilis(terapkanKoreksiQc(
           tempelJenisVideo(
             lengkapiKualitasVideo(tempelUnduhanPlayly(aman, linkUnduhan)),
             jenis,
           ),
-        );
+          qc,
+        ));
         // GERBANG QC BERLAKU ATAS SALINAN JUGA. Kalau dilewatkan di sini, film
         // yang belum diperiksa justru bocor ke penonton tepat pada saat sumber
         // utamanya sedang bermasalah — pintu belakang yang hanya terbuka saat

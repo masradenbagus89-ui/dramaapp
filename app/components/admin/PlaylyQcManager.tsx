@@ -15,10 +15,11 @@
 // Bawaan saringannya "Belum di-QC", bukan "Semua": panel ini daftar KERJA.
 // Membukanya dengan 763 baris campur aduk memaksa admin menyaring sendiri tiap
 // kali, dan yang sudah selesai cuma jadi gangguan.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarRange,
+  Clock,
   ListFilter,
   ShieldCheck,
   Users,
@@ -38,6 +39,7 @@ import {
   saringVideoQc,
   saringVideoTahun,
   statusQcVideo,
+  urutUnggahanQc,
   TAHUN_SEMUA,
   type RingkasQc,
   type SaringQc,
@@ -57,7 +59,7 @@ import {
 } from "@/lib/paginasi";
 
 /** Film sebatas kolom yang dipakai daftar ini — sengaja sempit, lihat catatan kepala. */
-type VideoRingkas = { id: string; title: string; creator: string };
+type VideoRingkas = { id: string; title: string; creator: string; uploadedAt?: string | null };
 
 /** Warna lencana per status. Kelas ditulis UTUH — Tailwind v4 memindai kode
  *  sebagai TEKS, jadi kelas yang dirakit saat program jalan tidak pernah ikut
@@ -71,6 +73,7 @@ const NADA_STATUS: Record<StatusQc, string> = {
 export default function PlaylyQcManager({
   videos,
   awalQc,
+  judulKoreksi = {},
   tahun = {},
   gerbangAktif,
 }: {
@@ -81,6 +84,7 @@ export default function PlaylyQcManager({
    * dibuka. Alasannya di lib/qc-video.ts pada `RingkasQc`.
    */
   awalQc: RingkasQc;
+  judulKoreksi?: Record<string, string>;
   /**
    * Tahun rilis per film (videoId -> "2026"), untuk saringan tahun.
    *
@@ -101,7 +105,15 @@ export default function PlaylyQcManager({
   const [halaman, setHalaman] = useState(HALAMAN_PERTAMA);
   const [ukuran, setUkuran] = useState<UkuranHalaman>(UKURAN_BAWAAN);
   /** Film yang sedang dibuka kartunya; null = belum ada yang dibuka. */
-  const [dibuka, setDibuka] = useState<string | null>(null);
+  const [dibuka, setDibuka] = useState<{ id: string; edit: boolean } | null>(null);
+  const [judul, setJudul] = useState(judulKoreksi);
+  const kartuRef = useRef<HTMLDivElement>(null);
+  const terurut = useMemo(() => urutUnggahanQc(videos), [videos]);
+
+  function bukaKartu(id: string, edit: boolean) {
+    setDibuka({ id, edit });
+    requestAnimationFrame(() => kartuRef.current?.scrollIntoView({ block: "start" }));
+  }
 
   // Angka di tombol status dihitung atas daftar yang SUDAH tersaring tahun —
   // kalau dihitung atas seluruh katalog, admin melihat "Belum di-QC (507)"
@@ -118,7 +130,7 @@ export default function PlaylyQcManager({
     // Tahun DULU, baru status: saringan tahun memotong daftar jauh lebih
     // banyak (±200 film per tahun dari 848), jadi pekerjaan sesudahnya lebih
     // ringan. Hasil akhirnya sama apa pun urutannya — ini soal ongkos.
-    const menurutTahun = saringVideoTahun(videos, tahun, pilihTahun);
+    const menurutTahun = saringVideoTahun(terurut, tahun, pilihTahun);
     const menurutStatus = saringVideoQc(menurutTahun, qc, saring);
     // Email PEMERIKSA ikut dicari, bukan cuma judul & pengunggah — tanpa itu
     // tombol nama di kotak ringkasan akan mengetikkan nama ke kotak cari lalu
@@ -126,11 +138,11 @@ export default function PlaylyQcManager({
     // tidak mengerjakan apa-apa". `saringDenganKetikan` mencocokkan AWALAN,
     // jadi "tbchairulm" cocok dengan "tbchairulm@gmail.com".
     return saringDenganKetikan(menurutStatus, cari, (v) => [
-      v.title,
+      judul[v.id] ?? v.title,
       v.creator,
       ...(qc[v.id]?.oleh ?? []),
     ]);
-  }, [videos, qc, saring, cari, tahun, pilihTahun]);
+  }, [terurut, qc, saring, cari, tahun, pilihTahun, judul]);
 
   /** Siapa sudah memeriksa berapa film — dihitung dari daftar yang sama. */
   const rekap = useMemo(() => rekapPemeriksa(videos, qc), [videos, qc]);
@@ -144,6 +156,19 @@ export default function PlaylyQcManager({
 
   return (
     <div className="space-y-4">
+      <Button
+        variant="outline"
+        onClick={() => {
+          setCari("");
+          setPilihTahun(TAHUN_SEMUA);
+          setSaring("semua");
+          setHalaman(HALAMAN_PERTAMA);
+        }}
+      >
+        <Clock aria-hidden="true" />
+        Film terbaru dari Playly
+      </Button>
+
       <BantuanSingkat
         label="Apa itu QC Film?"
         judul={
@@ -320,9 +345,12 @@ export default function PlaylyQcManager({
       </div>
 
       {dibuka ? (
+        <div ref={kartuRef} className="scroll-mt-4">
         <PlaylyQcKartu
-          key={dibuka}
-          videoId={dibuka}
+          key={dibuka.id + (dibuka.edit ? "-edit" : "")}
+          videoId={dibuka.id}
+          mulaiEdit={dibuka.edit}
+          onJudul={(id, nilai) => setJudul((lama) => ({ ...lama, [id]: nilai }))}
           onTutup={() => setDibuka(null)}
           // Isinya datang dari balasan server, jadi lencana DAN nama pemeriksa
           // di daftar ikut berubah tanpa memuat ulang halaman — tanpa menebak.
@@ -335,6 +363,7 @@ export default function PlaylyQcManager({
             })
           }
         />
+        </div>
       ) : null}
 
       {baris.length === 0 ? (
@@ -356,7 +385,7 @@ export default function PlaylyQcManager({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-white">
-                    {v.title || "(judul kosong)"}
+                    {(judul[v.id] ?? v.title) || "(judul kosong)"}
                   </span>
                   {/* Baris kedua: pengunggah, lalu SIAPA yang memeriksa (owner
                       2026-12-12: "agar tidak terjadi saling menyalahkan").
@@ -393,8 +422,15 @@ export default function PlaylyQcManager({
                 </span>
 
                 <Button
+                  variant="outline"
+                  onClick={() => bukaKartu(v.id, true)}
+                  aria-label={`Edit ${judul[v.id] ?? v.title}`}
+                >
+                  Edit
+                </Button>
+                <Button
                   variant={status === "lolos" ? "outline" : "default"}
-                  onClick={() => setDibuka(v.id)}
+                  onClick={() => bukaKartu(v.id, false)}
                   className="min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold"
                 >
                   {status === "lolos" ? "Lihat lagi" : "Periksa"}

@@ -99,7 +99,27 @@ export type CentangQc = {
 };
 
 /** Catatan QC satu film. Tanpa entri di peta = film itu belum disentuh sama sekali. */
+export type KoreksiQc = Partial<Record<"judul" | "poster", string>>;
+
+export function terapkanKoreksiQc<T extends { id: string; title: string; poster?: string | null }>(
+  videos: T[],
+  qc: PlaylyQcMap,
+): T[] {
+  return videos.map((video) => {
+    const koreksi = qc[video.id]?.koreksi;
+    return koreksi
+      ? { ...video, title: koreksi.judul ?? video.title, poster: koreksi.poster ?? video.poster }
+      : video;
+  });
+}
+
+export function urutUnggahanQc<T extends { uploadedAt?: string | null }>(videos: T[]): T[] {
+  const waktu = (v: T) => Date.parse(v.uploadedAt ?? "") || 0;
+  return [...videos].sort((a, b) => waktu(b) - waktu(a));
+}
+
 export type QcVideo = {
+  koreksi?: KoreksiQc;
   /** Item yang sudah dicentang. Item yang dibatalkan DIHAPUS, bukan diisi false. */
   centang: Partial<Record<ItemQc, CentangQc>>;
   /**

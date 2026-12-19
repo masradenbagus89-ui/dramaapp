@@ -41,6 +41,8 @@ import {
   type ItemQc,
 } from "@/lib/qc-video";
 
+import PlaylyQcEdit, { type PerubahanQc } from "./PlaylyQcEdit";
+
 /** Fakta film sebagaimana dibalas GET /api/admin/playly/qc. */
 type Fakta = {
   judul: string;
@@ -208,10 +210,14 @@ function waktuWIB(iso: string): string {
 
 export default function PlaylyQcKartu({
   videoId,
+  mulaiEdit = false,
+  onJudul,
   onTutup,
   onRingkas,
 }: {
   videoId: string;
+  mulaiEdit?: boolean;
+  onJudul?: (id: string, judul: string) => void;
   onTutup: () => void;
   /**
    * Dilaporkan tiap centang tersimpan, supaya daftar di luar ikut berubah
@@ -229,6 +235,9 @@ export default function PlaylyQcKartu({
   const [galat, setGalat] = useState<string | null>(null);
   /** Item yang sedang disimpan — tombolnya dikunci supaya tak dobel-klik. */
   const [menyimpan, setMenyimpan] = useState<ItemQc | null>(null);
+  const [edit, setEdit] = useState(mulaiEdit);
+  const [simpanEdit, setSimpanEdit] = useState(false);
+  const [pesanEdit, setPesanEdit] = useState("");
 
   // Pemutar pratinjau. Alamat video bertanda tangan & berumur pendek, jadi
   // diambil saat tombol ditekan — bukan saat kartu dibuka. Membukanya duluan
@@ -459,7 +468,7 @@ export default function PlaylyQcKartu({
       fetch("/api/admin/playly/qc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, item, dicentang }),
+        body: JSON.stringify({ videoId, item, dicentang, revisi: isi?.diubahPada ?? null }),
         signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
       })
         .then((r) =>
@@ -501,8 +510,47 @@ export default function PlaylyQcKartu({
           setMenyimpan(null);
         });
     },
-    [videoId, onRingkas],
+    [videoId, onRingkas, isi?.diubahPada],
   );
+
+  async function simpanPerubahan(perubahan: PerubahanQc) {
+    if (!isi || simpanEdit) return;
+    setSimpanEdit(true);
+    setGalat(null);
+    setPesanEdit("");
+    try {
+      const r = await fetch("/api/admin/playly/qc", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoId, revisi: isi.diubahPada, ...perubahan }),
+        signal: AbortSignal.timeout(BATAS_TUNGGU_MS),
+      });
+      const data = await bacaJson<Pick<Isi, "centang" | "diubahPada" | "diubahOleh"> & {
+        judul: string;
+        poster: string;
+        pemeriksa: string[];
+      }>(r, "Perubahan QC belum tersimpan.");
+      setIsi({
+        ...isi,
+        centang: data.centang,
+        diubahPada: data.diubahPada,
+        diubahOleh: data.diubahOleh,
+        fakta: { ...isi.fakta, judul: data.judul, poster: data.poster },
+      });
+      if (perubahan.ulangiFilm || perubahan.ulangiSubtitle) setVideoUrl(null);
+      onJudul?.(videoId, data.judul);
+      onRingkas(videoId, {
+        n: ITEM_QC.filter((item) => Boolean(data.centang[item])).length,
+        oleh: data.pemeriksa,
+      });
+      setEdit(false);
+      setPesanEdit("Perubahan tersimpan. Periksa kembali item yang dibuka.");
+    } catch (err) {
+      setGalat(jelaskanGagal(err, "Perubahan QC belum tersimpan."));
+    } finally {
+      setSimpanEdit(false);
+    }
+  }
 
   if (memuat) {
     return (
@@ -573,6 +621,21 @@ export default function PlaylyQcKartu({
           <X className="size-4" aria-hidden="true" />
         </Button>
       </div>
+
+      {edit ? (
+        <PlaylyQcEdit
+          awalJudul={fakta.judul}
+          awalPoster={fakta.poster}
+          menyimpan={simpanEdit}
+          onSimpan={simpanPerubahan}
+          onBatal={() => { setEdit(false); setGalat(null); }}
+        />
+      ) : (
+        <Button variant="outline" disabled={menyimpan !== null} onClick={() => setEdit(true)}>
+          Edit film
+        </Button>
+      )}
+      {pesanEdit ? <p role="status" className="text-sm text-emerald-300">{pesanEdit}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
         {/* POSTER — digambar sebesar mungkin dalam kolomnya. Poster kecil
@@ -844,7 +907,7 @@ export default function PlaylyQcKartu({
                 <input
                   type="checkbox"
                   checked={tercentang}
-                  disabled={terkunci || sedang}
+                  disabled={terkunci || menyimpan !== null || edit}
                   onChange={(e) => ubahCentang(item, e.target.checked)}
                   className="mt-0.5 size-5 shrink-0 accent-emerald-500"
                 />
@@ -877,9 +940,12 @@ export default function PlaylyQcKartu({
       </ul>
 
       {galat ? (
-        <p role="alert" className="text-sm text-rose-300">
-          {galat}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-rose-300">{galat}</p>
+          <Button variant="outline" onClick={() => setPercobaan((n) => n + 1)}>
+            Muat ulang kartu
+          </Button>
+        </div>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-3">

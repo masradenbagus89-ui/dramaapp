@@ -5,8 +5,11 @@ import {
   getPlaylyQc,
   getPlaylySubtitleIndeks,
   setPlaylyQcCentang,
+  simpanKoreksiQc,
 } from "@/lib/store";
 import { getPlaylyVideosGabunganCached } from "@/lib/playly-gabungan";
+import { parseJudulManual } from "@/lib/meta-video-manual";
+import { normalizeThumbnail } from "@/lib/playly";
 import { idVideoBelumSiap } from "@/lib/playly-berkas-siap";
 import { segarkanCachePublik } from "@/lib/cache-publik";
 import {
@@ -15,6 +18,8 @@ import {
   jumlahCentang,
   pemeriksaVideo,
   statusDariJumlah,
+  type ItemQc,
+  type KoreksiQc,
 } from "@/lib/qc-video";
 
 export const runtime = "nodejs";
@@ -116,22 +121,13 @@ export async function GET(req: NextRequest) {
       idVideoBelumSiap([id]).catch(() => ({ ids: [] as string[] })),
     ]);
 
+    const koreksi = qc[id]?.koreksi;
     return NextResponse.json({
       ok: true,
       fakta: {
-        // Judul yang dilihat penonton datang dari Playly, BUKAN dari IMDb —
-        // lib/playly-gabungan.ts:143 memakai `v.title` apa adanya. Menampilkan
-        // judul IMDb di sini akan membuat admin memeriksa teks yang tidak
-        // pernah muncul di situs.
-        judul: video.title,
-        // SENGAJA `video.poster` apa adanya, BUKAN dirakit ulang dari peta
-        // IMDb di sini: kedua jalur perakit sudah menerapkan aturan "poster
-        // IMDb menang atas sampul Playly" (lib/playly-publik.ts untuk katalog,
-        // lib/playly-gabungan.ts:156 untuk webhook). Menyalin aturan prioritas
-        // itu ke tempat KETIGA berarti suatu saat salah satunya berubah dan QC
-        // memeriksa gambar yang berbeda dari yang dilihat penonton — persis
-        // kebohongan yang fitur ini dibuat untuk mencegahnya.
-        poster: video.poster ?? "",
+        // Dokumen QC tanpa cache menjaga bahwa revisi dan koreksi berasal dari versi yang sama.
+        judul: koreksi?.judul ?? video.title,
+        poster: koreksi?.poster ?? video.poster ?? "",
         tahun: video.year ?? "",
         kreator: video.creator,
         bahasaSubtitle: Object.keys(indeksSubtitle[id] ?? {}),
@@ -178,7 +174,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { videoId?: unknown; item?: unknown; dicentang?: unknown };
+  let body: { videoId?: unknown; item?: unknown; dicentang?: unknown; revisi?: unknown };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -188,7 +184,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const videoId = String(body.videoId ?? "").trim();
+  const videoId = typeof body?.videoId === "string" ? body.videoId.trim() : "";
   if (!POLA_ID.test(videoId)) {
     return NextResponse.json({ error: "Video belum dipilih." }, { status: 400 });
   }
@@ -213,13 +209,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (body.revisi !== undefined && !revisiSah(body.revisi)) {
+    return NextResponse.json({ error: "Versi data QC tidak valid." }, { status: 400 });
+  }
+
   try {
     const entri = await setPlaylyQcCentang(
       videoId,
       body.item,
       body.dicentang,
       email,
+      body.revisi,
     );
+    if (!entri) return konflikQc();
     // Film yang baru lolos harus muncul di situs tanpa menunggu TTL habis,
     // dan film yang centangnya dicabut harus hilang secepat itu juga. Pola
     // yang sama dipakai route `hidden` — satu-satunya alasan ia ada di sana.
@@ -250,5 +252,90 @@ export async function POST(req: NextRequest) {
       { error: "Gagal menyimpan centang QC." },
       { status: 500 },
     );
+  }
+}
+
+
+function revisiSah(revisi: unknown): revisi is string | null {
+  return revisi === null || (typeof revisi === "string" && revisi.length <= 32);
+}
+
+function konflikQc() {
+  return NextResponse.json(
+    { error: "Data QC sudah berubah. Muat ulang kartu sebelum melanjutkan." },
+    { status: 409 },
+  );
+}
+
+function bacaPoster(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 2048 || !/^https:\/\//i.test(value.trim())) {
+    return null;
+  }
+  const poster = normalizeThumbnail(value);
+  if (!poster) return null;
+  const url = new URL(poster);
+  return url.username || url.password ? null : poster;
+}
+
+/** PATCH menyimpan koreksi dan mencabut centang terkait dalam satu penulisan. */
+export async function PATCH(req: NextRequest) {
+  const blocked = guardMutation(req, { bucket: "playly:qc", limit: 120, windowMs: 60_000 });
+  if (blocked) return blocked;
+  const email = await getAdminEmail(req);
+  if (!email) return NextResponse.json({ error: "Sesi admin berakhir. Silakan masuk lagi." }, { status: 401 });
+
+  const body: {
+    videoId?: unknown;
+    judul?: unknown;
+    poster?: unknown;
+    ulangiFilm?: unknown;
+    ulangiSubtitle?: unknown;
+    revisi?: unknown;
+  } | null = await req.json().catch(() => null);
+  const id = body?.videoId;
+  if (!body || typeof id !== "string" || !POLA_ID.test(id) || !revisiSah(body.revisi)) {
+    return NextResponse.json({ error: "Data edit QC tidak valid. Buka ulang kartu film." }, { status: 400 });
+  }
+
+  const perubahan: KoreksiQc = {};
+  const ulangi: ItemQc[] = [];
+  if (body.judul !== undefined) {
+    const judul = typeof body.judul === "string" && parseJudulManual(body.judul);
+    if (!judul) return NextResponse.json({ error: "Judul wajib diisi dan panjangnya harus sesuai batas." }, { status: 400 });
+    perubahan.judul = judul;
+    ulangi.push("judul");
+  }
+  if (body.poster !== undefined) {
+    const poster = bacaPoster(body.poster);
+    if (!poster) return NextResponse.json({ error: "Masukkan URL poster HTTPS yang valid." }, { status: 400 });
+    perubahan.poster = poster;
+    ulangi.push("poster");
+  }
+  if (body.ulangiFilm === true) ulangi.push("film", "subtitle");
+  else if (body.ulangiSubtitle === true) ulangi.push("subtitle");
+  if (ulangi.length === 0) {
+    return NextResponse.json({ error: "Ubah judul atau poster, atau pilih item yang perlu diperiksa ulang." }, { status: 400 });
+  }
+
+  try {
+    const { semua } = await getPlaylyVideosGabunganCached();
+    const video = semua.find((v) => v.id === id);
+    if (!video) return NextResponse.json({ error: "Film tidak ada di katalog." }, { status: 404 });
+
+    const entri = await simpanKoreksiQc(id, perubahan, ulangi, email, body.revisi);
+    if (!entri) return konflikQc();
+    segarkanCachePublik();
+    return NextResponse.json({
+      ok: true,
+      judul: entri.koreksi?.judul ?? video.title,
+      poster: entri.koreksi?.poster ?? video.poster ?? "",
+      centang: entri.centang,
+      pemeriksa: pemeriksaVideo(id, { [id]: entri }),
+      diubahPada: entri.diubahPada,
+      diubahOleh: entri.diubahOleh,
+    });
+  } catch (err) {
+    console.error("[playly:qc] edit gagal:", err instanceof Error ? err.name : "unknown");
+    return NextResponse.json({ error: "Perubahan QC belum tersimpan. Coba lagi." }, { status: 500 });
   }
 }

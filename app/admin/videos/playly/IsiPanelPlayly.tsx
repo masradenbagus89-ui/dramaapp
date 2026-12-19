@@ -224,6 +224,9 @@ async function muatIsiPanelPlayly() {
             // centang (±300 byte/film) yang tak satu pun dibaca daftar di
             // browser. Audit-nya diambil per film saat kartunya dibuka.
             awalQc={ringkasQc(qc)}
+            judulKoreksi={Object.fromEntries(Object.entries(qc).flatMap(([id, entri]) =>
+              entri.koreksi?.judul ? [[id, entri.koreksi.judul]] : [],
+            ))}
             // Tahun per film, untuk saringan tahun di panel QC (owner
             // 2026-12-14). Dirakit DI SERVER karena di sinilah peta IMDb penuh
             // tersedia — `imdbRingkas` yang diseberangkan ke browser memang

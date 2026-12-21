@@ -87,7 +87,7 @@ export type NavMenu = {
    * buruk daripada daftar yang sedikit lebih panjang. Berkas ini hanya
    * menyatakan NIAT; kelas CSS-nya ada di sana.
    *
-   * Tidak diisi = satu kolom (menu pendek: Series, Populer, Lainnya).
+   * Tidak diisi = satu kolom (menu pendek: Series, Lainnya).
    */
   kolom?: 2 | 3 | 4;
   /**
@@ -143,6 +143,22 @@ export const GENRE_FILM: readonly string[] = [
 const NAMA_GENRE_FILM = new Map(GENRE_FILM.map((g) => [g.toLowerCase(), g]));
 
 /**
+ * Genre film yang TIDAK digambar di menu "Genre" (owner 2026-12-21: "hapus
+ * kuis, film noir, musikal, berita, film pendek, talk show" — tempatnya diisi
+ * kategori drama, lihat `buildNavMenus`).
+ *
+ * 🪤 Sengaja TIDAK dihapus dari `GENRE_FILM`: daftar itu juga yang memilah
+ * "genre film" dari "kategori drama". Kalau dicabut dari sana, film ber-genre
+ * "News"/"Short" akan dianggap kategori drama dan malah muncul di menu Genre
+ * lewat jalur kategori. Alamat `?genre=Short` dsb. tetap hidup.
+ */
+const GENRE_TERSEMBUNYI = new Set(
+  ["Game-Show", "Film-Noir", "Musical", "News", "Short", "Talk-Show"].map((g) =>
+    g.toLowerCase(),
+  ),
+);
+
+/**
  * Jumlah kolom tiap dropdown panjang.
  *
  * Genre, Negara, dan Tahun sama-sama 4 (owner 2026-11-15: "samakan dengan
@@ -160,62 +176,19 @@ export const KOLOM_TAHUN = 4 as const;
 export const KOLOM_NEGARA = 4 as const;
 
 /**
- * Baris DRAMA ASIA di menu "Lainnya" (owner 2026-11-14: "lainnya isi dengan
- * dracin, k-drama dan sejenisnya").
+ * Baris "Dracin" — kini di menu "Genre" (owner 2026-12-21), sebelumnya di
+ * menu "Lainnya" bersama K-Drama/J-Drama/Drama Thailand/Drama Taiwan. Keempat
+ * baris itu ikut lepas saat isi "Lainnya" diganti isi menu Populer.
  *
- * Tiap baris = serial DARI negara itu, bukan film-nya: `kind=series` ikut
- * dipasang supaya nama "Dracin" (drama China) tidak memulangkan film Hollywood
- * yang kebetulan ber-negara-produksi China.
+ * ⚠️ Diarahkan ke seksi "Drama Asia" (owner 2026-11-24: *"untuk dracin kamu
+ * masukan ke drama asia saja"*), BUKAN ke `?negara=China&kind=series`: kolom
+ * `country` serial masih kosong, jadi penyaring negara memulangkan 0 judul
+ * sementara tab Drama Asia berisi ±40.
  *
- * ⚠️ SEJAK 2026-11-24 KELIMANYA SELALU DIGAMBAR, berisi atau tidak — atas
- * permintaan owner, dan ini MEMBALIK aturan lama "hanya gambar yang ada
- * isinya". Jangan dikembalikan jadi bersyarat.
- *
- * KENAPA: syarat lamanya ("ada serial dari negara ini") tak pernah terpenuhi.
- * Diukur di katalog PRODUKSI 2026-11-24 — 41 judul, hanya SATU yang kolom
- * `country`-nya terisi, dan judul itu **"Meg 2 The Trench"**: film Hollywood
- * ko-produksi 6 negara termasuk China. Pagar `kind=series` di atas sengaja
- * menolaknya (justru itu gunanya), jadi kelima baris tak pernah muncul dan
- * owner menyimpulkan fiturnya belum dibuat — dua kali, 14 & 24 November.
- *
- * AKIBAT YANG HARUS DIKETAHUI: selama kolom Negara masih kosong, baris ini
- * diklik = halaman "Tidak ada drama yang cocok" + tombol Hapus filter. Itu
- * BUKAN kerusakan kode. Ia berisi sendiri begitu owner mengisi Negara tiap
- * serial di panel admin — dan kolom itu TERISI OTOMATIS saat menarik data
- * IMDb (`setCountry(imdbDraft.country)`, DramaForm.tsx:307).
+ * ❓ BATAS JUJUR: tab itu berisi "serial yang episodenya masih bertambah",
+ * bukan benar-benar "serial dari China". Hari ini keduanya praktis sama.
  */
-const DRAMA_ASIA: readonly {
-  label: string;
-  negara: string;
-  /**
-   * Tujuan PENGGANTI, dipakai kalau penyaring negara belum ada datanya.
-   * Kosong = pakai penyaring negara seperti biasa.
-   */
-  gantiHref?: string;
-}[] = [
-  {
-    label: "Dracin",
-    negara: "China",
-    // ⚠️ DIARAHKAN KE SEKSI "DRAMA ASIA" (owner 2026-11-24: *"untuk dracin
-    // kamu masukan ke drama asia saja"*), BUKAN ke penyaring negara.
-    //
-    // Sebabnya terukur, bukan selera: `?negara=China&kind=series` memulangkan
-    // **0 judul** ("Tidak ada drama yang cocok"), sementara tab Drama Asia
-    // berisi **40**. Kolom `country` memang masih kosong di seluruh serial —
-    // satu-satunya judul bernegara di katalog adalah sebuah FILM Hollywood.
-    //
-    // ❓ BATAS JUJUR: tab itu berisi "serial yang episodenya masih bertambah",
-    // bukan benar-benar "serial dari China". Hari ini keduanya praktis sama
-    // karena katalognya memang drama pendek China. Begitu katalog berisi
-    // serial dari negara lain, penyaring negara yang SEBENARNYA lebih tepat —
-    // hapus `gantiHref` ini dan ia kembali menyaring per negara sendiri.
-    gantiHref: "/katalog?tab=update",
-  },
-  { label: "K-Drama", negara: "South Korea" },
-  { label: "J-Drama", negara: "Japan" },
-  { label: "Drama Thailand", negara: "Thailand" },
-  { label: "Drama Taiwan", negara: "Taiwan" },
-];
+const DRACIN: NavItem = { label: "Dracin", href: "/katalog?tab=update" };
 
 /** Apakah nama ini genre film (bukan kategori khas drama)? */
 function genreFilmResmi(nama: string): boolean {
@@ -429,8 +402,8 @@ function tahunBerisi(dramas: Drama[], videos: PlaylyVideoPublik[]): string[] {
 }
 
 /**
- * Deretan menu dropdown untuk bar cari — enam slot, sejajar dengan situs
- * katalog pembanding: Genre · Jenis · Populer · Negara · Tahun · Lainnya.
+ * Deretan menu dropdown untuk bar cari — lima slot (Populer dilebur ke
+ * "Lainnya" 2026-12-21): Genre · Jenis · Negara · Tahun · Lainnya.
  *
  * Slot yang datanya belum terisi HILANG dengan sendirinya (mis. Negara &
  * Tahun hanya muncul kalau ada judul yang punya kolom itu), jadi daftar ini
@@ -548,7 +521,9 @@ export function buildNavMenus(
   const namaGenreMenu = new Set(lengkap.map((i) => i.nilai.toLowerCase()));
   const genreFilmMenu = [...namaGenreMenu].flatMap((nama) => {
     const genre = NAMA_GENRE_FILM.get(nama);
-    return genre ? [{ label: labelGenre(genre), href: tautan({ genre }) }] : [];
+    return genre && !GENRE_TERSEMBUNYI.has(nama)
+      ? [{ label: labelGenre(genre), href: tautan({ genre }) }]
+      : [];
   });
   const kategoriDramaMenu = lengkap.filter((i) => !genreFilmResmi(i.nilai));
 
@@ -556,8 +531,12 @@ export function buildNavMenus(
     menu(
       "genre",
       "Genre",
-      // Gunakan genre sinema meski nama yang sama juga dipakai untuk kurasi.
-      genreFilmMenu,
+      // Genre film dulu, lalu Dracin + kategori khas drama (CEO, Kerajaan,
+      // Lintas Waktu, Pahlawan Super, …) di BELAKANG — owner 2026-12-21
+      // memindahkannya ke sini dari menu "Lainnya", menggantikan enam genre
+      // di `GENRE_TERSEMBUNYI`. Kategori drama tetap dihitung dari katalog,
+      // jadi yang belum berisi tidak ikut tergambar.
+      [...genreFilmMenu, DRACIN, ...kategoriDramaMenu],
       { kolom: KOLOM_GENRE, lebarNama: true },
     ),
     // ⚠️ SEJARAH KEPUTUSAN — jangan "dikembalikan" oleh sesi berikutnya.
@@ -608,30 +587,6 @@ export function buildNavMenus(
           }
         : null,
     ]),
-    // Diperbaiki 2026-11-14 (owner: "populer juga perbaiki"). Labelnya
-    // diseragamkan dengan kata yang dipakai situs katalog pembanding
-    // ("Terpopuler", "Rating"), dan "Judul A-Z" dipindahkan KE SINI dari menu
-    // "Lainnya" — ia memang pengurutan, bukan penyaring, jadi tempatnya di
-    // sini. ⚠️ Yang TIDAK bisa dibuat: "Komen Terbanyak" & "Baru Diupload" —
-    // `sortCatalog` (lib/discover.ts) tidak punya kedua urutan itu, dan
-    // menambahkannya butuh jumlah komentar per judul ikut dibawa ke katalog.
-    // Menulis tautannya tanpa itu = menu yang terlihat hidup tapi memulangkan
-    // urutan apa adanya.
-    // Menampung DUA hal sejak 2026-11-14: pengurutan (sort) + penyaring yang
-    // dulu tinggal di menu "Lainnya". Menu itu dipakai ulang untuk sisa genre
-    // atas pilihan owner, jadi isinya pindah ke sini supaya nol fitur hilang.
-    // MURNI PENGURUTAN sejak 2026-11-14 (owner: "populer jangan dimasukkan
-    // IMDB"). Penyaring — Sub Indo, ambang IMDb, akses, status — pindah ke
-    // menu "Lainnya" di bawah; nol pilihan hilang dari situs.
-    menu("populer", "Populer", [
-      { label: "Terpopuler", href: tautan({ sort: "populer" }) },
-      adaRating
-        ? { label: "Rating Tertinggi", href: tautan({ sort: "rating" }) }
-        : null,
-      adaTahun ? { label: "Tahun Terbaru", href: tautan({ sort: "year" }) } : null,
-      { label: "Episode Terbanyak", href: tautan({ sort: "episodes" }) },
-      { label: "Judul A-Z", href: tautan({ sort: "title" }) },
-    ]),
     // ⚠️ DIKELOMPOKKAN PER BENUA sejak 2026-11-25, dan tidak lagi dipotong di
     // 24 nama. Owner: *"untuk negara kamu buat lebih banyak lagi atau kamu ada
     // solusi lain agar semua negara bisa muncul"* — terukur, katalog memuat 57
@@ -671,78 +626,32 @@ export function buildNavMenus(
       })),
       { kolom: KOLOM_TAHUN },
     ),
-    // Tempat sisa — padanan "+ More". Pilihan Gratis hanya berarti kalau
-    // katalog memuat KEDUANYA; kalau semua judul gratis, ia cuma memulangkan
-    // katalog utuh.
-    // "LAINNYA" — owner 2026-11-14: "lainnya isi dengan dracin, k-drama dan
-    // sejenisnya dan cukup tulisan lainnya (jangan genre lainnya)".
+    // "LAINNYA" — owner 2026-12-21: isi menu "Populer" DIPINDAH ke sini dan
+    // menu Populer dihapus; isi lamanya (Dracin + kategori drama) pindah ke
+    // menu "Genre", K-Drama/J-Drama/Drama Thailand/Drama Taiwan dilepas.
     //
-    // Isinya dua kelompok, kategori khas drama Asia LEBIH DULU:
-    //   1. Kategori yang BUKAN genre film (Tycoon, Harem, Time Travel, dan
-    //      kelak Wuxia/Cultivation/dll begitu owner memakainya di admin) —
-    //      inilah "dan sejenisnya" yang bisa dibangun dari data hari ini.
-    //   2. Penyaring yang dikeluarkan dari menu Populer, supaya tidak hilang
-    //      dari situs: Sub Indo, akses, status, ambang IMDb, Semua Judul.
-    //
-    // ⚠️ "Dracin"/"K-Drama" sebagai baris TERSENDIRI belum dibuat, dan itu
-    // keputusan sadar: satu-satunya data asal-negara yang kita punya ada di
-    // kolom `country`, dan kolom itu KOSONG untuk 40 dari 41 drama (diukur
-    // 2026-11-14). Membuat baris "Dracin" dari `?negara=China` hari ini
-    // memulangkan 9 FILM yang kebetulan ber-negara-produksi China — bukan
-    // drama China yang dimaksud. Begitu kolom negara diisi dari panel admin,
-    // barisnya bisa ditambahkan dan langsung benar.
-    // "LAINNYA" — owner 2026-11-14.
-    //
-    // ⚠️ ATURAN KERAS BARU: tiap baris di sini WAJIB memakai penyaring yang
-    // ikut mengenai DAFTAR FILM (`saringFilm` di lib/film-jelajah.ts mengenal
-    // category, genre, negara, year, kind). Owner melaporkan "setiap di klik
-    // yang muncul halaman sama" — sebabnya penyaring khas drama (Sub Indo,
-    // ambang IMDb, akses koin, status tamat/tayang) TIDAK dikenal daftar
-    // film, sementara daftar itulah yang memenuhi layar. Menu yang bekerja
-    // dengan benar jadi terlihat seperti menu yang mati.
-    //
-    // Yang DIBUANG dari menu ini pada hari itu, beserta sebabnya:
-    //   - IMDb 7+/8+/9+  -> diminta owner langsung ("hapus yang ada IMDBnya")
-    //   - Sub Indo       -> `sub` tak dikenal saringFilm
-    //   - Gratis / Pakai Koin -> `akses` tak dikenal saringFilm (lagipula
-    //                      koin sedang dijeda, jadi keduanya sudah nol)
-    //   - Sudah Tamat / Masih Tayang -> `status` tak dikenal saringFilm
-    // Keempatnya TIDAK hilang dari situs: alamatnya tetap hidup
-    // (`?sub=id`, `?rating=7`, `?status=completed`) dan bar filter di
-    // /discover masih menyediakannya. Yang dilepas cuma tombolnya di navbar.
+    // Isinya murni PENGURUTAN. ⚠️ Yang TIDAK bisa dibuat: "Komen Terbanyak"
+    // & "Baru Diupload" — `sortCatalog` (lib/discover.ts) tidak punya kedua
+    // urutan itu; tautan tanpa urutannya = menu yang terlihat hidup tapi
+    // memulangkan urutan apa adanya. Penyaring khas drama (Sub Indo, IMDb,
+    // akses, status) tetap TIDAK di sini: daftar FILM (`saringFilm`) tak
+    // mengenalnya, jadi tiap kliknya tampak memulangkan halaman yang sama.
     menu("lainnya", "Lainnya", [
-      // Drama Asia menurut negara — paling atas karena inilah yang owner cari.
-      // ⚠️ SELALU DIGAMBAR, berisi atau tidak (owner 2026-11-24). Sampai hari
-      // itu barisnya bersyarat "ada serial dari negara ini", dan syarat itu
-      // TAK PERNAH terpenuhi: dari 41 judul di katalog produksi hanya SATU
-      // yang kolom negaranya terisi, dan judul itu "Meg 2 The Trench" — film
-      // Hollywood ko-produksi 6 negara. Pagar `!isMovie` sengaja menolaknya
-      // (lihat DRAMA_ASIA di atas), jadi kelima baris tak pernah muncul dan
-      // owner mengira fiturnya belum dibuat.
-      //
-      // Keputusan owner MENANG atas aturan "hanya gambar yang ada isinya" —
-      // sama seperti strip kuning. AKIBAT YANG HARUS DIKETAHUI: diklik =
-      // halaman "Tidak ada drama yang cocok" + tombol Hapus filter, sampai
-      // kolom Negara tiap serial diisi di panel admin (terisi otomatis saat
-      // menarik data IMDb). Itu BUKAN kerusakan kode.
-      ...DRAMA_ASIA.map(({ label, negara, gantiHref }) => ({
-        label,
-        href: gantiHref ?? tautan({ negara, kind: "series" }),
-      })),
-      ...kategoriDramaMenu,
+      { label: "Terpopuler", href: tautan({ sort: "populer" }) },
+      adaRating
+        ? { label: "Rating Tertinggi", href: tautan({ sort: "rating" }) }
+        : null,
+      adaTahun ? { label: "Tahun Terbaru", href: tautan({ sort: "year" }) } : null,
+      { label: "Episode Terbanyak", href: tautan({ sort: "episodes" }) },
+      { label: "Judul A-Z", href: tautan({ sort: "title" }) },
       // Menu ini TIDAK ikut dapat baris penutup "Lainnya": namanya sudah
       // "Lainnya", dan "Semua Judul" di bawah ini alamatnya sama persis —
       // dua baris kembar di satu dropdown.
       { label: "Semua Judul", href: TUJUAN },
     ], {
       tanpaLainnya: true,
-      // ⚠️ TETAP SATU KOLOM — dan ini KOREKSI atas putaran siang hari yang
-      // sama. Menu ini sempat diberi 4 kolom karena isinya membengkak jadi
-      // 47 pilihan; owner lalu menilai hasilnya "terlalu penuh" dan isinya
-      // dikembalikan ke ±10. Untuk daftar sependek itu, kolom banyak justru
-      // lebih sulit dibaca — mata harus melompat antar kolom untuk sepuluh
-      // baris. Kalau suatu hari isinya membengkak lagi, yang disetel
-      // KOLOMNYA; jangan memanjangkan daftarnya diam-diam.
+      // Tetap SATU KOLOM: owner menilai versi 4 kolom "terlalu penuh"
+      // (2026-11-14); untuk ±6 baris, kolom banyak justru sulit dibaca.
     }),
   ];
 

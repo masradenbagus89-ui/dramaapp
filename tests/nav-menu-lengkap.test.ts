@@ -9,7 +9,7 @@
 // Yang dijaga:
 //   1. Menu Genre ikut menghitung katalog VIDEO, bukan drama saja.
 //   2. Menu Series memuat lebih dari sekadar "Serial" + "Film".
-//   3. Menu Populer memakai label baru DAN tidak kehilangan pilihan lama.
+//   3. Pengurutan (dulu menu Populer, kini di Lainnya) tak kehilangan pilihan.
 //   4. Tahun terbaru berdiri paling depan — di dropdown MAUPUN strip kuning.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -24,6 +24,7 @@ import {
   STRIP_KATALOG,
 } from "../lib/nav-katalog";
 import { isiTabLengkap } from "../lib/tab-katalog";
+import { CATEGORIES } from "../lib/types";
 import type { Drama } from "../lib/types";
 import type { PlaylyVideoPublik } from "../lib/playly-publik";
 
@@ -186,31 +187,36 @@ describe("2. Menu Series = enam baris yang ditentukan owner", () => {
   });
 });
 
-describe("3. Menu Populer", () => {
+// ⚠️ Menu "Populer" DIHAPUS 2026-12-21 — owner: isinya "pindahkan ... ke
+// dalam menu lainnya". Yang dijaga tetap sama: nol urutan hilang di jalan.
+describe("3. Pengurutan pindah ke menu Lainnya", () => {
   const menus = buildNavMenus(
     [drama({ year: "2026", imdbRating: "8.1" })] as Drama[],
     [],
   );
 
-  it("memakai label baru 'Terpopuler'", () => {
-    expect(labelMenu(menus, "populer")).toContain("Terpopuler");
+  it("menu Populer tidak lagi tergambar", () => {
+    expect(menus.map((m) => m.key)).not.toContain("populer");
   });
 
-  it("TIDAK kehilangan satu pun pilihan lama", () => {
-    // Mengganti label gampang menyeret pilihan lain ikut terhapus. Keempatnya
-    // harus tetap ada — hilangnya satu = fitur yang lenyap tanpa diminta.
-    const href = hrefMenu(menus, "populer");
+  it("memakai label 'Terpopuler'", () => {
+    expect(labelMenu(menus, "lainnya")).toContain("Terpopuler");
+  });
+
+  it("TIDAK kehilangan satu pun urutan lama", () => {
+    // Memindahkan isi menu gampang menyeret satu pilihan ikut terhapus —
+    // hilangnya satu = fitur yang lenyap tanpa diminta.
+    const href = hrefMenu(menus, "lainnya");
     for (const s of ["populer", "rating", "year", "episodes", "title"]) {
-      expect(href, `urutan ${s} hilang dari menu Populer`).toContain(
+      expect(href, `urutan ${s} hilang dari menu Lainnya`).toContain(
         `/discover?sort=${s}`,
       );
     }
   });
 
   it("'Judul A-Z' tidak muncul DUA KALI di bar yang sama", () => {
-    // Ia dipindah dari menu "Lainnya" ke "Populer". Kalau yang lama lupa
-    // dicabut, satu pilihan sama tergambar di dua tombol bersebelahan.
-    expect(hrefMenu(menus, "lainnya")).not.toContain("/discover?sort=title");
+    const semua = menus.flatMap((m) => m.items.map((i) => i.href));
+    expect(semua.filter((h) => h === "/discover?sort=title")).toHaveLength(1);
   });
 });
 
@@ -259,12 +265,11 @@ describe("4. Tahun terbaru paling depan", () => {
 });
 
 // ===========================================================================
-// 5. PEMBAGIAN MENU GENRE vs LAINNYA — owner 2026-11-14, putaran koreksi
-// sesudah melihat localhost: "untuk genre kamu buat khusus genre film,
-// populer jangan dimasukkan IMDB, lainnya isi dengan dracin, k-drama dan
-// sejenisnya dan cukup tulisan lainnya".
+// 5. ISI MENU GENRE — owner 2026-12-21: hapus Kuis, Film Noir, Musikal,
+// Berita, Film Pendek, Talk Show; ganti dengan Dracin, CEO, Kerajaan, Lintas
+// Waktu, Pahlawan Super (dulu di menu Lainnya, putaran 2026-11-14).
 // ===========================================================================
-describe("5. Genre khusus film, sisanya di Lainnya", () => {
+describe("5. Genre = genre film + kategori drama", () => {
   /** Campuran genre film + kategori khas drama Asia. */
   const menus = buildNavMenus(
     [
@@ -278,30 +283,48 @@ describe("5. Genre khusus film, sisanya di Lainnya", () => {
   const genre = menus.find((m) => m.key === "genre");
   const lainnya = menus.find((m) => m.key === "lainnya");
 
-  it("menu Genre HANYA berisi genre film", () => {
-    // ⚠️ CARA MEMERIKSANYA BERGANTI 2026-11-24, maksudnya tidak: kategori
-    // khas drama (Tycoon, Harem, Wuxia, …) tak boleh bocor ke menu Genre.
-    // Dulu cukup mencocokkan dua nilai yang kebetulan ada di katalog uji
-    // (`cat=Action|Horror`); sesudah SELURUH genre resmi ikut digambar,
-    // patokan itu menandai 25 genre sah sebagai "liar".
-    // Kini dicocokkan ke `GENRE_FILM` — sumber kebenarannya sendiri.
-    const baku = new Set(GENRE_FILM.map((g) => g.toLowerCase()));
+  it("menu Genre memuat genre film + kategori drama, tanpa nilai liar", () => {
+    // Kategori drama (Tycoon, Harem, …) SAH di menu Genre sejak 2026-12-21.
+    // Yang tetap dijaga: tiap nilai dikenal sumber kebenarannya sendiri —
+    // salah ketik ("?genre=Sci Fi") memulangkan nol judul selamanya.
+    const baku = new Set(
+      [...GENRE_FILM, ...CATEGORIES].map((g) => g.toLowerCase()),
+    );
     const liar = tanpaPenutup(genre?.items ?? []).filter((i) => {
+      if (i.label === "Dracin") return false; // tab Drama Asia, bukan genre
       const u = new URL(i.href, "https://x").searchParams;
       const nilai = decodeURIComponent(u.get("genre") ?? u.get("cat") ?? "");
       return !baku.has(nilai.toLowerCase());
     });
-    expect(
-      liar.map((i) => i.label),
-      "kategori khas drama bocor ke menu Genre",
-    ).toEqual([]);
+    expect(liar.map((i) => i.label), "nilai genre liar").toEqual([]);
   });
 
-  it("kategori khas drama pindah ke menu Lainnya", () => {
+  it("enam genre yang diminta owner TIDAK tergambar", () => {
+    const label = genre?.items.map((i) => i.label) ?? [];
+    for (const l of [
+      "Kuis",
+      "Film Noir",
+      "Musikal",
+      "Berita",
+      "Film Pendek",
+      "Talk Show",
+    ]) {
+      expect(label, `${l} masih ada di menu Genre`).not.toContain(l);
+    }
+  });
+
+  it("Dracin + kategori drama ada di menu Genre, SESUDAH genre film", () => {
+    const label = tanpaPenutup(genre?.items ?? []).map((i) => i.label);
+    for (const l of ["Dracin", "CEO", "Kerajaan", "Lintas Waktu"]) {
+      expect(label, `${l} hilang dari menu Genre`).toContain(l);
+    }
+    // Genre film tetap di depan — yang paling dicari penonton.
+    expect(label.indexOf("Dracin")).toBeGreaterThan(label.indexOf("Horor"));
+  });
+
+  it("kategori drama TIDAK lagi di menu Lainnya", () => {
     const href = lainnya?.items.map((i) => i.href) ?? [];
-    expect(href).toContain("/discover?cat=Tycoon");
-    expect(href).toContain("/discover?cat=Harem");
-    expect(href).toContain("/discover?cat=Time+Travel");
+    expect(href.filter((h) => h.includes("cat="))).toEqual([]);
   });
 
   it("menu Lainnya bernama persis 'Lainnya'", () => {
@@ -312,10 +335,7 @@ describe("5. Genre khusus film, sisanya di Lainnya", () => {
   it("nol kategori HILANG — tiap kategori berisi punya satu rumah", () => {
     // Pagar paling penting: memisahkan daftar itu gampang membuang yang
     // tidak masuk kedua saringan, dan hilangnya nol error.
-    const semua = [
-      ...(genre?.items ?? []),
-      ...(lainnya?.items ?? []),
-    ].map((i) => i.href);
+    const semua = (genre?.items ?? []).map((i) => i.href);
     for (const h of [
       "/discover?genre=Action",
       "/discover?genre=Horror",
@@ -335,18 +355,13 @@ describe("5. Genre khusus film, sisanya di Lainnya", () => {
     expect(kembar.map((i) => i.label)).toEqual([]);
   });
 
-  it("menu Populer TIDAK memuat IMDb lagi", () => {
+  it("navbar TIDAK memuat IMDb lagi", () => {
     const kaya = buildNavMenus(
       [drama({ imdbRating: "8.5", year: "2026" })] as never,
       [],
     );
-    const populer = kaya.find((m) => m.key === "populer");
-    expect(
-      populer?.items.filter((i) => i.label.startsWith("IMDb")).map((i) => i.label),
-      "owner meminta IMDb KELUAR dari menu Populer",
-    ).toEqual([]);
-    // ...dan 2026-11-14 keluar dari SELURUH navbar ("lainnya kamu hapus yang
-    // ada IMDBnya"). Alamatnya tetap hidup; yang dilepas cuma tombolnya.
+    // Owner 2026-11-14: IMDb keluar dari SELURUH navbar ("lainnya kamu hapus
+    // yang ada IMDBnya"). Alamatnya tetap hidup; yang dilepas cuma tombolnya.
     const semua = kaya.flatMap((m) => m.items.map((i) => i.href));
     expect(semua.filter((h) => h.includes("rating="))).toEqual([]);
   });
@@ -431,87 +446,46 @@ describe("5. Genre khusus film, sisanya di Lainnya", () => {
 });
 
 // ===========================================================================
-// 6. DRAMA ASIA (Dracin / K-Drama) — owner 2026-11-14 memilih "jalan 1":
-// isi kolom Negara, lalu barisnya muncul.
+// 6. DRACIN — sejak 2026-12-21 di menu Genre; K-Drama, J-Drama, Drama
+// Thailand & Drama Taiwan lepas dari navbar saat isi "Lainnya" diganti.
 // ===========================================================================
-describe("6. Baris drama Asia menyala dari data, bukan daftar tetap", () => {
+describe("6. Baris Dracin", () => {
   it("TETAP digambar walau kolom negara masih kosong", () => {
-    // ⚠️ DIBALIK 2026-11-24 — patokan ini DULU menuntut sebaliknya.
-    //
-    // Syarat lamanya tak pernah terpenuhi: diukur di katalog PRODUKSI, dari
-    // 41 judul hanya SATU yang `country`-nya terisi, dan judul itu "Meg 2
-    // The Trench" — film Hollywood. Pagar `kind=series` menolaknya (memang
-    // itu gunanya), jadi kelima baris tak pernah muncul dan owner dua kali
-    // (14 & 24 Nov) mengira fiturnya belum dibuat. Owner lalu memutuskan
-    // barisnya selalu digambar, menerima bahwa ia kosong untuk sementara.
+    // Owner 2026-11-24: barisnya selalu digambar, berisi atau tidak — syarat
+    // lama ("ada serial dari negara ini") tak pernah terpenuhi di produksi.
     const menus = buildNavMenus([drama({ country: undefined })] as never, []);
-    const label = menus.find((m) => m.key === "lainnya")?.items.map((i) => i.label) ?? [];
-    for (const l of ["Dracin", "K-Drama", "J-Drama", "Drama Thailand", "Drama Taiwan"]) {
-      expect(label, `baris "${l}" hilang`).toContain(l);
+    const label = menus.find((m) => m.key === "genre")?.items.map((i) => i.label) ?? [];
+    expect(label).toContain("Dracin");
+  });
+
+  it("K-Drama dkk. tidak lagi tergambar di menu mana pun", () => {
+    const menus = buildNavMenus([drama({})] as never, []);
+    const label = menus.flatMap((m) => m.items.map((i) => i.label));
+    for (const l of ["K-Drama", "J-Drama", "Drama Thailand", "Drama Taiwan"]) {
+      expect(label).not.toContain(l);
     }
   });
 
-  it("MUNCUL sendiri begitu ada serial dari negara itu", () => {
-    const menus = buildNavMenus(
-      [
-        drama({ id: "a", kind: "series", country: "China" }),
-        drama({ id: "b", kind: "series", country: "South Korea" }),
-      ] as never,
-      [],
-    );
-    const lainnya = menus.find((m) => m.key === "lainnya");
-    const href = lainnya?.items.map((i) => i.href) ?? [];
-    // ⚠️ "Dracin" SENGAJA tidak lagi memakai penyaring negara (owner
-    // 2026-11-24: *"untuk dracin kamu masukan ke drama asia saja"*) — ia
-    // diarahkan ke seksi Drama Asia karena penyaring negaranya memulangkan
-    // 0 judul. Patokannya ada di tes berikutnya.
-    // Keempat baris LAIN tetap memakai penyaring negara, dan K-Drama di sini
-    // yang membuktikan mekanisme itu masih hidup.
-    expect(href).toContain("/discover?negara=South+Korea&kind=series");
-    expect(href).toContain("/katalog?tab=update");
-  });
-
-  it("FILM dari negara itu tidak ikut terbawa saat barisnya DIKLIK", () => {
-    // ⚠️ PATOKANNYA SUDAH BERGESER DUA KALI, tapi YANG DIJAGA SAMA PERSIS
-    // sejak awal: "Dracin" berarti DRAMA China, jadi film Hollywood
-    // ko-produksi China tidak boleh muncul di hasilnya.
-    //   1. dulu  — barisnya disembunyikan saat datanya kosong
-    //   2. siang — barisnya selalu ada, alamatnya wajib membawa `kind=series`
-    //   3. kini  — alamatnya menunjuk seksi "Drama Asia" (owner 2026-11-24),
-    //              jadi yang dijaga: seksi itu sendiri menolak film
-    //
-    // Ini bukan kasus karangan — judul itu nyata di katalog produksi:
-    // "Meg 2 The Trench", country "United States, China, Thailand, …".
+  it("FILM ko-produksi China tidak ikut terbawa saat Dracin DIKLIK", () => {
+    // "Dracin" berarti DRAMA China — judul nyata di produksi: "Meg 2 The
+    // Trench", country "United States, China, Thailand, …". Alamatnya menunjuk
+    // seksi "Drama Asia" (owner 2026-11-24), jadi yang dijaga: seksi itu
+    // sendiri menolak film.
     const film = drama({ id: "film-hollywood", kind: "movie", country: "China" });
     const menus = buildNavMenus([film] as never, []);
     const item = menus
-      .find((m) => m.key === "lainnya")
+      .find((m) => m.key === "genre")
       ?.items.find((i) => i.label === "Dracin");
     expect(item, "baris Dracin hilang").toBeTruthy();
-    expect(
-      item!.href,
-      "Dracin tidak lagi menunjuk seksi Drama Asia — owner memindahkannya ke sana",
-    ).toBe("/katalog?tab=update");
+    expect(item!.href).toBe("/katalog?tab=update");
 
-    // Patokan sebenarnya: isi seksi tujuannya MEMANG tanpa film. Memeriksa
-    // alamatnya saja tidak cukup — alamat yang benar menuju daftar yang salah
-    // tetap menampilkan film Hollywood itu ke penonton.
+    // Memeriksa alamatnya saja tidak cukup — alamat benar menuju daftar yang
+    // salah tetap menampilkan film Hollywood itu ke penonton.
     const isi = isiTabLengkap([film] as never, "update");
     expect(
       isi.map((d) => d.id),
       "film ikut terbawa ke seksi Drama Asia",
     ).not.toContain("film-hollywood");
-  });
-
-  it("kolom negara berisi DAFTAR tetap cocok", () => {
-    // Nilai aslinya sering "United States, China, Thailand" — disamakan utuh
-    // akan melewatkan hampir semua judul ko-produksi.
-    const menus = buildNavMenus(
-      [drama({ kind: "series", country: "United States, China, Germany" })] as never,
-      [],
-    );
-    const label = menus.find((m) => m.key === "lainnya")?.items.map((i) => i.label) ?? [];
-    expect(label).toContain("Dracin");
   });
 
   it("isian Negara di panel admin TIDAK boleh dikunci lagi", () => {

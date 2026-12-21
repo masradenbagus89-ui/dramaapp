@@ -7,6 +7,7 @@ import {
 } from "../lib/nav-katalog";
 import { FILTER_KOSONG, bacaFilter, filterDariUrl } from "../lib/discover";
 import type { CatalogFilter } from "../lib/discover";
+import { CATEGORIES } from "../lib/types";
 import type { Drama } from "../lib/types";
 
 function stub(partial: Partial<Drama> & Pick<Drama, "id" | "title">): Drama {
@@ -81,10 +82,12 @@ describe("buildNavMenus", () => {
     // seluruh kategori resmi + lima baris drama Asia SELALU digambar, jadi
     // menu itu kini tak pernah kosong. Perubahan ini DISENGAJA; jangan
     // dikembalikan ke lima.
+    //
+    // ⚠️ KEMBALI LIMA sejak 2026-12-21 — tapi karena sebab LAIN: owner
+    // memindahkan isi menu "Populer" ke "Lainnya" dan menu Populer dihapus.
     expect(kunciMenu(KAYA)).toEqual([
       "genre",
       "jenis",
-      "populer",
       "negara",
       "tahun",
       "lainnya",
@@ -100,10 +103,10 @@ describe("buildNavMenus", () => {
     // Labelnya diuji di tests/nav-menu-lengkap (menunya butuh data khusus);
     // kelima ini dikunci di sini karena sudah TIGA kali jadi soal.
     // "Lainnya" ikut sejak 2026-11-24 — lihat alasannya di patokan di atas.
+    // "Populer" lepas 2026-12-21 (isinya dilebur ke "Lainnya").
     expect(buildNavMenus(KAYA).map((m) => m.label)).toEqual([
       "Genre",
       "Series",
-      "Populer",
       "Negara",
       "Tahun",
       "Lainnya",
@@ -196,10 +199,17 @@ describe("buildNavMenus", () => {
     // Pelajaran aslinya: tombol "Judul A-Z" menunjuk `?sort=judul`
     // berminggu-minggu padahal nilai yang sah `title`, dan tesnya saat itu
     // cuma memastikan teksnya ADA — hijau di atas tombol yang mati.
-    const baku = new Set(GENRE_FILM.map((g) => g.toLowerCase()));
+    //
+    // Sejak 2026-12-21 menu Genre juga memuat kategori drama (`?cat=`, mis.
+    // CEO = Tycoon) — nilainya dicocokkan ke CATEGORIES, sumber kebenarannya
+    // sendiri. "Dracin" menunjuk tab katalog, bukan penyaring genre.
+    const baku = new Set(
+      [...GENRE_FILM, ...CATEGORIES].map((g) => g.toLowerCase()),
+    );
     const genre = buildNavMenus(KAYA).find((m) => m.key === "genre");
     for (const item of genre?.items ?? []) {
       if (item.label === "Lainnya") continue; // baris penutup, bukan genre
+      if (item.label === "Dracin") continue; // tab Drama Asia, bukan genre
       const nilai = decodeURIComponent(
         new URL(item.href, "https://x").searchParams.get("genre") ??
           new URL(item.href, "https://x").searchParams.get("cat") ??
@@ -235,8 +245,9 @@ describe("buildNavMenus", () => {
     // "populer juga perbaiki") — menyamakan kata dengan situs katalog
     // pembanding. Yang diuji tetap sama: pilihan yang datanya nol harus
     // HILANG, bukan tergambar lalu memulangkan urutan apa adanya.
-    const populer = buildNavMenus(POLOS).find((m) => m.key === "populer");
-    const label = populer?.items.map((i) => i.label) ?? [];
+    // Pengurutan pindah ke menu "Lainnya" 2026-12-21.
+    const lainnya = buildNavMenus(POLOS).find((m) => m.key === "lainnya");
+    const label = lainnya?.items.map((i) => i.label) ?? [];
     expect(label).toContain("Terpopuler");
     expect(label).not.toContain("Rating Tertinggi");
     expect(label).not.toContain("Tahun Terbaru");

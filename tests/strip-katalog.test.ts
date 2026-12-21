@@ -311,17 +311,18 @@ describe("chip strip & menu yang SUNGGUHAN digambar halaman", () => {
     ).toContain("bukaAwal={Boolean(filter.q)}");
   });
 
-  it("menggambar keenam tombol menu dengan tulisan yang ditentukan owner", () => {
+  it("menggambar kelima tombol menu dengan tulisan yang ditentukan owner", () => {
     const html = renderToStaticMarkup(
       createElement(DramaBrowser, { dramas: KATALOG }),
     );
     // Hanya TOMBOL-nya yang ada di HTML — isi dropdown Radix baru dirender
     // saat menunya dibuka, jadi isinya dijaga di tests/nav-katalog.test.ts.
-    for (const label of ["Genre", "Series", "Populer", "Negara", "Tahun", "Lainnya"]) {
+    for (const label of ["Genre", "Series", "Negara", "Tahun", "Lainnya"]) {
       expect(html, `tombol menu "${label}" tidak tergambar`).toContain(
         `>${label}<`,
       );
     }
+    // "Populer" lepas 2026-12-21 (isinya dilebur ke "Lainnya").
     // Kunci internal menu ("jenis") tidak boleh bocor jadi tulisan di layar.
     expect(html).not.toContain(">Jenis<");
     // Pagar untuk kunci "lainnya" DIGANTI, bukan dihapus: sejak owner meminta

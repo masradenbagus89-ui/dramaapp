@@ -166,6 +166,30 @@
 
 ---
 
+## 2026-12-22 — 📥 Room Publik Nonton Bareng dari rekan — DITARIK & GERBANG LOLOS, **BELUM TAYANG** (`7fca3da`)
+
+Owner: *"kamu tarik brand yang di kerjakan yusup Branch: feat/room-publik-nobar (repo dramaku, commit 5f20681)"*.
+
+**Posisi:** `main` lokal **`7fca3da`** · `origin/main` = `dramaku/main` = **`67ea66d`** → **4 commit menunggu push**. Branch rekan `5f20681` digabung `--no-ff`, **nol konflik** (dibuktikan `git merge-tree` SEBELUM merge, bukan sesudah kena masalah); branch tertinggal 2 commit, keduanya dokumentasi → nol irisan dengan 37 berkas rekan.
+
+**Isi:** menu **Nonton Bareng** di navbar (desktop + HP), `/nonton-bareng` jadi halaman **Room Publik** (tab Live + Terjadwal, muat ulang 30 detik), pemilih film pindah ke `/nonton-bareng/pilih`, kotak centang **"Tampilkan di Room Publik" bawaan MATI** (Room lama tetap privat) + opsi Jadwalkan 5 menit–7 hari, pembersih Room otomatis melewati Room terjadwal. Pemutar, chat, sinkron Host, login, link undangan **nol tersentuh**.
+
+✅ **Gerbang `npm run gerbang` LOLOS 5/5 di atas hasil merge, TANPA `ALLOW_FILE_MODE`** (build pakai database sungguhan): build sukses · `tsc` **0 error** · **247 berkas / 3.589 tes NOL merah** · **39 berkas antrean push, 0 rahasia**. ⭐ Bukti kode baru benar-benar ikut ter-build, bukan cuma ter-commit: daftar rute build memuat `ƒ /nonton-bareng` **dan** `ƒ /nonton-bareng/pilih`.
+
+🔴 **PALANG RILIS — 3 langkah, urutan tidak boleh dibalik:** (1) SQL `supabase_migrations/2026-12-22_nobar_room_publik.sql` → (2) **redeploy `nobar-server` di Railway** (service **TERPISAH** dari situs; push ke `main` saja mungkin tidak me-redeploy-nya — periksa tanggal deploy-nya) → (3) baru push situs. Salah urutan = nobar-server baru memilih kolom yang belum ada → **SEMUA Room gagal dimuat, termasuk Room lama**. Kebalikannya aman (situs baru + server lama = halaman bilang "belum bisa dimuat", Room baru tetap privat).
+
+✅ **SQL diperiksa sendiri, bukan dipercaya dari catatan rekan — memang jinak:** 2 kolom nullable + 1 CHECK + 1 indeks parsial, semua `if not exists`, **nol perintah hapus**, nol baris lama tersentuh. 🔑 **Keputusan keamanan yang perlu owner tahu:** token Room **publik** disimpan MENTAH (sengaja — Room publik memang bisa dimasuki siapa saja dari daftar, jadi tokennya bukan rahasia lagi), sedangkan **Room privat termasuk SEMUA Room lama tetap hanya menyimpan hash** → pengaman Room lama tidak dilemahkan.
+
+✅ **Titik paling berisiko di branch ini ditelusuri satu per satu: "film contoh khusus localhost" TIDAK bisa bocor ke situs asli maupun database.** Rekan menambah 4 film palsu `[Contoh]` (`lib/film-contoh-lokal.ts`) supaya bisa mencoba tanpa kunci Playly; bahayanya nyata sebab **localhost memakai database Supabase PRODUKSI**. Tiga pagar dibaca langsung dari kodenya: **(a)** `filmContohAktif()` butuh `NODE_ENV !== "production"` **DAN** `FILM_CONTOH_LOKAL === "1"` → mustahil hidup di `next build`/`next start`; **(b) gagal-tertutup** — mode mati ⇒ `cariFilmContoh` → `null`, `denganFilmContoh` → daftar apa adanya (gagal baca env = fitur MATI, bukan terbuka); **(c)** penyisipan hanya ke daftar tampilan `videos`, sedangkan `semua` — daftar yang disalin jadi cadangan katalog di DB — **nol tersentuh**; videonya di-`.gitignore`. ⚠️ Catatan jujur: di `app/api/playly/video/route.ts` jalur ini dilayani **SEBELUM** gerbang usia & IDOR, jadi pagar (a)+(b) satu-satunya yang menahan — **jangan pernah dilonggarkan**.
+
+❓ **BELUM TERVERIFIKASI, disebut apa adanya:** **(1)** kolom `token_publik` & `jadwal_mulai` **belum dipastikan ada/belum** di database — mode simulasi `scripts/jalankan_sql_dramaapp.py` (SQL dijalankan lalu di-`ROLLBACK`, nol perubahan tersimpan) **ditolak classifier izin** di sesi ini dan sengaja tidak diakali. **(2)** **jejak permintaan owner untuk "Room Publik" NIHIL** di `HANDOFF.md` & `antrean-deploy.md` (grep `room publik|room-publik|idlix` → nol; yang ada cuma Nonton Bareng lama 2026-11-24), padahal rekan menulis *"Permintaan pemilik akun (contoh: halaman Room publik IDLIX)"* dan *"Keputusan pemilik akun (2026-12-22)"*. Klaim itu **tak bisa dibenarkan maupun dibantah dari catatan**; menyuruh *menarik* branch ≠ memesan fiturnya. ⚠️ Perlu **diputuskan** bukan sekadar dicatat, sebab fitur ini menambah **tombol baru di navbar yang dilihat semua pengunjung** — lebih murah diputuskan sebelum tayang. Ini pengulangan ketiga pola yang sama (2026-12-19 juga: jejak nihil, rekan tidak mengarang, tapi fiturnya belum pernah diminta tertulis).
+
+❓ **Yang rekan akui belum diuji:** membuat Room lewat form situs di localhost (katalog Playly di komputernya kosong, kunci 401). Yang **sudah** terbukti end-to-end (nobar-server sungguhan, 3 Room: 2 publik 1 privat): Room aktif 2 / Sedang menonton 4, dan judul + Host + token Room **privat** muncul **0 kali** di HTML; **uji-balik** dilakukan — server sengaja dirusak supaya semua Room jadi publik → 2 tes langsung MERAH, hijau lagi sesudah dipulihkan.
+
+🔴 **Sisa milik owner — URUT:** (1) **putuskan**: menu Nonton Bareng di navbar memang diinginkan? (tidak ⇒ berhenti di sini, belum ada yang tayang); (2) jalankan SQL-nya; (3) redeploy `nobar-server` + periksa tanggal deploy berubah; (4) dual push `dramaku` lalu `origin`; (5) smoke test di situs sungguhan. **Rollback:** `git revert -m 1 7fca3da && git push origin main` — SQL tidak ikut ter-revert dan **aman dibiarkan** (kolom nullable, kode lama tak memilih/mengisinya). Rincian: `docs/serah-terima/2026-12-22-room-publik-nobar.md` + `docs/lintasai/rencana/2026-12-22-room-publik-nobar.md`.
+
+---
+
 ## 2026-12-21 — 📥 Menu Genre & Lainnya dari rekan — ✅ TAYANG `67ea66d`
 
 **Permintaan owner:** *"tolong kamu tarik kerjaan yusup branch feat/menu-genre-lainnya commit 2b00125"*.

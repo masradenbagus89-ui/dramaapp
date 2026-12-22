@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ambilBerkasVideoPlayly } from "@/lib/playly";
 import { bacaUsiaDinyatakan, cukupUmur } from "@/lib/gerbang-usia";
 import { getPlaylyVideosGabungan } from "@/lib/playly-gabungan";
+import { cariFilmContoh } from "@/lib/film-contoh-lokal";
 import { getPlaylySubtitleIndeksCached, setPlaylyCadangan } from "@/lib/store";
 import { isAdminRequest } from "@/lib/session";
 
@@ -42,6 +43,17 @@ export async function GET(req: NextRequest) {
   // 18/21 yang lolos, selain itu dianggap "tidak menyatakan apa-apa" —
   // gagal-mengunci, tidak pernah dibulatkan ke atas jadi izin (rak owasp A10).
   const usiaDinyatakan = bacaUsiaDinyatakan(kueri.get("usia"));
+
+  // FILM CONTOH LOCALHOST (lib/film-contoh-lokal.ts) — dilayani SEBELUM gerbang
+  // & penyalin cadangan di bawah: film contoh tak boleh sampai ke Playly
+  // maupun ke salinan katalog di DB produksi. Mati di produksi (NODE_ENV).
+  const contoh = cariFilmContoh(id);
+  if (contoh) {
+    return NextResponse.json(
+      { ok: true, videoUrl: contoh.embedUrl, subtitleBahasa: [] },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   // GERBANG (rak owasp -- IDOR): id datang dari browser, jadi tidak boleh
   // dipakai langsung untuk menanyakan berkas apa pun ke Playly. Video yang

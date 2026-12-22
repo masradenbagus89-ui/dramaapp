@@ -46,6 +46,10 @@ export default async function WatchRoomPage(props: PageProps<"/watch-room/[token
 
   const videoId = String(isi.videoId);
   const saya = isi.saya as { nama: string } | null;
+  // Diputuskan DI SERVER: "sudah lewat atau belum" yang dihitung di browser
+  // bisa berbeda dari HTML server (jam berbeda) dan membuat React mengeluh.
+  const jadwal = typeof isi.jadwalMulai === "number" ? isi.jadwalMulai : null;
+  const jadwalMulai = jadwal !== null && jadwal > Date.now() ? jadwal : null;
   return (
     <RuangNobar
       token={token}
@@ -53,6 +57,7 @@ export default async function WatchRoomPage(props: PageProps<"/watch-room/[token
       videoId={videoId}
       poster={alamatGambarVideo(videoId)}
       namaAwal={saya?.nama ?? null}
+      jadwalMulai={jadwalMulai}
     />
   );
 }

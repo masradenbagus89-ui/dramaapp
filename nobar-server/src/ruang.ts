@@ -4,8 +4,10 @@
 // "siapa online, siapa Host, video Host seharusnya di detik berapa". Socket &
 // penyimpanan diurus server.ts. Dengan begitu aturan Room bisa diuji langsung.
 import {
+  MAKS_PESERTA,
   posisiSeharusnya,
   type AksiKontrol,
+  type KartuRoomPublik,
   type PesertaPublik,
   type RuangPublik,
   type StatusPemutaran,
@@ -17,6 +19,10 @@ type Anggota = { db: PesertaDb; soket: Set<string> };
 export class RuangAktif {
   readonly id: string;
   readonly info: RuangPublik;
+  /** Token mentah kalau Room ini publik; null = privat (lihat RuangDb.tokenPublik). */
+  readonly tokenPublik: string | null;
+  readonly dibuat: number;
+  readonly jadwalMulai: number | null;
   status: StatusPemutaran;
   /** true = status berubah sejak terakhir disimpan ke database. */
   kotor = false;
@@ -27,6 +33,9 @@ export class RuangAktif {
   constructor(ruang: RuangDb, status: StatusPemutaran, peserta: PesertaDb[], sekarang: number) {
     this.id = ruang.id;
     this.info = { judul: ruang.judul, videoId: ruang.videoId, poster: ruang.poster };
+    this.tokenPublik = ruang.tokenPublik;
+    this.dibuat = ruang.dibuat;
+    this.jadwalMulai = ruang.jadwalMulai;
     this.status = status;
     for (const p of peserta) this.anggota.set(p.id, { db: p, soket: new Set() });
     // Saat Room baru dimuat belum ada yang tersambung — termasuk Host.
@@ -50,6 +59,33 @@ export class RuangAktif {
     let n = 0;
     for (const a of this.anggota.values()) if (a.soket.size > 0) n++;
     return n;
+  }
+
+  /**
+   * Ringkasan untuk halaman Room Publik.
+   *
+   * null untuk Room PRIVAT (default-deny: tanpa token publik, tak ada yang
+   * boleh keluar) dan untuk Room tanpa penonton online — Room "aktif" di DB
+   * yang kosong cuma akan jadi kartu "Live" berisi nol orang.
+   * Room Terjadwal yang jamnya belum tiba juga null: tempatnya di tab
+   * "Terjadwal", walau sudah ada yang menunggu di dalam.
+   */
+  kartuPublik(sekarang: number): KartuRoomPublik | null {
+    if (!this.tokenPublik) return null;
+    if (this.jadwalMulai !== null && this.jadwalMulai > sekarang) return null;
+    const online = this.jumlahOnline();
+    if (online === 0) return null;
+    const idHost = this.idHost();
+    return {
+      token: this.tokenPublik,
+      judul: this.info.judul,
+      videoId: this.info.videoId,
+      namaHost: idHost ? (this.anggota.get(idHost)?.db.nama ?? null) : null,
+      online,
+      peserta: this.anggota.size,
+      kapasitas: MAKS_PESERTA,
+      dibuat: this.dibuat,
+    };
   }
 
   /** Daftar untuk dikirim ke semua peserta. Host di atas, lalu urut waktu bergabung. */

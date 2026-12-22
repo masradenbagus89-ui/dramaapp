@@ -18,9 +18,13 @@ import {
   rapikanNama,
   rapikanTeks,
   validasiChat,
+  validasiJadwal,
   validasiIdPeserta,
   validasiKontrol,
   validasiLaporan,
+  type DaftarRoomPublik,
+  type KartuRoomPublik,
+  type KartuTerjadwal,
   type PesanPublik,
   type Snapshot,
   type StatusPemutaran,
@@ -59,6 +63,11 @@ const MAKS_BADAN_BYTE = 8 * 1024;
 // saat mencari adegan; laporan Host terjadwal tiap 4 detik.
 const JENDELA_MS = 10_000;
 const BATAS = { semua: 40, chat: 5, kontrol: 20, laporan: 6 } as const;
+/**
+ * Kartu terbanyak di satu balasan Room Publik. Total di kepala halaman tetap
+ * menghitung SEMUA Room publik — yang dipotong cuma daftarnya.
+ */
+const MAKS_KARTU_PUBLIK = 60;
 /** Pesan identik dari orang yang sama dalam jendela ini = spam, ditolak. */
 const JEDA_PESAN_KEMBAR_MS = 15_000;
 
@@ -226,6 +235,16 @@ export function buatServerNobar(opsi: OpsiServer) {
       const judul = rapikanTeks(b.judul, 300);
       const nama = rapikanNama(b.nama);
       if (!videoId || !judul || !nama) return [400, { error: "Data Room tidak lengkap." }];
+      const publik = b.publik === true;
+      const jadwalMulai = validasiJadwal(b.jadwalMulai, Date.now());
+      if (jadwalMulai === "salah") {
+        return [400, { error: "Jadwal harus antara 5 menit sampai 7 hari dari sekarang." }];
+      }
+      // Jadwal ada supaya Room ditemukan di tab Terjadwal — Room privat
+      // berjadwal tak akan pernah terlihat siapa pun. DB juga menolaknya.
+      if (jadwalMulai !== null && !publik) {
+        return [400, { error: "Jadwal hanya untuk Room yang tampil di Room Publik." }];
+      }
       const token = buatRahasiaAcak();
       const kunci = buatRahasiaAcak();
       const ruang = await penyimpanan.buatRuang({
@@ -233,6 +252,11 @@ export function buatServerNobar(opsi: OpsiServer) {
         videoId,
         judul,
         poster: posterSah(b.poster),
+        // Hanya `true` persis yang membuat Room publik — nilai lain apa pun
+        // (tak dikirim, "ya", 1) = privat. Salah tafsir ke arah privat aman;
+        // ke arah publik membuka Room orang ke orang asing.
+        tokenPublik: publik ? token : null,
+        jadwalMulai,
       });
       await penyimpanan.buatPeserta({
         ruangId: ruang.id,
@@ -276,6 +300,40 @@ export function buatServerNobar(opsi: OpsiServer) {
       return [201, { kunci }];
     },
 
+    // Daftar Room Publik — hanya Room yang di memori (ada yang online) DAN
+    // dipilih publik oleh Host-nya. Dihitung dari memori, bukan DB: "siapa
+    // online" memang cuma diketahui di sini.
+    "/internal/publik": async () => {
+      const sekarang = Date.now();
+      const ruang = [...ruangAktif.values()]
+        .map((r) => r.kartuPublik(sekarang))
+        .filter((k): k is KartuRoomPublik => k !== null)
+        // Paling ramai dulu; seri = yang paling baru dimulai.
+        .sort((a, b) => b.online - a.online || b.dibuat - a.dibuat);
+      // Tab Terjadwal dibaca dari DB: Room yang belum mulai biasanya belum
+      // dibuka siapa pun, jadi memang tak ada di memori.
+      const ruangTerjadwal = await penyimpanan.daftarTerjadwal(sekarang, MAKS_KARTU_PUBLIK);
+      const host = await penyimpanan.namaHost(ruangTerjadwal.map((r) => r.id));
+      const terjadwal: KartuTerjadwal[] = ruangTerjadwal.flatMap((r) =>
+        r.tokenPublik && r.jadwalMulai !== null
+          ? [{
+              token: r.tokenPublik,
+              judul: r.judul,
+              videoId: r.videoId,
+              namaHost: host.get(r.id) ?? null,
+              jadwalMulai: r.jadwalMulai,
+            }]
+          : [],
+      );
+      const isi: DaftarRoomPublik = {
+        ruang: ruang.slice(0, MAKS_KARTU_PUBLIK),
+        terjadwal,
+        totalRuang: ruang.length,
+        totalMenonton: ruang.reduce((n, k) => n + k.online, 0),
+      };
+      return [200, isi];
+    },
+
     // Info Room untuk halaman /watch-room — termasuk "apakah saya sudah peserta".
     "/internal/info": async (b) => {
       if (!bentukRahasiaSah(b.token)) return [404, { error: "Undangan tidak ditemukan." }];
@@ -287,7 +345,7 @@ export function buatServerNobar(opsi: OpsiServer) {
         const p = await penyimpanan.pesertaDariKunci(hashRahasia(b.kunci));
         if (p?.ruangId === ruang.id) saya = { nama: p.nama };
       }
-      return [200, { judul: ruang.judul, videoId: ruang.videoId, poster: ruang.poster, saya }];
+      return [200, { judul: ruang.judul, videoId: ruang.videoId, poster: ruang.poster, jadwalMulai: ruang.jadwalMulai, saya }];
     },
   };
 

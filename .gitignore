@@ -127,3 +127,7 @@ data/kumpulan-dokumen.json
 # data nyata" berarti menunggu sampai terlambat. Sejalan dengan
 # data/adminpass.json & data/admins.json di atas.
 data/viewers.json
+
+# Film contoh localhost — dibuat ulang lewat scripts/buat-film-contoh-lokal.mjs,
+# ±100 MB video uji, khusus localhost (lib/film-contoh-lokal.ts). Jangan di-commit.
+public/film-contoh/

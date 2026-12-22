@@ -248,6 +248,40 @@ export function alamatCari(kataKunci: string): string {
 export const MIN_ITEM_MENU = 2;
 
 /**
+ * Tautan LANGSUNG "Nonton Bareng" di bar menu, di antara "Tahun" dan
+ * "Lainnya" (pemilik akun 2026-12-22). Menuju halaman Room Publik.
+ *
+ * 🪤 SENGAJA bukan `NavMenu`: ia tak punya dropdown, sedangkan seluruh aturan
+ * menu (MIN_ITEM_MENU, baris penutup "Lainnya", tes per-menu) mengandaikan
+ * isi pilihan. Memasukkannya ke `buildNavMenus` sebagai menu berisi nol
+ * pilihan berarti melonggarkan aturan itu untuk SEMUA menu.
+ */
+export type TautanBar = { tautan: true; key: string; label: string; href: string };
+
+export const TAUTAN_NOBAR: TautanBar = {
+  tautan: true,
+  key: "nonton-bareng",
+  label: "Nonton Bareng",
+  href: "/nonton-bareng",
+};
+
+/** Menu yang didahului tautan Nonton Bareng. Tak ada menu ini → tautan di akhir. */
+const MENU_SESUDAH_NOBAR = "lainnya";
+
+/**
+ * Urutan isi bar menu: menu dropdown + tautan Nonton Bareng di tempatnya.
+ * SATU sumber urutan untuk navbar desktop (NavMenus) dan panel HP
+ * (MenuKatalogHp) — supaya keduanya tak pernah berbeda urutan.
+ * Katalog kosong (nol menu) = tetap kosong: bar menu memang tak digambar.
+ */
+export function isiBarMenu(menus: NavMenu[]): (NavMenu | TautanBar)[] {
+  if (menus.length === 0) return [];
+  const i = menus.findIndex((m) => m.key === MENU_SESUDAH_NOBAR);
+  const posisi = i === -1 ? menus.length : i;
+  return [...menus.slice(0, posisi), TAUTAN_NOBAR, ...menus.slice(posisi)];
+}
+
+/**
  * Ambang rating IMDb yang ditawarkan menu. Nilainya WAJIB sama dengan yang
  * dikenali `parseRatingKey` di lib/discover.ts — ambang di luar daftar itu
  * diabaikan diam-diam, dan pilihannya akan memulangkan seluruh katalog seolah

@@ -30,6 +30,9 @@ type BarisRuang = {
   poster: string | null;
   status: "aktif" | "berakhir";
   last_activity_at: string;
+  created_at: string;
+  token_publik: string | null;
+  jadwal_mulai: string | null;
 };
 type BarisPeserta = {
   id: string;
@@ -44,7 +47,10 @@ type BarisPesan = { id: number; room_id: string; participant_id: string; body: s
 type BarisStatus = { playing: boolean; position_sec: number; seq: number; updated_at: string };
 
 // Kolom dipilih eksplisit (bukan `*`): kolom baru di tabel tidak ikut terbawa diam-diam.
-const KOLOM_RUANG = "select=id,invite_token_hash,playly_video_id,judul,poster,status,last_activity_at";
+// ⚠️ `token_publik` & `jadwal_mulai` butuh supabase_migrations/2026-12-22_nobar_room_publik.sql
+// dijalankan LEBIH DULU — kolom yang belum ada = semua Room gagal dimuat.
+const KOLOM_RUANG =
+  "select=id,invite_token_hash,playly_video_id,judul,poster,status,last_activity_at,created_at,token_publik,jadwal_mulai";
 const KOLOM_PESERTA = "select=id,room_id,key_hash,display_name,viewer_email,role,joined_at";
 const KOLOM_PESAN = "select=id,room_id,participant_id,body,created_at";
 const KOLOM_STATUS = "select=playing,position_sec,seq,updated_at";
@@ -61,6 +67,9 @@ const keRuang = (b: BarisRuang): RuangDb => ({
   poster: b.poster,
   status: b.status,
   aktivitas: ms(b.last_activity_at),
+  dibuat: ms(b.created_at),
+  tokenPublik: b.token_publik,
+  jadwalMulai: b.jadwal_mulai ? ms(b.jadwal_mulai) : null,
 });
 const kePeserta = (b: BarisPeserta): PesertaDb => ({
   id: b.id,
@@ -124,6 +133,8 @@ export class PenyimpananSupabase implements Penyimpanan {
         playly_video_id: data.videoId,
         judul: data.judul,
         poster: data.poster,
+        token_publik: data.tokenPublik,
+        jadwal_mulai: data.jadwalMulai === null ? null : iso(data.jadwalMulai),
       },
     });
     return keRuang(b);
@@ -228,9 +239,33 @@ export class PenyimpananSupabase implements Penyimpanan {
     });
   }
 
+  async daftarTerjadwal(sekarang: number, batas: number) {
+    const baris = await this.minta<BarisRuang[]>(
+      `watch_rooms?status=eq.aktif&token_publik=not.is.null&jadwal_mulai=gt.${encodeURIComponent(iso(sekarang))}` +
+        `&order=jadwal_mulai.asc&limit=${batas}&${KOLOM_RUANG}`,
+    );
+    return baris.map(keRuang);
+  }
+
+  async namaHost(ruangIds: string[]) {
+    const hasil = new Map<string, string>();
+    if (ruangIds.length === 0) return hasil;
+    // id Room = uuid dari DB sendiri; tetap di-encode supaya bentuk aneh tak memecah query.
+    const daftar = ruangIds.map(encodeURIComponent).join(",");
+    const baris = await this.minta<{ room_id: string; display_name: string }[]>(
+      `watch_participants?room_id=in.(${daftar})&role=eq.host&select=room_id,display_name`,
+    );
+    for (const b of baris) hasil.set(b.room_id, b.display_name);
+    return hasil;
+  }
+
   async bersihkan(sekarang: number, aturan: AturanBersih) {
+    const batasDiam = encodeURIComponent(iso(sekarang - aturan.diamMs));
+    // Room Terjadwal dilewati sampai jamnya + masa diam lewat — lihat `belumMulai`
+    // di penyimpanan.ts (aturan yang sama untuk versi memori).
     const diakhiri = await this.minta<{ id: string }[]>(
-      `watch_rooms?status=eq.aktif&last_activity_at=lt.${encodeURIComponent(iso(sekarang - aturan.diamMs))}&select=id`,
+      `watch_rooms?status=eq.aktif&last_activity_at=lt.${batasDiam}` +
+        `&or=(jadwal_mulai.is.null,jadwal_mulai.lt.${batasDiam})&select=id`,
       { method: "PATCH", prefer: "return=representation", body: { status: "berakhir", ended_at: iso(sekarang) } },
     );
     // ON DELETE CASCADE di skema ikut menghapus peserta, chat, dan status Room-nya.

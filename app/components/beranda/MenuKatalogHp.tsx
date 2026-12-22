@@ -5,15 +5,17 @@ import type { LucideIcon } from "lucide-react";
 import {
   CalendarRange,
   ChevronDown,
+  ChevronRight,
   Clapperboard,
   Compass,
   Flame,
   Globe2,
   Sparkles,
   Tv,
+  Users,
   X,
 } from "lucide-react";
-import type { NavMenu } from "@/lib/nav-katalog";
+import { isiBarMenu, type NavMenu } from "@/lib/nav-katalog";
 import { SheetClose, SheetTitle } from "@/components/ui/sheet";
 import { LATAR_PANEL_KATALOG_HP } from "./shell";
 import { cn } from "@/lib/utils";
@@ -152,7 +154,29 @@ export default function MenuKatalogHp({ menus }: { menus: NavMenu[] }) {
           `dvh`, bukan `vh`: di HP bilah alamat browser menyusut saat digulir
           dan `vh` tidak ikut menyesuaikan. */}
       <div className="max-h-[58dvh] overflow-y-auto px-4 pb-2">
-        {menus.map((m) => {
+        {isiBarMenu(menus).map((m) => {
+          if ("tautan" in m) {
+            // Tautan langsung (Nonton Bareng): rupa baris yang SAMA dengan
+            // kepala grup, tapi panah ke kanan = "pindah halaman", bukan
+            // "buka daftar". `SheetClose` menutup panel begitu diketuk.
+            return (
+              <SheetClose asChild key={m.key}>
+                <Link
+                  href={m.href}
+                  className="flex min-h-14 items-center gap-3 border-b border-stone-700 outline-none last:border-b-0 focus-visible:bg-stone-800"
+                >
+                  <span
+                    className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emas-500/15 text-emas-400"
+                    aria-hidden="true"
+                  >
+                    <Users className="size-[18px]" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-stone-50">{m.label}</span>
+                  <ChevronRight className="size-4 shrink-0 text-stone-400" aria-hidden="true" />
+                </Link>
+              </SheetClose>
+            );
+          }
           const Ikon = IKON_GRUP[m.key] ?? Compass;
           return (
             /* `<details>` bawaan browser, BUKAN state React.

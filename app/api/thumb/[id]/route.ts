@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPlaylyVideosGabunganCached } from "@/lib/playly-gabungan";
+import { cariFilmContoh } from "@/lib/film-contoh-lokal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,12 +48,19 @@ const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const CACHE_DETIK = 300;
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   if (!id || !ID_RE.test(id)) {
     return NextResponse.json({ error: "Id video tidak valid." }, { status: 400 });
+  }
+
+  // Film contoh localhost (lib/film-contoh-lokal.ts): poster berkas lokal.
+  // Alamatnya relatif, jadi dirangkai ke host permintaan ini. Mati di produksi.
+  const contoh = cariFilmContoh(id);
+  if (contoh?.thumbnail) {
+    return NextResponse.redirect(new URL(contoh.thumbnail, req.url), 307);
   }
 
   // GERBANG (rak owasp §1 — broken access/IDOR): id datang dari luar, jadi

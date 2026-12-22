@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LoaderCircle, Users } from "lucide-react";
 import { MAKS_PANJANG_NAMA } from "@/nobar-server/src/kontrak";
+import PilihanRoomPublik from "./PilihanRoomPublik";
 import { useBuatRoom } from "./useBuatRoom";
 
 /**
@@ -26,7 +27,7 @@ import { useBuatRoom } from "./useBuatRoom";
  */
 export default function TombolNobar({ videoId }: { videoId: string }) {
   const [terbuka, setTerbuka] = useState(false);
-  const { nama, setNama, galat, proses, buat } = useBuatRoom();
+  const { nama, setNama, publik, setPublik, jadwal, setJadwal, galat, proses, buat } = useBuatRoom();
 
   if (!terbuka) {
     return (
@@ -63,6 +64,7 @@ export default function TombolNobar({ videoId }: { videoId: string }) {
           className="mt-1 w-full rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
         />
       </label>
+      <PilihanRoomPublik publik={publik} setPublik={setPublik} jadwal={jadwal} setJadwal={setJadwal} />
       {/* `rose-300`, bukan `rose-700`: pesan galat di atas latar gelap harus
           tetap terbaca — itu satu-satunya petunjuk kenapa Room gagal dibuat. */}
       {galat && <p role="alert" className="mt-2 text-xs text-rose-300">{galat}</p>}

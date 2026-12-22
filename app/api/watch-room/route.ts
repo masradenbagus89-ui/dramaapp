@@ -18,7 +18,9 @@ const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * POST /api/watch-room — buat Room Nonton Bareng; pembuatnya jadi Host.
- * Body: { videoId, nama }. Balasan: { token } + cookie HttpOnly kunci Host.
+ * Body: { videoId, nama, publik?, jadwalMulai? }. Balasan: { token } + cookie HttpOnly kunci Host.
+ * `publik: true` = Room tampil di halaman Room Publik (/nonton-bareng); selain
+ * itu privat, hanya bisa dimasuki lewat link undangan.
  */
 export async function POST(req: NextRequest) {
   const mati = guardFitur(nobarAktif(), "Nonton Bareng");
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
   const blok = guardMutation(req, { bucket: "nobar:buat", limit: 5, windowMs: 10 * 60_000 });
   if (blok) return blok;
 
-  const badan = (await req.json().catch(() => null)) as { videoId?: unknown; nama?: unknown } | null;
+  const badan = (await req.json().catch(() => null)) as { videoId?: unknown; nama?: unknown; publik?: unknown; jadwalMulai?: unknown } | null;
   const videoId = typeof badan?.videoId === "string" ? badan.videoId : "";
   const nama = rapikanNama(badan?.nama);
   if (!ID_RE.test(videoId)) return NextResponse.json({ error: "Video tidak valid." }, { status: 400 });
@@ -53,6 +55,10 @@ export async function POST(req: NextRequest) {
     // Poster sengaja TIDAK dikirim: alamat sampul dari penyedia basi dalam 6 jam;
     // halaman Room merakit alamat tetap milik kita sendiri dari videoId.
     poster: null,
+    publik: badan?.publik === true,
+    // Diteruskan apa adanya: nobar-server pemutus tunggal rentang jadwal
+    // (`validasiJadwal`) — dua tempat memeriksa = dua aturan yang bisa menyimpang.
+    jadwalMulai: badan?.jadwalMulai,
   });
   if (kode !== 201 || typeof isi.token !== "string" || typeof isi.kunci !== "string") {
     return NextResponse.json(

@@ -17,6 +17,15 @@ export type RuangDb = {
   status: StatusRuang;
   /** ms epoch */
   aktivitas: number;
+  /** ms epoch — Room dibuat; tampil sebagai "dimulai X menit lalu" di Room Publik. */
+  dibuat: number;
+  /**
+   * Token undangan MENTAH, hanya untuk Room yang Host-nya memilih tampil di
+   * Room Publik. null = privat (bawaan): token tak tersimpan, cuma hash-nya.
+   */
+  tokenPublik: string | null;
+  /** ms epoch jam mulai Room Terjadwal; null = langsung mulai. Hanya untuk Room publik. */
+  jadwalMulai: number | null;
 };
 
 export type PesertaDb = {
@@ -38,7 +47,7 @@ export type PesanDb = {
   dikirim: number;
 };
 
-export type DataRuangBaru = Pick<RuangDb, "tokenHash" | "videoId" | "judul" | "poster">;
+export type DataRuangBaru = Pick<RuangDb, "tokenHash" | "videoId" | "judul" | "poster" | "tokenPublik" | "jadwalMulai">;
 export type DataPesertaBaru = Pick<PesertaDb, "ruangId" | "kunciHash" | "nama" | "email" | "peran">;
 
 export type AturanBersih = {
@@ -53,6 +62,10 @@ export interface Penyimpanan {
   ruangDariToken(tokenHash: string): Promise<RuangDb | null>;
   ruangDariId(id: string): Promise<RuangDb | null>;
   catatAktivitas(ruangId: string, pada: number): Promise<void>;
+  /** Room PUBLIK aktif yang jam mulainya masih di depan, urut paling dekat dulu. */
+  daftarTerjadwal(sekarang: number, batas: number): Promise<RuangDb[]>;
+  /** Nama tampilan Host per Room (id Room → nama). Room tanpa Host tak ada di hasil. */
+  namaHost(ruangIds: string[]): Promise<Map<string, string>>;
   akhiriRuang(ruangId: string, pada: number): Promise<void>;
 
   buatPeserta(data: DataPesertaBaru): Promise<PesertaDb>;
@@ -85,7 +98,8 @@ export class PenyimpananMemori implements Penyimpanan {
   private urutPesan = 0;
 
   async buatRuang(data: DataRuangBaru) {
-    const baris = { ...data, id: crypto.randomUUID(), status: "aktif" as const, aktivitas: Date.now(), berakhirPada: null };
+    const sekarang = Date.now();
+    const baris = { ...data, id: crypto.randomUUID(), status: "aktif" as const, aktivitas: sekarang, dibuat: sekarang, berakhirPada: null };
     this.ruang.set(baris.id, baris);
     return salinRuang(baris);
   }
@@ -100,6 +114,20 @@ export class PenyimpananMemori implements Penyimpanan {
   async catatAktivitas(ruangId: string, pada: number) {
     const r = this.ruang.get(ruangId);
     if (r) r.aktivitas = pada;
+  }
+  async daftarTerjadwal(sekarang: number, batas: number) {
+    return [...this.ruang.values()]
+      .filter((r) => r.status === "aktif" && r.tokenPublik && r.jadwalMulai !== null && r.jadwalMulai > sekarang)
+      .sort((a, b) => (a.jadwalMulai ?? 0) - (b.jadwalMulai ?? 0))
+      .slice(0, batas)
+      .map(salinRuang);
+  }
+  async namaHost(ruangIds: string[]) {
+    const hasil = new Map<string, string>();
+    for (const p of this.peserta.values()) {
+      if (p.peran === "host" && ruangIds.includes(p.ruangId)) hasil.set(p.ruangId, p.nama);
+    }
+    return hasil;
   }
   async akhiriRuang(ruangId: string, pada: number) {
     const r = this.ruang.get(ruangId);
@@ -155,7 +183,7 @@ export class PenyimpananMemori implements Penyimpanan {
     let diakhiri = 0;
     let dihapus = 0;
     for (const r of [...this.ruang.values()]) {
-      if (r.status === "aktif" && sekarang - r.aktivitas > aturan.diamMs) {
+      if (r.status === "aktif" && sekarang - r.aktivitas > aturan.diamMs && !belumMulai(r, sekarang, aturan)) {
         Object.assign(r, { status: "berakhir", berakhirPada: sekarang });
         diakhiri++;
       } else if (r.status === "berakhir" && r.berakhirPada !== null && sekarang - r.berakhirPada > aturan.simpanMs) {
@@ -170,6 +198,15 @@ export class PenyimpananMemori implements Penyimpanan {
   }
 }
 
+/**
+ * Room Terjadwal tidak dihitung "diam" sebelum jamnya tiba (+ masa diam yang
+ * sama sesudahnya). Tanpa ini, Room yang dijadwalkan besok ditutup pembersih
+ * 6 jam kemudian — sebelum sempat dimulai.
+ */
+function belumMulai(r: RuangDb, sekarang: number, aturan: AturanBersih): boolean {
+  return r.jadwalMulai !== null && sekarang - r.jadwalMulai <= aturan.diamMs;
+}
+
 function salinRuang(r: RuangDb): RuangDb {
   return {
     id: r.id,
@@ -179,5 +216,8 @@ function salinRuang(r: RuangDb): RuangDb {
     poster: r.poster,
     status: r.status,
     aktivitas: r.aktivitas,
+    dibuat: r.dibuat,
+    tokenPublik: r.tokenPublik,
+    jadwalMulai: r.jadwalMulai,
   };
 }

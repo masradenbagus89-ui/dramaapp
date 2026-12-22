@@ -63,6 +63,66 @@ export type RuangPublik = {
   poster: string | null;
 };
 
+/**
+ * Satu kartu di halaman Room Publik (jalur internal `/internal/publik`).
+ *
+ * ⚠️ Sengaja TANPA email & id peserta: daftar ini bisa dibaca siapa saja.
+ * `token` hanya ada untuk Room yang Host-nya memilih publik — Room privat
+ * tidak pernah sampai ke bentuk ini.
+ */
+export type KartuRoomPublik = {
+  token: string;
+  judul: string;
+  videoId: string;
+  namaHost: string | null;
+  /** Peserta yang sedang membuka Room (≥1 tab hidup). */
+  online: number;
+  /** Seluruh peserta terdaftar — yang dibatasi MAKS_PESERTA. */
+  peserta: number;
+  kapasitas: number;
+  /** ms epoch */
+  dibuat: number;
+};
+
+/**
+ * Rentang jadwal Room Terjadwal. Paling cepat 5 menit lagi (lebih dekat dari
+ * itu = "mulai sekarang" saja); paling jauh 7 hari — sama dengan umur cookie
+ * peserta & riwayat Room, jadi Host yang membuat jadwal tetap dikenali saat
+ * jamnya tiba.
+ */
+export const JADWAL_MIN_MS = 5 * 60_000;
+export const JADWAL_MAKS_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * Periksa jam mulai kiriman Host.
+ * @returns null = tanpa jadwal (mulai sekarang) · angka = jadwal sah ·
+ *          "salah" = dikirim tapi di luar rentang / bukan angka (tolak 400).
+ */
+export function validasiJadwal(x: unknown, sekarang: number): number | null | "salah" {
+  if (x === undefined || x === null) return null;
+  if (typeof x !== "number" || !Number.isInteger(x)) return "salah";
+  const selisih = x - sekarang;
+  return selisih >= JADWAL_MIN_MS && selisih <= JADWAL_MAKS_MS ? x : "salah";
+}
+
+/** Kartu tab "Terjadwal". Sama seperti kartu Live: TANPA email & id peserta. */
+export type KartuTerjadwal = {
+  token: string;
+  judul: string;
+  videoId: string;
+  namaHost: string | null;
+  /** ms epoch */
+  jadwalMulai: number;
+};
+
+export type DaftarRoomPublik = {
+  ruang: KartuRoomPublik[];
+  terjadwal: KartuTerjadwal[];
+  /** Hitungan atas Room PUBLIK saja — sama dengan yang dilihat di daftar. */
+  totalRuang: number;
+  totalMenonton: number;
+};
+
 export type Snapshot = {
   ruang: RuangPublik;
   saya: { id: string; nama: string; peran: Peran };

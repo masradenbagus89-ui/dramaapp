@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { NavMenu } from "@/lib/nav-katalog";
+import { isiBarMenu, type NavMenu } from "@/lib/nav-katalog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,7 +72,18 @@ export default function NavMenus({ menus }: { menus: NavMenu[] }) {
       aria-label="Menu katalog"
       className="no-scrollbar flex items-center gap-0.5 overflow-x-auto"
     >
-      {menus.map((m) => (
+      {isiBarMenu(menus).map((m) =>
+        "tautan" in m ? (
+          // Tautan langsung (tanpa dropdown) — rupanya sama dengan pemicu menu
+          // supaya bar tetap terbaca satu baris seragam, minus panahnya.
+          <Link
+            key={m.key}
+            href={m.href}
+            className="flex h-9 shrink-0 items-center rounded-sm px-2.5 text-[13px] font-semibold text-white transition-colors outline-none hover:bg-emas-500/15 focus-visible:bg-emas-500/15"
+          >
+            {m.label}
+          </Link>
+        ) : (
         <DropdownMenu key={m.key}>
           <DropdownMenuTrigger className="group flex h-9 shrink-0 items-center gap-1 rounded-sm px-2.5 text-[13px] font-semibold text-white transition-colors outline-none hover:bg-emas-500/15 focus-visible:bg-emas-500/15 data-[state=open]:bg-emas-500/20">
             {m.label}
@@ -120,7 +131,8 @@ export default function NavMenus({ menus }: { menus: NavMenu[] }) {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-      ))}
+        ),
+      )}
     </nav>
   );
 }

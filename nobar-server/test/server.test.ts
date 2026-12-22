@@ -219,3 +219,116 @@ describe("sinkron, izin Host, chat", () => {
     assert.equal(telat.kode, 410);
   });
 });
+
+describe("Room Publik", () => {
+  type Daftar = { ruang: { token: string; namaHost: string | null; online: number; peserta: number }[]; totalRuang: number; totalMenonton: number };
+  const daftar = async () => (await internal("/internal/publik", {})).isi as unknown as Daftar;
+
+  it("Room PRIVAT tidak pernah muncul, walau sedang ada yang menonton", async () => {
+    // Bawaan = privat: field `publik` tidak dikirim sama sekali.
+    const { token, kunci } = await buatRoom();
+    const s = sambung(kunci);
+    await tunggu<Snapshot>(s, EVENT.snapshot);
+    const isi = JSON.stringify(await daftar());
+    assert.ok(!isi.includes(token), "token Room privat bocor ke daftar publik");
+    s.disconnect();
+  });
+
+  it("hanya `publik: true` persis yang membuat Room publik", async () => {
+    // "ya" / 1 = privat. Salah tafsir ke arah publik membuka Room ke orang asing.
+    for (const publik of ["ya", 1, "true"]) {
+      const { kode, isi } = await internal("/internal/ruang", { videoId: "vid_123", judul: "Film Uji", nama: "Hana", publik });
+      assert.equal(kode, 201);
+      const s = sambung(isi.kunci);
+      await tunggu<Snapshot>(s, EVENT.snapshot);
+      assert.ok(!JSON.stringify(await daftar()).includes(isi.token), `publik=${JSON.stringify(publik)} dianggap publik`);
+      s.disconnect();
+    }
+  });
+
+  it("Room publik muncul selama ada yang online, lengkap dengan Host & jumlah penonton", async () => {
+    const { isi } = await internal("/internal/ruang", { videoId: "vid_123", judul: "Film Publik", nama: "Hana", publik: true });
+    const { token, kunci } = isi;
+
+    // Belum ada yang membuka Room → belum "Live", belum tampil.
+    assert.ok(!(await daftar()).ruang.some((k) => k.token === token), "Room tanpa penonton online ikut tampil");
+
+    const host = sambung(kunci);
+    await tunggu<Snapshot>(host, EVENT.snapshot);
+    const a = sambung(await gabung(token, "Adi"));
+    await tunggu<Snapshot>(a, EVENT.snapshot);
+
+    const hasil = await daftar();
+    const kartu = hasil.ruang.find((k) => k.token === token);
+    assert.ok(kartu, "Room publik tidak muncul");
+    assert.equal(kartu.namaHost, "Hana");
+    assert.equal(kartu.online, 2);
+    assert.equal(kartu.peserta, 2);
+    assert.ok(hasil.totalRuang >= 1 && hasil.totalMenonton >= 2);
+    // Data pribadi peserta tidak boleh ikut keluar.
+    assert.ok(!JSON.stringify(hasil).includes("@"), "ada email di daftar publik");
+    assert.ok(!JSON.stringify(hasil).includes(kunci), "kunci peserta bocor");
+
+    host.disconnect();
+    a.disconnect();
+  });
+
+  it("menolak tanpa NOBAR_SECRET yang benar", async () => {
+    const { kode } = await internal("/internal/publik", {}, "salah");
+    assert.equal(kode, 401);
+  });
+});
+
+describe("Room Terjadwal", () => {
+  type Daftar = { ruang: { token: string }[]; terjadwal: { token: string; namaHost: string | null; jadwalMulai: number }[] };
+  const daftar = async () => (await internal("/internal/publik", {})).isi as unknown as Daftar;
+  const JAM = 60 * 60_000;
+
+  it("tampil di tab Terjadwal — BUKAN Live, walau sudah ada yang menunggu di dalam", async () => {
+    const jadwalMulai = Date.now() + 3 * JAM;
+    const { kode, isi } = await internal("/internal/ruang", { videoId: "vid_123", judul: "Film Nanti", nama: "Fernando", publik: true, jadwalMulai });
+    assert.equal(kode, 201);
+    const s = sambung(isi.kunci);
+    await tunggu<Snapshot>(s, EVENT.snapshot);
+
+    const hasil = await daftar();
+    const kartu = hasil.terjadwal.find((k) => k.token === isi.token);
+    assert.ok(kartu, "Room terjadwal tidak muncul di tab Terjadwal");
+    assert.equal(kartu.namaHost, "Fernando");
+    assert.equal(kartu.jadwalMulai, jadwalMulai);
+    assert.ok(!hasil.ruang.some((k) => k.token === isi.token), "Room yang belum mulai ikut tampil Live");
+    s.disconnect();
+  });
+
+  it("jadwal di luar 5 menit–7 hari ditolak", async () => {
+    for (const jadwalMulai of [Date.now() + 60_000, Date.now() + 8 * 24 * JAM, "besok"]) {
+      const { kode } = await internal("/internal/ruang", { videoId: "vid_123", judul: "J", nama: "H", publik: true, jadwalMulai });
+      assert.equal(kode, 400, `jadwal ${jadwalMulai} diterima`);
+    }
+  });
+
+  it("Room PRIVAT tidak boleh berjadwal (tak akan pernah terlihat siapa pun)", async () => {
+    const { kode } = await internal("/internal/ruang", { videoId: "vid_123", judul: "J", nama: "H", jadwalMulai: Date.now() + JAM });
+    assert.equal(kode, 400);
+  });
+});
+
+describe("pembersih Room diam", () => {
+  it("Room Terjadwal TIDAK ditutup sebelum jamnya tiba", async () => {
+    const simpan = new PenyimpananMemori();
+    const JAM = 60 * 60_000;
+    const sekarang = Date.now();
+    const umum = { videoId: "v", judul: "J", poster: null };
+    const biasa = await simpan.buatRuang({ ...umum, tokenHash: "a".repeat(64), tokenPublik: null, jadwalMulai: null });
+    const besok = await simpan.buatRuang({ ...umum, tokenHash: "b".repeat(64), tokenPublik: "T".repeat(43), jadwalMulai: sekarang + 24 * JAM });
+
+    // 7 jam kemudian tanpa aktivitas apa pun (batas diam 6 jam).
+    await simpan.bersihkan(sekarang + 7 * JAM, { diamMs: 6 * JAM, simpanMs: 7 * 24 * JAM });
+    assert.equal((await simpan.ruangDariId(biasa.id))?.status, "berakhir");
+    assert.equal((await simpan.ruangDariId(besok.id))?.status, "aktif", "Room terjadwal ditutup sebelum mulai");
+
+    // 6 jam SESUDAH jam mulainya lewat, tetap diam → baru boleh ditutup.
+    await simpan.bersihkan(sekarang + 31 * JAM, { diamMs: 6 * JAM, simpanMs: 7 * 24 * JAM });
+    assert.equal((await simpan.ruangDariId(besok.id))?.status, "berakhir");
+  });
+});

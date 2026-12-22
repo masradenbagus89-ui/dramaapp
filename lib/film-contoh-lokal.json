@@ -1,0 +1,6 @@
+[
+  { "id": "contoh-kejar-waktu", "judul": "[Contoh] Kejar Waktu", "genre": "Action", "tahun": "2026", "rating": "7.8", "nada": 440, "rona": 0, "warna": "0x7f1d1d" },
+  { "id": "contoh-tawa-pagi", "judul": "[Contoh] Tawa Pagi", "genre": "Comedy", "tahun": "2026", "rating": "6.9", "nada": 523, "rona": 90, "warna": "0x14532d" },
+  { "id": "contoh-rumah-sunyi", "judul": "[Contoh] Rumah Sunyi", "genre": "Horror", "tahun": "2025", "rating": "6.4", "nada": 330, "rona": 180, "warna": "0x1e1b4b" },
+  { "id": "contoh-hujan-juni", "judul": "[Contoh] Hujan Juni", "genre": "Romance", "tahun": "2025", "rating": "7.1", "nada": 392, "rona": 270, "warna": "0x701a75" }
+]

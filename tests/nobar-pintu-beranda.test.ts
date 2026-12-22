@@ -17,7 +17,11 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 
 const FEATURED = "app/components/beranda/FeaturedRow.tsx";
-const HALAMAN = "app/nonton-bareng/page.tsx";
+// Pemilih film pindah ke /nonton-bareng/pilih 2026-12-22; /nonton-bareng kini
+// halaman Room Publik (dijaga tests/nobar-room-publik.test.ts). Tombol beranda
+// tetap ke /nonton-bareng — dari sana "Jelajahi judul" membawa ke pemilih ini.
+const HALAMAN = "app/nonton-bareng/pilih/page.tsx";
+const KOTAK = "app/components/nobar/KotakKosongNobar.tsx";
 const GRID = "app/components/nobar/PilihFilmNobar.tsx";
 const baca = (f: string) => readFileSync(f, "utf-8");
 
@@ -53,7 +57,9 @@ describe("halaman /nonton-bareng tidak pernah jadi jalan buntu", () => {
   // rusak. Dua keadaan gagal WAJIB tetap memberi jalan keluar.
   it("TIDAK memakai notFound() — ia menjawab dengan pesan + tautan /film", () => {
     expect(kodeSaja(HALAMAN)).not.toContain("notFound");
-    expect(baca(HALAMAN)).toContain('href="/film"');
+    // Kotak pesannya kini komponen bersama — jalan keluar bawaannya /film.
+    expect(baca(HALAMAN)).toContain("KotakKosongNobar");
+    expect(baca(KOTAK)).toContain('href: "/film"');
   });
 
   it("menangani DUA keadaan gagal: fitur mati dan daftar film kosong", () => {

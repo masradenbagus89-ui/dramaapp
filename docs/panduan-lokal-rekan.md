@@ -79,6 +79,22 @@ Kalau salah satu di atas yang tidak jalan, **jangan** laporkan sebagai bug dan j
 
 ---
 
+### Jalan keluar: FILM CONTOH localhost (2026-12-22)
+
+Untuk mencoba beranda, pemilih film, dan **Nonton Bareng** (putar · jeda · geser · sinkron)
+tanpa Playly, nyalakan 4 film contoh buatan sendiri (tanpa hak cipta, judulnya berawalan
+`[Contoh]`):
+
+```bash
+node scripts/buat-film-contoh-lokal.mjs        # sekali: buat video ke public/film-contoh/ (±100 MB, di-.gitignore)
+FILM_CONTOH_LOKAL=1 npx next dev -p 3021       # Windows cmd: set FILM_CONTOH_LOKAL=1& npx next dev -p 3021
+```
+
+Videonya memuat **jam berjalan** — buka satu Room di dua jendela, dan sinkron/tidaknya terlihat
+dari angka di layar. Mode ini **mati sendiri di produksi** (`NODE_ENV=production`) dan tak pernah
+masuk salinan katalog di database — lihat `lib/film-contoh-lokal.ts`. Untuk Nonton Bareng, server
+`nobar-server` juga perlu dinyalakan (`nobar-server/README.md` → "Menjalankan di komputer sendiri").
+
 ## 4. Dua jebakan Windows yang sudah terbukti memakan waktu
 
 **a. Hapus `.next` dulu sebelum `npm run build` kalau sedang memverifikasi TAMPILAN.**

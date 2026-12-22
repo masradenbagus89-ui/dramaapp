@@ -55,6 +55,7 @@ import { terapkanJudulManual } from "./judul-video";
 import { tempelUnduhanPlayly } from "./playly-unduhan";
 import { tempelJenisVideo } from "./jenis-video";
 import { urutMenurutTahunRilis } from "./tahun-film";
+import { denganFilmContoh } from "./film-contoh-lokal";
 
 export type PlaylyGabunganResult = {
   /**
@@ -573,5 +574,10 @@ export async function getPlaylyVideosGabungan(): Promise<PlaylyGabunganResult> {
  * lambat 60 detik sesudah notifikasinya tiba, tidak lagi seketika.
  */
 export async function getPlaylyVideosGabunganCached(): Promise<PlaylyGabunganResult> {
-  return rakitGabungan(getPublishedPlaylyWebhookVideosCached);
+  const hasil = await rakitGabungan(getPublishedPlaylyWebhookVideosCached);
+  // Film contoh localhost (lib/film-contoh-lokal.ts) — HANYA ke `videos`.
+  // `semua` sengaja tak disentuh: daftar itu yang disalin ke DB produksi.
+  // Versi tanpa cache di atas juga tak disentuh: ia dipakai gerbang pemutar +
+  // penyalin cadangan; film contoh dilayani lebih dulu di route pemutarnya.
+  return { ...hasil, videos: denganFilmContoh(hasil.videos) };
 }

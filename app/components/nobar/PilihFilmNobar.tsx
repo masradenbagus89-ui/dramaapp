@@ -15,6 +15,7 @@ import { labelGenreGabungan } from "@/lib/genre";
 import { MAKS_PANJANG_NAMA } from "@/nobar-server/src/kontrak";
 import NomorHalaman from "@/app/components/NomorHalaman";
 import { IKON_KOSONG, TEKS_SEKUNDER } from "@/app/components/beranda/shell";
+import PilihanRoomPublik from "./PilihanRoomPublik";
 import { useBuatRoom } from "./useBuatRoom";
 
 /** Sama dengan /film (FILM_PER_HALAMAN): kartu 16:9 lebar, 24 sudah satu layar penuh. */
@@ -24,7 +25,7 @@ export default function PilihFilmNobar({ videos }: { videos: PlaylyVideoPublik[]
   const [halaman, setHalaman] = useState(1);
   const [dipilih, setDipilih] = useState<PlaylyVideoPublik | null>(null);
   const atasRef = useRef<HTMLDivElement>(null);
-  const { nama, setNama, galat, proses, buat } = useBuatRoom();
+  const { nama, setNama, publik, setPublik, jadwal, setJadwal, galat, proses, buat } = useBuatRoom();
 
   const potongan = useMemo(() => pageOfCatalog(videos, halaman, PER_HALAMAN), [videos, halaman]);
 
@@ -159,6 +160,7 @@ export default function PilihFilmNobar({ videos }: { videos: PlaylyVideoPublik[]
                 className="mt-1 w-full rounded-lg border border-zinc-600 bg-zinc-800 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none"
               />
             </label>
+            <PilihanRoomPublik publik={publik} setPublik={setPublik} jadwal={jadwal} setJadwal={setJadwal} />
             {galat && <p role="alert" className="mt-2 text-xs text-rose-300">{galat}</p>}
             <button
               type="submit"

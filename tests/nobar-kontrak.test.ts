@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MAKS_PANJANG_PESAN,
+  MAKS_PESERTA,
   TOLERANSI_SELISIH_DETIK,
   posisiSeharusnya,
   putuskanKoreksi,
@@ -96,9 +97,46 @@ describe("tiket socket", () => {
 });
 
 describe("aturan Room", () => {
-  const ruang = { id: "r1", tokenHash: "h", videoId: "v", judul: "J", poster: null, status: "aktif" as const, aktivitas: 0 };
+  const ruang = {
+    id: "r1", tokenHash: "h", videoId: "v", judul: "J", poster: null, status: "aktif" as const, aktivitas: 0,
+    dibuat: 0, tokenPublik: null as string | null, jadwalMulai: null as number | null,
+  };
   const p = (id: string, peran: "host" | "penonton", bergabung: number) => ({
     id, ruangId: "r1", kunciHash: id, nama: id, email: null, peran, bergabung,
+  });
+
+  describe("kartu Room Publik", () => {
+    const TOKEN = "T".repeat(43);
+    const status = { main: false, posisi: 0, pada: 0, seq: 0 };
+    const peserta = [p("h", "host", 1), p("a", "penonton", 2)];
+
+    it("Room PRIVAT tidak pernah jadi kartu, walau ramai", () => {
+      const r = new RuangAktif(ruang, status, peserta, 0);
+      r.sambung(peserta[0], "s1");
+      r.sambung(peserta[1], "s2");
+      expect(r.kartuPublik(1000)).toBeNull();
+    });
+
+    it("Room publik tanpa penonton online tidak tampil", () => {
+      const r = new RuangAktif({ ...ruang, tokenPublik: TOKEN }, status, peserta, 0);
+      expect(r.kartuPublik(1000)).toBeNull();
+    });
+
+    it("Room Terjadwal yang jamnya BELUM tiba tidak tampil Live (tempatnya tab Terjadwal)", () => {
+      const r = new RuangAktif({ ...ruang, tokenPublik: TOKEN, jadwalMulai: 5000 }, status, peserta, 0);
+      r.sambung(peserta[0], "s1");
+      expect(r.kartuPublik(1000)).toBeNull();
+      expect(r.kartuPublik(5000)).not.toBeNull(); // jamnya tiba → Live
+    });
+
+    it("Room publik yang ditonton = kartu berisi Host & hitungan, tanpa email", () => {
+      const r = new RuangAktif({ ...ruang, tokenPublik: TOKEN, dibuat: 123 }, status, peserta, 0);
+      r.sambung(peserta[1], "s2");
+      expect(r.kartuPublik(1000)).toEqual({
+        token: TOKEN, judul: "J", videoId: "v", namaHost: "h",
+        online: 1, peserta: 2, kapasitas: MAKS_PESERTA, dibuat: 123,
+      });
+    });
   });
 
   it("pengganti Host = penonton ONLINE yang paling lama ikut", () => {

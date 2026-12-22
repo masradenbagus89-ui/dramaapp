@@ -7,10 +7,11 @@
 // paling sering dipakai saat menonton) tak tenggelam di bawah kotak undangan.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Crown, LoaderCircle, RotateCw, Users, Volume2, Wifi, WifiOff } from "lucide-react";
+import { CalendarClock, ChevronLeft, Crown, LoaderCircle, RotateCw, Users, Volume2, Wifi, WifiOff } from "lucide-react";
 import PlaylyPlayer from "@/app/components/player/PlaylyPlayer";
 import { readUser } from "@/lib/auth";
 import { MAKS_PANJANG_NAMA, rapikanNama, TOLERANSI_SELISIH_DETIK } from "@/nobar-server/src/kontrak";
+import { formatJadwal } from "@/lib/room-publik";
 import { useNobar, type Koneksi } from "./useNobar";
 import { useSinkronVideo } from "./useSinkronVideo";
 import ChatNobar from "./ChatNobar";
@@ -38,6 +39,8 @@ type Props = {
   poster: string | null;
   /** null = pengunjung belum masuk Room ini (belum punya cookie peserta). */
   namaAwal: string | null;
+  /** Jam mulai Room Terjadwal yang BELUM tiba; null = tanpa jadwal / sudah lewat. */
+  jadwalMulai: number | null;
 };
 
 export default function RuangNobar(props: Props) {
@@ -48,7 +51,7 @@ export default function RuangNobar(props: Props) {
   return <Room {...props} />;
 }
 
-function Kerangka({ judul, videoId, children }: Props & { children: React.ReactNode }) {
+function Kerangka({ judul, videoId, jadwalMulai, children }: Props & { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
       <header className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
@@ -65,6 +68,16 @@ function Kerangka({ judul, videoId, children }: Props & { children: React.ReactN
         </span>
         <p className="min-w-0 truncate text-sm text-zinc-400">{judul}</p>
       </header>
+      {/* Pengunjung dari tab "Terjadwal" boleh masuk lebih awal — tanpa
+          keterangan ini, video yang diam terbaca seperti pemutar rusak. */}
+      {jadwalMulai !== null && (
+        <p className="mx-auto mb-3 flex max-w-7xl items-center gap-2 px-4 text-sm text-amber-200">
+          <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
+          <span>
+            Dijadwalkan mulai <strong>{formatJadwal(jadwalMulai)}</strong>. Video diputar saat Host memulainya.
+          </span>
+        </p>
+      )}
       {children}
     </main>
   );

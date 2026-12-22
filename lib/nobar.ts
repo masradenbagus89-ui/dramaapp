@@ -13,7 +13,8 @@
 //   NOBAR_INTERNAL_URL  opsional — alamat jaringan privat Railway (lebih cepat,
 //                       tak lewat internet); kosong = pakai NOBAR_PUBLIC_URL.
 // Salah satu kosong → fitur MATI dengan rapi: tombol tak muncul, route 404.
-import { hashRahasia } from "@/nobar-server/src/tiket";
+import { bentukRahasiaSah, hashRahasia } from "@/nobar-server/src/tiket";
+import type { DaftarRoomPublik, KartuRoomPublik, KartuTerjadwal } from "@/nobar-server/src/kontrak";
 
 const PANJANG_RAHASIA_MIN = 32;
 const BATAS_TUNGGU_MS = 8000;
@@ -64,4 +65,62 @@ export async function panggilNobar(jalur: string, badan: object): Promise<Jawaba
   } catch {
     return { kode: 503, isi: { error: "Server Nonton Bareng sedang tidak bisa dihubungi." } };
   }
+}
+
+/**
+ * Daftar Room Publik untuk halaman /nonton-bareng.
+ *
+ * null = server tak bisa dihubungi / membalas bentuk asing. Pemanggil WAJIB
+ * membedakannya dari "nol Room" — "sedang gangguan" dan "belum ada yang
+ * nonton" butuh pesan berbeda.
+ *
+ * Bentuk tiap kartu dicek di sini (bukan dipercaya buta) karena isinya ikut
+ * digambar jadi tautan: token yang tak berbentuk token tak boleh lolos jadi
+ * alamat /watch-room.
+ */
+export async function daftarRoomPublik(): Promise<DaftarRoomPublik | null> {
+  const { kode, isi } = await panggilNobar("/internal/publik", {});
+  if (kode !== 200 || !Array.isArray(isi.ruang)) return null;
+  const ruang = (isi.ruang as unknown[]).filter(kartuSah);
+  // `terjadwal` boleh tak ada: nobar-server versi sebelum tab Terjadwal tak
+  // mengirimnya — itu berarti "nol jadwal", bukan gangguan.
+  const terjadwal = Array.isArray(isi.terjadwal) ? (isi.terjadwal as unknown[]).filter(terjadwalSah) : [];
+  return {
+    ruang,
+    terjadwal,
+    totalRuang: angkaSah(isi.totalRuang) ? isi.totalRuang : ruang.length,
+    totalMenonton: angkaSah(isi.totalMenonton)
+      ? isi.totalMenonton
+      : ruang.reduce((n, k) => n + k.online, 0),
+  };
+}
+
+const angkaSah = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0;
+
+/** Kolom yang sama-sama dimiliki kartu Live & Terjadwal. */
+function dasarKartuSah(k: Record<string, unknown>): boolean {
+  return (
+    bentukRahasiaSah(k.token) &&
+    typeof k.judul === "string" &&
+    typeof k.videoId === "string" &&
+    (k.namaHost === null || typeof k.namaHost === "string")
+  );
+}
+
+function terjadwalSah(x: unknown): x is KartuTerjadwal {
+  if (typeof x !== "object" || x === null) return false;
+  const k = x as Record<string, unknown>;
+  return dasarKartuSah(k) && angkaSah(k.jadwalMulai);
+}
+
+function kartuSah(x: unknown): x is KartuRoomPublik {
+  if (typeof x !== "object" || x === null) return false;
+  const k = x as Record<string, unknown>;
+  return (
+    dasarKartuSah(k) &&
+    angkaSah(k.online) &&
+    angkaSah(k.peserta) &&
+    angkaSah(k.kapasitas) &&
+    angkaSah(k.dibuat)
+  );
 }

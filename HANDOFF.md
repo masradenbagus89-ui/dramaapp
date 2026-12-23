@@ -166,7 +166,7 @@
 
 ---
 
-## 2026-12-23 (ke-2) — 📥 Carousel urut rating dari rekan (Vian) — ⏸️ **SIAP RILIS, BELUM di-push** (`cd1ed44`)
+## 2026-12-23 (ke-2) — 📥 Carousel urut rating dari rekan (Vian) — ✅ **TAYANG** (`a6e04b9`)
 
 Owner: *"cek kerjaan rekan saya vian dan kamu tarik brand nya Branch fix/carousel-rating-film ...
 commit 1898091 ... mengurutkan film di carousel dari rating tertinggi ke terendah"*. Ditarik lewat
@@ -233,18 +233,52 @@ batas atas rating 10 dilepas → merah · batas jumlah kartu dilepas → merah (
 **14 kartu, 14 gambar, 0 kartu tanpa gambar**, urut menurun, terendah 8.0. Gambarnya dari
 `m.media-amazon.com/...._V1_SX600` = poster katalog, bukan thumb pemutar.
 
-🔴 **SISA MILIK OWNER — rilisnya DITAHAN atas permintaan owner sendiri** (*"Tahan, saya mau lihat
-preview dulu"*). `main` lokal **sudah memuat** merge ini tapi **BELUM di-push ke mana pun**:
-- Lihat dulu di preview: **`http://127.0.0.1:3031/`** (server sudah dinyalakan ulang, `next dev`).
-  Yang dicek: rating di kiri atas poster menurun dari kiri ke kanan mulai 8.7, nol kotak hitam,
-  isinya 14 kartu. ⚠️ Video Playly & video drama **memang tidak jalan di localhost** — bukan bug.
-- Kalau sudah puas → bilang "rilis", AI mendorong `git push dramaku main` lalu
-  `git push origin main` (= **TOMBOL RILIS**) + smoke test di `layarindo.online`.
-- **Rollback 1 baris** kalau perlu: `git revert cd1ed44` — nol SQL, nol env baru.
+🎯 **BUKTI TAYANG — diukur di situs sungguhan, bukan ditebak.** Owner memberi izin *"rilis bro
+sekarang"* sesudah menahan rilis untuk melihat preview lebih dulu. Dual push **fast-forward**
+`a88ff79..a6e04b9` ke `dramaku` lalu `origin`; sebelum push diverifikasi **nol commit orang lain
+yang akan tertimpa** (`main..origin/main` = 0, `main..dramaku/main` = 0) dan **kode aplikasi
+IDENTIK dengan yang lolos gerbang** (`git diff cd1ed44 a6e04b9` = cuma `HANDOFF.md` +
+`antrean-deploy.md`, nol berkas kode). Hash dibandingkan ULANG sesudah `git fetch`, bukan
+mengandalkan pesan "berhasil" → `main` = `origin/main` = `dramaku/main` =
+**`a6e04b9a729e2e20248c0b73de5b27fa0c69f0ee`**, selisih **NOL**. Push **`05:36:07Z`** →
+`/api/health` `mulai` **`05:40:03.296Z`** = **236 detik**, `sumberData: "database"` (bukan mode
+berkas). **8 alamat penonton 200** di `layarindo.online`: `/` `/beranda` `/film` `/discover`
+`/katalog` `/nonton-bareng` `/api/dramas` `/api/health` · `/api/dramas` **40 judul**.
 
-⚠️ **Catatan untuk Vian (belum disampaikan):** branch `dramaku/fix/carousel-rating-film` di repo
-cermin masih berisi versi `1898091` yang lama. Kalau dia melanjutkan dari sana, kelima hal di atas
-akan kembali terbawa. Perlu diberi tahu supaya `git fetch` + rebase ke `main` terbaru dulu.
+✅ **CAROUSEL-nya TERBUKTI BENAR DI PRODUKSI, bukan cuma di tes.** Diukur dari HTML yang
+benar-benar dikirim ke browser, di **kedua** halaman yang memakai `siapkanTampilanDepan`:
+
+| | `/` | `/beranda` |
+|---|---|---|
+| kartu di carousel | **14** | **14** |
+| kartu tanpa gambar | **0** | **0** |
+| rating urut tampil | `8.7 → 8.6 → 8.6 → 8.6 → 8.4 → 8.4 → 8.3 → 8.3 → 8.2 → 8.2 → 8.1 → 8.0 → 8.0 → 8.0` | sama persis |
+
+Diperiksa satu per satu: **urut menurun YA** · **semua ≥ ambang 7.8 YA** · **semua ≤ batas atas 10
+YA** · **tepat 14 kartu YA**. ⭐ Dan yang membuktikan saringan `poster` (bukan `thumbnail`)
+benar-benar bekerja di produksi: **14 dari 14** alamat gambar berasal dari sumber poster katalog
+(`m.media-amazon.com/..._V1_SX600`), nol yang jatuh ke thumb pemutar.
+
+✅ **SEKSI BAWAH TIDAK MENIPIS — kekhawatiran sendiri yang diperiksa, bukan diasumsikan aman.**
+Mengembalikan saringan dari `thumbnail` ke `poster` berisiko memangkas seksi bawah, sebab poster
+katalog lebih jarang terisi daripada thumb. Diukur di produksi: **Film Terbaru 20 kartu ·
+Terpopuler 20 · Rekomendasi 20 · Drama Asia 20 — semuanya 0 tanpa gambar.** Nol seksi yang bolong.
+
+🪤 **Alarm palsu yang sempat terbaca seperti kemunduran:** `/nonton-bareng` pada permintaan pertama
+sesudah deploy = **10,9 dtk**, lalu 10,5 → 10,5 → **timeout 90 dtk (HTTP 000)** → baru kemudian
+**0,65 → 0,51 → 0,41 dtk**. Bukan kemunduran dari rilis ini, dan itu **diperiksa bukan ditebak**:
+`app/nonton-bareng/page.tsx` mengimpor `lib/nobar`, `lib/room-publik`, dan komponen nobar —
+**nol irisan** dengan empat berkas yang disentuh rilis ini (`lib/baris-atas.ts`,
+`lib/beranda-catalog.ts`, `app/page.tsx`, `app/beranda/page.tsx`). Polanya sama dengan yang
+tercatat pagi ini di rilis `97fe551` (60 → 27 → 0,90 → 0,49 dtk) = **cache dingin**. ⚠️ Tetap
+dicatat apa adanya karena timeout 90 detiknya **sungguh terjadi**: pemanasannya tidak mulus, dan
+penonton pertama sesudah tiap deploy bisa menunggu belasan detik di halaman itu.
+
+🔴 **SISA MILIK OWNER — satu hal saja, bukan teknis:** beri tahu **Vian** bahwa branch
+`dramaku/fix/carousel-rating-film` di repo cermin **masih berisi `1898091` yang lama**. Kalau dia
+melanjutkan dari sana, kelima hal di atas akan terbawa lagi — minta dia `git fetch` + rebase ke
+`main` terbaru (`a6e04b9`) dulu. **Rollback 1 baris** kalau nanti perlu: `git revert cd1ed44` —
+nol SQL, nol env baru.
 
 🖥️ **Temuan mesin, bukan temuan kode:** `taskkill //PID <pid> //F` di komputer ini **gagal
 berulang** dengan `ERROR: This operation returned because the timeout period expired.` — kadang

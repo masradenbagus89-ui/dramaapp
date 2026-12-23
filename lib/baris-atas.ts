@@ -1,6 +1,40 @@
+// Baris poster paling atas halaman depan (carousel).
+//
+// Owner 2026-11-17: baris ini CUMA film. Drama dan series tinggal di seksi di
+// bawah. Daftar film yang masuk ke sini SUDAH terurut tahun di
+// lib/playly-gabungan.ts — urutan itu masih dipakai sebagai pemecah seri
+// (lihat `siapkanTampilanDepan`), tapi urutan tampilnya sendiri ditentukan
+// RATING sejak owner 2026-12-23.
+
 import { parseRating } from "./format";
 
+/**
+ * Ambang rating IMDb untuk masuk BARIS POSTER PALING ATAS.
+ *
+ * Riwayat angkanya, supaya tak diputar balik tanpa sadar:
+ * - Owner 2026-11-28 memilih 6.0, DIUKUR di beranda produksi: dari 60 kartu
+ *   film yang ratingnya terbaca, mediannya 6.4 dan 41 lolos ambang 6.0 —
+ *   menyaring tanpa membuat barisnya bolong. Sebelum ambang ini ada, baris
+ *   atas memuat rating 3.7 · 4.5 · 4.7 · 4.8 · 4.9, dan itulah yang dikeluhkan.
+ * - Owner 2026-12-23 menaikkannya ke 7.8 (usul rekan di commit 1898091, dipilih
+ *   owner sesudah diberi tahu angka pengukuran 6.0 di atas). Alasannya masuk
+ *   akal sesudah barisnya diurut rating: yang tampil duluan sudah pasti yang
+ *   terbaik, jadi ambang tinggi dipakai untuk memangkas ekornya juga.
+ *
+ * ⚠️ Film TANPA rating ikut tersaring keluar (`parseRating` memulangkan 0).
+ * Itu disengaja: tanpa rating kita tidak punya dasar apa pun untuk menyebutnya
+ * layak tampil paling atas. Mereka tidak hilang dari situs — tetap muncul di
+ * seksi "Film Terbaru" di bawahnya.
+ */
 export const AMBANG_RATING_BARIS_ATAS = 7.8;
+
+/**
+ * Batas ATAS rating yang masih dianggap waras (owner 2026-12-23, ikut usul
+ * rekan). Rating IMDb maksimum 10, jadi angka di atasnya = data rusak dari
+ * penyedia, bukan film luar biasa. Penting justru SETELAH barisnya diurut
+ * rating: satu baris rusak ber-rating 99 akan menduduki kartu pertama halaman
+ * depan selamanya, dan itu tidak memunculkan error apa pun.
+ */
 const MAKS_RATING_BARIS_ATAS = 10;
 
 export type ButirBarisAtas<F, S, D> =
@@ -52,15 +86,26 @@ export function filmLuarBarisAtasLengkap<F extends { id: string }>(
 
 const adaTeks = (nilai: string | null | undefined) => Boolean(nilai?.trim());
 
-/* Rating yang sama mengikuti urutan katalog agar kartu tetap konsisten. */
+/**
+ * Susunan halaman depan: baris hitam film saja, lalu sisa untuk seksi bawah.
+ *
+ * Baris hitam hanya film yang punya POSTER katalog (bukan thumb, aturan Playly
+ * 2026-12-16 — lihat THUMB_KEYS/POSTER_KEYS di lib/playly.ts). Film tanpa
+ * sampul jadi kotak hitam dan tidak dimasukkan. Judul yang sudah di atas tidak
+ * diulang di Film Terbaru. Drama tidak dipotong: semuanya tetap untuk seksi
+ * Series.
+ *
+ * Isi baris atas diurut RATING tertinggi lebih dulu (owner 2026-12-23).
+ */
 export function siapkanTampilanDepan<
-  F extends { id: string; thumbnail?: string | null; rating?: string | null },
-  S extends { id: string; thumbnail?: string | null },
+  F extends { id: string; poster?: string | null; rating?: string | null },
+  S extends { id: string; poster?: string | null },
   D extends { id: string },
 >(sumber: {
   film: F[];
   series: S[];
   drama: D[];
+  jumlahBaris: number;
   jumlahFilm: number;
 }): {
   barisAtas: { jenis: "film"; item: F }[];
@@ -74,18 +119,56 @@ export function siapkanTampilanDepan<
   seriesSisa: S[];
   dramaSisa: D[];
 } {
-  const barisAtas = sumber.film
-    .map((item) => ({ item, rating: parseRating(item.rating ?? undefined) }))
-    .filter(({ rating }) => rating >= AMBANG_RATING_BARIS_ATAS && rating <= MAKS_RATING_BARIS_ATAS)
+  const jumlahBaris = Number.isFinite(sumber.jumlahBaris)
+    ? Math.max(0, Math.floor(sumber.jumlahBaris))
+    : 0;
+  const filmBergambar = sumber.film.filter((v) => adaTeks(v.poster));
+
+  // Rating dibaca SEKALI per film, bukan di dalam pembanding `sort`: pembanding
+  // dipanggil O(n log n) kali, sedangkan katalognya sudah berplafon 20.000
+  // judul (commit 97fe551).
+  const berRating = filmBergambar.map((item) => ({
+    item,
+    rating: parseRating(item.rating ?? undefined),
+  }));
+
+  // Hanya film ber-rating layak yang boleh berdiri paling atas (owner
+  // 2026-11-28, angkanya dinaikkan 2026-12-23) — lihat AMBANG_RATING_BARIS_ATAS
+  // dan MAKS_RATING_BARIS_ATAS.
+  const layakAtas = berRating.filter(
+    ({ rating }) =>
+      rating >= AMBANG_RATING_BARIS_ATAS && rating <= MAKS_RATING_BARIS_ATAS,
+  );
+
+  // JARING PENGAMAN: kalau ambangnya menyapu habis (penyedia sedang sepi, atau
+  // kolom rating belum terisi sama sekali), baris atas jatuh ke perilaku lama
+  // alih-alih menghilang. Baris paling atas yang kosong membuat halaman depan
+  // terbaca RUSAK, dan itu jauh lebih buruk daripada satu-dua judul ber-rating
+  // rendah. Sengaja dipicu hanya saat hasilnya NOL, bukan saat kurang dari
+  // `jumlahBaris`: barisnya memang boleh lebih pendek, owner sudah diberi tahu.
+  // Makin penting sejak ambangnya 7.8 — makin tinggi ambang, makin mudah tersapu.
+  const sumberBarisAtas = layakAtas.length > 0 ? layakAtas : berRating;
+
+  // Diurut DULU, baru dipotong — urutan dua langkah ini tidak boleh dibalik.
+  // Memotong lebih dulu berarti yang tampil adalah `jumlahBaris` film teratas
+  // menurut TAHUN, lalu diurut rating di antara mereka sendiri: hasilnya
+  // TERLIHAT benar (rating menurun rapi) padahal film ber-rating tertinggi di
+  // katalog tidak pernah ikut. Nol error, cuma barisnya salah isi.
+  //
+  // Disalin dulu (`[...]`) karena `sort` mengubah array di tempat; tanpa salinan
+  // ia ikut mengacak `berRating` yang dipakai pemanggil lain di berkas ini.
+  // `sort` JavaScript stabil sejak ES2019, jadi rating yang SAMA tetap memakai
+  // urutan katalog (tahun terbaru lebih dulu).
+  const barisAtas = [...sumberBarisAtas]
     .sort((a, b) => b.rating - a.rating)
+    .slice(0, jumlahBaris)
     .map(({ item }) => ({ jenis: "film" as const, item }));
 
-  const filmBergambar = sumber.film.filter((film) => adaTeks(film.thumbnail));
   return {
     barisAtas,
     filmDiDepan: filmDiLuarBarisAtas(filmBergambar, barisAtas, sumber.jumlahFilm),
     filmSeksi: filmLuarBarisAtasLengkap(filmBergambar, barisAtas),
-    seriesSisa: sumber.series.filter((v) => adaTeks(v.thumbnail)),
+    seriesSisa: sumber.series.filter((v) => adaTeks(v.poster)),
     dramaSisa: sumber.drama,
   };
 }

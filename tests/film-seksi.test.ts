@@ -113,19 +113,17 @@ describe("filmSeksiRekomendasi — rating tertinggi lebih dulu", () => {
 });
 
 describe("kolam `filmSeksi` — sudah bersih sebelum dibagi", () => {
-  const kolamCampuran = (jumlah: number) =>
-    kolam(jumlah).map((film, i) => ({ ...film, thumbnail: film.poster, rating: i < 2 ? "8.0" : "7.7" }));
-
   const dapatkan = (film: FilmUji[]) =>
     siapkanTampilanDepan({
       film,
       series: [],
       drama: [],
+      jumlahBaris: 2,
       jumlahFilm: 3,
     });
 
   it("membuang film yang SUDAH duduk di baris poster atas", () => {
-    const { barisAtas, filmSeksi } = dapatkan(kolamCampuran(6));
+    const { barisAtas, filmSeksi } = dapatkan(kolam(6));
     const diAtas = barisAtas.map((b) => b.item.id);
     expect(diAtas).toEqual(["f0", "f1"]);
     expect(filmSeksi.map((v) => v.id)).toEqual(["f2", "f3", "f4", "f5"]);
@@ -133,22 +131,22 @@ describe("kolam `filmSeksi` — sudah bersih sebelum dibagi", () => {
 
   it("membuang film TANPA sampul — sumber kotak hitam berjejer", () => {
     const campur: FilmUji[] = [
-      { id: "bergambar1", rating: "8.0", thumbnail: "https://contoh/a.jpg" },
-      { id: "kosong", rating: "7.7", thumbnail: "" },
-      { id: "null", rating: "7.7", thumbnail: null },
-      { id: "bergambar2", rating: "8.0", thumbnail: "https://contoh/b.jpg" },
-      { id: "bergambar3", rating: "7.7", thumbnail: "https://contoh/c.jpg" },
+      { id: "bergambar1", rating: "8.0", poster: "https://contoh/a.jpg" },
+      { id: "kosong", rating: "8.0", poster: "" },
+      { id: "null", rating: "8.0", poster: null },
+      { id: "bergambar2", rating: "8.0", poster: "https://contoh/b.jpg" },
+      { id: "bergambar3", rating: "8.0", poster: "https://contoh/c.jpg" },
     ];
     const { filmSeksi } = dapatkan(campur);
     expect(filmSeksi.map((v) => v.id)).toEqual(["bergambar3"]);
-    expect(filmSeksi.every((v) => Boolean(v.thumbnail?.trim()))).toBe(true);
+    expect(filmSeksi.every((v) => Boolean(v.poster?.trim()))).toBe(true);
   });
 
   it("TIDAK dipotong — pembagi jendela butuh melihat kolam utuhnya", () => {
     // `filmDiDepan` dipotong 3 (jumlahFilm), `filmSeksi` tidak. Kalau keduanya
     // ikut terpotong, seksi "Nonton Bareng" kehabisan bahan untuk jendela
     // keduanya dan diam-diam jatuh ke isi yang sama dengan "Film Terbaru".
-    const { filmDiDepan, filmSeksi } = dapatkan(kolamCampuran(10));
+    const { filmDiDepan, filmSeksi } = dapatkan(kolam(10));
     expect(filmDiDepan).toHaveLength(3);
     expect(filmSeksi).toHaveLength(8);
   });

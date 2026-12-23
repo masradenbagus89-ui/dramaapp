@@ -25,7 +25,7 @@ describe("siapkanTampilanDepan", () => {
     id,
     title: id,
     year: tahun,
-    thumbnail: sampul,
+    poster: sampul,
     rating,
   });
   const drama = (id: string, poster: string | null) => ({
@@ -35,18 +35,20 @@ describe("siapkanTampilanDepan", () => {
     posterImage: poster,
   });
 
-  it("baris atas memuat film saja, termasuk film tanpa sampul", () => {
+  it("baris atas tidak memuat kartu tanpa gambar", () => {
     const hasil = siapkanTampilanDepan({
       film: [film("kosong", "2026", null), film("ada", "2026", "https://contoh.test/a.jpg")],
       series: [],
       drama: [drama("drama-ada", "https://contoh.test/d.jpg"), drama("drama-kosong", null)],
+      jumlahBaris: 6,
       jumlahFilm: 10,
     });
     const judulAtas = hasil.barisAtas.map((b) => b.item.id);
 
+    expect(judulAtas).not.toContain("kosong");
     expect(judulAtas).not.toContain("drama-ada");
     expect(judulAtas).not.toContain("drama-kosong");
-    expect(judulAtas).toEqual(["kosong", "ada"]);
+    expect(judulAtas).toEqual(["ada"]);
   });
 
   it("judul di baris atas tidak muncul lagi di seksi bawah", () => {
@@ -58,6 +60,7 @@ describe("siapkanTampilanDepan", () => {
       drama: Array.from({ length: 8 }, (_, i) =>
         drama(`d${i}`, "https://contoh.test/d.jpg"),
       ),
+      jumlahBaris: 6,
       jumlahFilm: 10,
     });
     const idFilmAtas = hasil.barisAtas.map((b) => b.item.id);

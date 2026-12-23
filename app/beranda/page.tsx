@@ -5,7 +5,7 @@ import { MAKS_SERIES_PLAYLY_DI_SEKSI, pisahFilmSeries } from "@/lib/jenis-video"
 import { getPlaylyVideosGabunganCached } from "@/lib/playly-gabungan";
 import { bungkusVideo } from "@/lib/beranda-video";
 import { siapkanTampilanDepan } from "@/lib/baris-atas";
-import { availableGenres } from "@/lib/beranda-catalog";
+import { availableGenres, FEATURED_ROW_COUNT } from "@/lib/beranda-catalog";
 import { buildNavMenus } from "@/lib/nav-katalog";
 import { rakitIndeksSaran } from "@/lib/saran-cari";
 import BadanKatalog from "../components/beranda/BadanKatalog";
@@ -53,11 +53,13 @@ export default async function BerandaPage() {
   const { film, series } = pisahFilmSeries(videos);
   // Sudah terurut TAHUN RILIS sejak dirakit di lib/playly-gabungan.ts; halaman
   // ini sengaja tidak mengurut lagi — alasannya di app/page.tsx.
-  // Sama dengan halaman depan. Jangan diurut ulang di halaman ini.
+  // Sama dengan halaman depan: baris atas diurut rating oleh
+  // siapkanTampilanDepan. Jangan diurut ulang di halaman ini.
   const { barisAtas, filmDiDepan, filmSeksi, seriesSisa, dramaSisa } = siapkanTampilanDepan({
     film,
     series,
     drama: dramas,
+    jumlahBaris: FEATURED_ROW_COUNT,
     jumlahFilm: TAB_GRID_ITEMS,
   });
   const heroItems = barisAtas.map((b) => bungkusVideo(b.item));

@@ -10,7 +10,7 @@ import { rakitIndeksSaran } from "@/lib/saran-cari";
 import LanjutMenonton from "@/app/components/beranda/LanjutMenonton";
 import { TAB_GRID_ITEMS } from "@/lib/tab-katalog";
 import { MAKS_SERIES_PLAYLY_DI_SEKSI, pisahFilmSeries } from "@/lib/jenis-video";
-import { availableGenres } from "@/lib/beranda-catalog";
+import { availableGenres, FEATURED_ROW_COUNT } from "@/lib/beranda-catalog";
 import { buildNavMenus } from "@/lib/nav-katalog";
 import { BADAN_SITUS } from "@/app/components/beranda/shell";
 import { cn } from "@/lib/utils";
@@ -55,11 +55,14 @@ export default async function LandingPage() {
    * halaman cepat atau lambat menyimpang, dan menyimpangnya tak memunculkan
    * error — cuma urutan yang berbeda antar halaman.
    */
-  // Film yang masuk carousel disaring dari seksi bawah oleh siapkanTampilanDepan.
+  // Baris hitam hanya kartu yang punya POSTER katalog, diurut rating tertinggi
+  // lebih dulu, dan judulnya tidak diulang di seksi bawah. Aturannya satu, di
+  // lib/baris-atas.ts — jangan disalin ke halaman ini.
   const { barisAtas, filmDiDepan, filmSeksi, seriesSisa, dramaSisa } = siapkanTampilanDepan({
     film,
     series,
     drama: dramas,
+    jumlahBaris: FEATURED_ROW_COUNT,
     jumlahFilm: TAB_GRID_ITEMS,
   });
   const heroItems = barisAtas.map((b) => bungkusVideo(b.item));

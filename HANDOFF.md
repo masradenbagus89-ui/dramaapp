@@ -166,7 +166,7 @@
 
 ---
 
-## 2026-12-23 — 🎬 Plafon katalog Playly 5.000 → 20.000 — ✅ GERBANG LOLOS, **BELUM di-push** (menunggu izin owner)
+## 2026-12-23 — 🎬 Plafon katalog Playly 5.000 → 20.000 — ✅ **TAYANG** (`97fe551`)
 
 **Pemicunya laporan mitra Playly:** bug #1230 di sisi MEREKA sudah diperbaiki — katalog kini
 mengirim seluruh video, bukan cuma 2.000 terbaru. Mereka minta sisi kita menaikkan
@@ -219,6 +219,32 @@ kita tak menyimpan katalog permanen, `PLAYLY_PUBLIK_TTL_SECONDS = 300` menyegark
 **❓ Belum diukur & sengaja tidak dibangun:** paginasi PARALEL (68 detik → ±15 detik). Jalur lambat
 ini hanya aktif saat kunci ditolak + panel admin, dan panel admin sudah menampilkan film bertahap.
 Ditawarkan ke owner, tidak dikerjakan diam-diam.
+
+🎯 **BUKTI TAYANG, diukur di situs sungguhan bukan ditebak.** Owner memberi izin lewat popup
+("Naikkan sekarang") sesudah disodorkan risiko + cara rollback. Dual push fast-forward
+`419b5b0..97fe551` ke `dramaku` (cermin) lalu `origin` (produksi); sebelum push `git fetch` kedua
+remote → **nol commit rekan yang perlu ditarik**, jadi fast-forward bersih. `/api/health` `mulai`
+**`2026-12-23T04:43:22.198Z`** (sebelumnya `2026-12-22T10:59:11.074Z`) = proses baru sudah mendarat,
+`sumberData: "database"`. **8 alamat penonton 200** di `layarindo.online`: `/` (0,57 dtk) `/beranda`
+(0,45) `/film` (0,39) `/discover` (0,33) `/katalog` (0,40) `/nonton-bareng` `/api/dramas` (0,35, **40
+judul**) `/api/health` (0,21).
+
+🪤 **ALARM PALSU yang hampir saya laporkan sebagai kerusakan:** permintaan PERTAMA ke
+`/nonton-bareng` sesudah deploy **timeout di 60 detik**, percobaan kedua **27 detik**, lalu **0,90**
+dan **0,49 detik**. Itu **cache dingin**, bukan kemunduran dari rilis ini — halaman itu
+`force-dynamic` dan daftar Playly-nya baru terisi pada permintaan pertama. **Yang membuktikan
+bukan salah rilis ini:** jalur normal memakai `/api/videos` dengan **1.082** video, dan plafon LAMA
+(5.000) tak pernah menggigit di angka itu — jumlah panggilannya identik sebelum & sesudah.
+⚠️ Batas jujur: tidak ada pengukuran "sebelum" untuk halaman ini, jadi kesimpulan itu dari
+penalaran atas kode + pola cache, bukan dari perbandingan angka langsung.
+
+⚠️ **TEMUAN SAMPINGAN, bukan dari rilis ini:** `layarindo.com` membalas **301 ke
+`layarindo.online` DAN MEMBUANG alamat halamannya** — `layarindo.com/film` mendarat di beranda
+`.online`, bukan di `/film`. Tautan lama ke halaman dalam `.com` jadi kehilangan tujuan. Belum
+diperiksa apakah itu disengaja; **tidak disentuh** di rilis ini.
+
+**Rollback 1 baris:** `git revert 97fe551 && git push origin main` — nol SQL, nol env baru, jadi
+bersih tanpa sisa di database.
 
 Rencana lengkap: `docs/lintasai/rencana/2026-12-23-plafon-katalog-playly.md`.
 

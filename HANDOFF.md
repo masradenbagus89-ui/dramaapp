@@ -166,6 +166,96 @@
 
 ---
 
+## 2026-12-23 (ke-2) — 📥 Carousel urut rating dari rekan (Vian) — ⏸️ **SIAP RILIS, BELUM di-push** (`cd1ed44`)
+
+Owner: *"cek kerjaan rekan saya vian dan kamu tarik brand nya Branch fix/carousel-rating-film ...
+commit 1898091 ... mengurutkan film di carousel dari rating tertinggi ke terendah"*. Ditarik lewat
+`git fetch dramaku` → merge `--no-ff` ke branch uji `uji/carousel-rating-film`, **nol konflik**.
+Branch rekan **segar**: cuma tertinggal **2 commit** dari `main`, dibuat hari yang sama — §2
+"branch berumur pendek" terpenuhi, dan rekan **tidak** menyentuh tiga berkas catatan milik owner.
+⚠️ Author commit tertulis `Codex <codex@users.noreply.github.com>`, bukan identitas Vian — riwayat
+git masih belum bisa menjawab "siapa mengerjakan" (AGENTS.local.md §7, belum beres).
+
+**Yang diminta owner MEMANG dikerjakan rekan dan DIPERTAHANKAN:** carousel diurut rating
+tertinggi → terendah, ambang rating dinaikkan **6.0 → 7.8**, plus batas atas rating **10**
+(rating di atas 10 = data rusak penyedia; penting justru SESUDAH barisnya diurut rating, sebab
+satu baris rusak ber-rating 99 akan menduduki kartu pertama selamanya). Ambang 7.8 dipilih owner
+lewat popup **sesudah** disodorkan angka pengukuran 6.0 yang lama (41 dari 60 film lolos,
+2026-11-28).
+
+🚨 **TAPI commit itu ikut melepas LIMA hal yang tidak diminta — empat di antaranya rusak SENYAP.**
+Owner memilih mengembalikan keempatnya lewat popup. Semua diukur, bukan dibaca dari kode saja:
+
+1. **Film TANPA sampul ikut masuk carousel, bisa duduk di kartu PERTAMA.** Diukur: film tanpa
+   gambar ber-rating 9.5 menempati posisi 1 → kotak hitam jadi kartu terdepan halaman depan.
+   Tes penjaganya **dibalik**, bukan sekadar dihapus: judul `"baris atas tidak memuat kartu tanpa
+   gambar"` diganti jadi `"termasuk film tanpa sampul"`, dan `expect(judulAtas).not.toContain("kosong")`
+   dibuang. **Dikembalikan.**
+2. **Saringan kartu katalog pindah dari `poster` (tegak 2:3) ke `thumbnail` (melebar 16:9).**
+   Keduanya gambar **BERBEDA** menurut `lib/playly.ts:505-512`, dan `lib/playly.ts:467-471`
+   mencatat larangan Playly 2026-12-16 *"jangan pakai thumb jadi poster"*. Diukur: film yang punya
+   poster katalog tapi belum punya thumb **HILANG total** dari seksi bawah (0 hasil).
+   **Dikembalikan ke `poster`.**
+3. **Batas jumlah kartu (`FEATURED_ROW_COUNT = 14`) dihapus** → carousel memuat semua film yang
+   lolos ambang. Diukur: 500 film lolos → **500 kartu** dimuat sekaligus. Katalog berplafon 20.000
+   judul sejak `97fe551` (rilis pagi ini), jadi angka ini tumbuh sendiri. **Dikembalikan.**
+4. **Jaring pengaman "carousel jangan kosong" dihapus**, dan tes barunya justru **mengunci**
+   perilaku kosong itu sebagai benar. Diukur: 50 film bagus ber-rating 7.5 → carousel **KOSONG**,
+   halaman depan bolong di bagian paling menonjol. Makin penting sejak ambangnya 7.8 — makin
+   tinggi ambang, makin mudah tersapu habis. **Dikembalikan.**
+5. **`npx tsc --noEmit` GAGAL: exit 1, 6 error** di `tests/film-seksi.test.ts` — isi tes diubah ke
+   `thumbnail` tapi definisi tipe `FilmUji` tidak ikut. **Diperbaiki.**
+
+🪤 **PELAJARAN YANG PALING MAHAL DI SESI INI: `vitest` hijau BUKAN bukti typecheck lolos.**
+Branch rekan menjalankan **3.588 tes dengan nol kegagalan** di atas kode yang `tsc`-nya exit 1.
+Sebabnya `vitest` (lewat esbuild) hanya **menjalankan** kode — ia men-transpile tanpa memeriksa
+tipe sama sekali. Jadi "tes hijau" dan "tipe benar" adalah dua klaim berbeda yang gampang
+tertukar. Dibandingkan dengan `main` untuk memastikan ini adil: `main` = **exit 0, nol error**,
+jadi keenamnya memang dibawa `1898091`. **Aturan: jangan pernah menyimpulkan branch sehat dari
+vitest saja — gerbang `tsc` wajib dijalankan terpisah.**
+
+⚙️ **URUTAN OPERASI yang kini dikunci di `lib/baris-atas.ts`:** saring poster → saring rating →
+jaring pengaman → **URUT rating** → **POTONG `jumlahBaris`**. Mengurut SESUDAH memotong adalah
+bug senyap paling mudah terjadi di sini: hasilnya **TERLIHAT benar** (rating menurun rapi) padahal
+yang tampil cuma 14 film teratas menurut TAHUN yang diurut di antara mereka sendiri — film
+ber-rating tertinggi di katalog **tidak pernah ikut**. Ada tes khusus untuk itu, dan tes itu
+sudah diuji-balik.
+
+✅ **GERBANG LOLOS 5/5** (`npm run gerbang`, exit 0): hapus `.next` → **build sukses** → `tsc`
+**0 error** (dari 6) → **247 berkas / 3.598 tes** (dari 3.588, +10 penjaga) → **0 berkas rahasia**
+di antrean push. 🔬 **Kelima pengaman DIUJI-BALIK** — tiap satu sengaja dilepas lalu dipastikan
+tesnya **MERAH**, kode dipulihkan, diverifikasi identik dengan cadangan: urutan sort↔slice ditukar
+→ merah · saringan poster dilepas → merah (2 tes) · jaring pengaman dilepas → merah (2 tes) ·
+batas atas rating 10 dilepas → merah · batas jumlah kartu dilepas → merah (5 tes).
+
+🎯 **Bukti dari server yang sungguhan melayani** (bukan dari tes): carousel `/` menampilkan
+`8.7 → 8.6 → 8.6 → 8.6 → 8.4 → 8.4 → 8.3 → 8.3 → 8.2 → 8.2 → 8.1 → 8.0 → 8.0 → 8.0` —
+**14 kartu, 14 gambar, 0 kartu tanpa gambar**, urut menurun, terendah 8.0. Gambarnya dari
+`m.media-amazon.com/...._V1_SX600` = poster katalog, bukan thumb pemutar.
+
+🔴 **SISA MILIK OWNER — rilisnya DITAHAN atas permintaan owner sendiri** (*"Tahan, saya mau lihat
+preview dulu"*). `main` lokal **sudah memuat** merge ini tapi **BELUM di-push ke mana pun**:
+- Lihat dulu di preview: **`http://127.0.0.1:3031/`** (server sudah dinyalakan ulang, `next dev`).
+  Yang dicek: rating di kiri atas poster menurun dari kiri ke kanan mulai 8.7, nol kotak hitam,
+  isinya 14 kartu. ⚠️ Video Playly & video drama **memang tidak jalan di localhost** — bukan bug.
+- Kalau sudah puas → bilang "rilis", AI mendorong `git push dramaku main` lalu
+  `git push origin main` (= **TOMBOL RILIS**) + smoke test di `layarindo.online`.
+- **Rollback 1 baris** kalau perlu: `git revert cd1ed44` — nol SQL, nol env baru.
+
+⚠️ **Catatan untuk Vian (belum disampaikan):** branch `dramaku/fix/carousel-rating-film` di repo
+cermin masih berisi versi `1898091` yang lama. Kalau dia melanjutkan dari sana, kelima hal di atas
+akan kembali terbawa. Perlu diberi tahu supaya `git fetch` + rebase ke `main` terbaru dulu.
+
+🖥️ **Temuan mesin, bukan temuan kode:** `taskkill //PID <pid> //F` di komputer ini **gagal
+berulang** dengan `ERROR: This operation returned because the timeout period expired.` — kadang
+malah exit 0 tanpa pesan sementara prosesnya tetap hidup. `Stop-Process -Id <pid> -Force` atas PID
+yang **sama** berhasil seketika. Dan PID yang terlihat sebagai server (`npx ... next dev -p 3031`,
+PID 149432) **bukan pemegang port** — `netstat -ano` menunjuk PID **797736** (rantai npx → cmd →
+node). Mematikan PID npx saja = port tetap melayani, dan `rm -rf .next` di langkah 1 gerbang akan
+menabrak server yang masih hidup.
+
+---
+
 ## 2026-12-23 — 🎬 Plafon katalog Playly 5.000 → 20.000 — ✅ **TAYANG** (`97fe551`)
 
 **Pemicunya laporan mitra Playly:** bug #1230 di sisi MEREKA sudah diperbaiki — katalog kini

@@ -5,7 +5,7 @@ import { MAKS_SERIES_PLAYLY_DI_SEKSI, pisahFilmSeries } from "@/lib/jenis-video"
 import { getPlaylyVideosGabunganCached } from "@/lib/playly-gabungan";
 import { bungkusVideo } from "@/lib/beranda-video";
 import { siapkanTampilanDepan } from "@/lib/baris-atas";
-import { availableGenres, FEATURED_ROW_COUNT } from "@/lib/beranda-catalog";
+import { availableGenres } from "@/lib/beranda-catalog";
 import { buildNavMenus } from "@/lib/nav-katalog";
 import { rakitIndeksSaran } from "@/lib/saran-cari";
 import BadanKatalog from "../components/beranda/BadanKatalog";
@@ -58,7 +58,6 @@ export default async function BerandaPage() {
     film,
     series,
     drama: dramas,
-    jumlahBaris: FEATURED_ROW_COUNT,
     jumlahFilm: TAB_GRID_ITEMS,
   });
   const heroItems = barisAtas.map((b) => bungkusVideo(b.item));

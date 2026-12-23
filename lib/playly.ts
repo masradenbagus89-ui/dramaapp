@@ -1109,22 +1109,64 @@ const PLAYLY_LIMIT_PER_HALAMAN = 100;
  *
  * 5.000 dipilih dengan ukuran nyata di tangan (697 dan 1.997 di atas), jadi
  * ±7x ruang tumbuh — bukan angka tebakan.
+ *
+ * 🔺 DINAIKKAN JADI 20.000 pada 2026-12-23, sesudah Playly memperbaiki bug #1230
+ * di sisi MEREKA (sampai saat itu katalog cuma mengirim 2.000 video terbaru).
+ * Diukur langsung hari itu dengan kunci mitra produksi:
+ *   /api/catalog : melayani 100 per panggilan, total 8.608 — LEWAT plafon 5.000.
+ *   /api/videos  : melayani 50 per panggilan, total 1.082 — masih aman.
+ *
+ * Yang membuatnya mendesak bukan angka 8.608 itu sendiri, melainkan SEBARANNYA:
+ * dari 1.079 video milik 3 akun kita yang ada di dalam katalog, 824 duduk di atas
+ * posisi 5.000 (urutannya tersebar dari 534 sampai 8.363). Jadi tiap kali kunci
+ * mitra ditolak dan situs turun ke jalur katalog (terbukti terjadi 2026-08-26),
+ * penyaring kreator di bawah cuma kebagian ±255 dari 1.079 video kita — 76%
+ * katalog lenyap dari halaman penonton tanpa satu pun error muncul.
  */
-const PLAYLY_MAKS_VIDEO = 5_000;
+const PLAYLY_MAKS_VIDEO = 20_000;
+
+/**
+ * Halaman TERKECIL yang pernah benar-benar dilayani Playly — diukur, bukan ditebak:
+ * /api/videos membalas 50 walau diminta 100 (2026-12-01, diukur ulang 2026-12-23).
+ * Dipakai menurunkan plafon panggilan di bawah; jangan diubah tanpa mengukur ulang.
+ */
+const PLAYLY_HALAMAN_TERKECIL = 50;
 
 /**
  * Pengaman KEDUA: sebanyak-banyaknya panggilan HTTP sekali telusur.
  *
  * Plafon video di atas tidak cukup sendirian. Playly yang membalas sedikit
  * video per halaman sambil terus bilang `hasMore` akan membuat server kita
- * memanggil ratusan kali sebelum plafon video tersentuh, dan halaman yang
- * menunggunya menggantung. Inilah yang menjaga hal itu.
+ * memanggil ratusan kali sebelum plafon video tersentuh.
  *
- * 150 x 50 (ukuran halaman mitra terukur) = 7.500, di atas plafon video — jadi
- * dalam keadaan wajar pengaman VIDEO yang bicara duluan, dan angka ini hanya
- * bekerja saat balasan Playly tidak masuk akal.
+ * 🪤 ANGKANYA SENGAJA DITURUNKAN DARI PLAFON VIDEO, bukan ditulis lepas (2026-12-23).
+ * Sampai hari itu isinya angka mati `150`, dan angka mati itu diam-diam berarti
+ * plafon isi yang BERBEDA di tiap jalur: 150 x 50 = 7.500 video di jalur mitra,
+ * tapi 150 x 100 = 15.000 di katalog. Itu penyakit yang sama persis dengan bug
+ * tembok-500 (2026-12-01) — pengaman yang isinya ditentukan ukuran halaman server
+ * LAWAN, bukan kita. Diturunkan begini, ia mustahil menggigit sebelum
+ * PLAYLY_MAKS_VIDEO; perannya tinggal satu, yaitu jaring kalau balasan Playly
+ * tidak masuk akal (mis. 1 video per halaman sambil terus bilang masih ada).
  */
-const PLAYLY_MAKS_PANGGILAN = 150;
+const PLAYLY_MAKS_PANGGILAN = Math.ceil(PLAYLY_MAKS_VIDEO / PLAYLY_HALAMAN_TERKECIL);
+
+/**
+ * Pengaman KETIGA: anggaran WAKTU sekali telusur.
+ *
+ * KENAPA ADA (2026-12-23): menjadikan plafon panggilan turunan di atas (400)
+ * menghapus satu-satunya hal yang dulu menahan server kita menelusuri berlarut.
+ * Dan satuan yang benar untuk "jangan menggantung" memang DETIK — bukan jumlah
+ * panggilan, yang lamanya ditentukan kecepatan Playly dan bukan oleh kita.
+ *
+ * 180 detik dipilih dari ukuran nyata: telusur penuh katalog 8.608 video memakan
+ * 67,7 detik pada 2026-12-23 (86 panggilan, rata-rata 0,79 detik, terlama 3,1
+ * detik). Jadi ini ±2,6x keadaan wajar, dan longgarnya DISENGAJA — tugasnya
+ * menahan telusur yang tak berujung, bukan mengatur kecepatan. Memotong katalog
+ * yang sah adalah kerusakan senyap yang tak pernah dilaporkan siapa pun;
+ * menggantung di jalur cadangan yang jarang itu terlihat, dan masih ditopang
+ * salinan cadangan di database.
+ */
+const PLAYLY_ANGGARAN_MS = 180_000;
 
 /** Tempel limit & offset ke alamat, tanpa merusak query yang mungkin sudah ada. */
 function urlHalamanPlayly(baseUrl: string, offset: number): string {
@@ -1219,6 +1261,7 @@ async function ambilSemuaHalamanPlayly(
   // kali. Tanpa ini ia akan muncul dobel di halaman penonton.
   const sudahAda = new Set<string>();
   let offset = 0;
+  const mulai = Date.now();
 
   for (let panggilan = 1; panggilan <= PLAYLY_MAKS_PANGGILAN; panggilan++) {
     const hasil = await ambilSatuHalamanPlayly(
@@ -1243,6 +1286,20 @@ async function ambilSemuaHalamanPlayly(
       console.warn(
         `[playly] berhenti di plafon ${PLAYLY_MAKS_VIDEO} video (${videos.length} terambil); ` +
           "Playly masih menyatakan ada lagi. Naikkan PLAYLY_MAKS_VIDEO kalau ini bukan kekeliruan.",
+      );
+      return { videos, rejected };
+    }
+
+    // Anggaran waktu diperiksa di tempat yang sama dan dengan sikap yang sama:
+    // yang sudah terlanjur terambil tetap dipakai, yang dihentikan cuma
+    // permintaan BERIKUTNYA. Dicatat berisik supaya daftar yang kurang tidak
+    // pernah terbaca seperti daftar yang lengkap.
+    const lewatMs = Date.now() - mulai;
+    if (lewatMs >= PLAYLY_ANGGARAN_MS) {
+      console.warn(
+        `[playly] berhenti setelah ${Math.round(lewatMs / 1000)} detik ` +
+          `(anggaran ${PLAYLY_ANGGARAN_MS / 1000} detik, ${videos.length} video terambil); ` +
+          "Playly membalas terlalu lambat — daftar ini KURANG, bukan lengkap.",
       );
       return { videos, rejected };
     }

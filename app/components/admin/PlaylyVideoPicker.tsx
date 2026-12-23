@@ -49,14 +49,24 @@ type Status = "loading" | "error" | "empty" | "ready";
  * yang dipakai sampai 2026-12-01 memotong daftar tepat di 500, karena Playly
  * cuma melayani 50 video per panggilan di jalur mitra (diukur hari itu: mereka
  * punya 697). Alasan lengkapnya ada di komentar PLAYLY_MAKS_VIDEO.
+ *
+ * 🔺 Dinaikkan bareng sisi server pada 2026-12-23 (katalog Playly terukur 8.608
+ * video). Angka di sini WAJIB sama dengan PLAYLY_MAKS_VIDEO: kalau cuma server
+ * yang naik, panel ini tetap berhenti di 5.000 dan perbaikannya terbaca gagal
+ * padahal servernya sudah benar. Dijaga tes "plafon kembar" di
+ * tests/playly-paginasi.test.ts, yang membaca kedua berkas dan membandingkannya.
  */
-const MAKS_VIDEO_DAFTAR = 5_000;
+const MAKS_VIDEO_DAFTAR = 20_000;
 
 /**
  * Pengaman kedua, menyalin PLAYLY_MAKS_PANGGILAN: menjaga browser tidak
  * memanggil tanpa henti kalau tiap halaman isinya kelewat sedikit.
+ *
+ * 400 = PLAYLY_MAKS_VIDEO (20.000) dibagi halaman terkecil yang pernah dilayani
+ * Playly (50). Diturunkan begitu supaya ia tidak diam-diam jadi plafon isi yang
+ * lebih ketat dari plafon video — kesalahan yang persis bikin tembok-500 dulu.
  */
-const MAKS_PANGGILAN_DAFTAR = 150;
+const MAKS_PANGGILAN_DAFTAR = 400;
 type Pesan = { type: "ok" | "error"; text: string };
 
 export type PilihanDrama = { id: string; title: string; episodes: number };

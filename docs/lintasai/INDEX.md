@@ -236,3 +236,4 @@
 - [2026-08-13-imdb-detail-drama.md](./rencana/2026-08-13-imdb-detail-drama.md) — detail film dari ID IMDb (OMDb), simpan metadata, tampil di halaman drama
 - [2026-10-09 Halaman depan ala LK21 + pindah ke E:](rencana/2026-10-09-halaman-depan-ala-lk21.md) — tema terang ber-scope, hero, bar akun, seksi grid, seksi Film Terbaru; project pindah ke E:\dramaapp
 - [2026-10-10 Seksi baris geser + kaki situs 4 kolom](rencana/2026-10-10-seksi-baris-geser-footer.md) — seksi halaman depan jadi baris geser berpanah (bentuknya berputar 3x dalam 2 hari), tombol Semua, tab SERIES TERBARU, nomor halaman di /film
+- [2026-12-23 Plafon katalog Playly 5.000 -> 20.000](rencana/2026-12-23-plafon-katalog-playly.md) — katalog mitra terukur 8.608 video; 824 dari 1.079 video kita duduk di atas posisi 5.000, jadi saat kunci ditolak 76% katalog lenyap dari halaman penonton tanpa error. Plafon panggilan jadi TURUNAN plafon video + pengaman waktu baru.

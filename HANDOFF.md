@@ -166,6 +166,64 @@
 
 ---
 
+## 2026-12-23 — 🎬 Plafon katalog Playly 5.000 → 20.000 — ✅ GERBANG LOLOS, **BELUM di-push** (menunggu izin owner)
+
+**Pemicunya laporan mitra Playly:** bug #1230 di sisi MEREKA sudah diperbaiki — katalog kini
+mengirim seluruh video, bukan cuma 2.000 terbaru. Mereka minta sisi kita menaikkan
+`PLAYLY_MAKS_VIDEO`. Owner menyetujui pengerjaannya 23 Des 2026.
+
+**Diukur sendiri hari itu ke server Playly dengan kunci mitra produksi — bukan mengutip pesan mitra:**
+
+| Jalur | Dilayani per panggilan | Total Playly punya | Plafon lama 5.000 |
+|---|---|---|---|
+| `/api/catalog` (semua kreator) | 100 | **8.608** | ❌ terpotong |
+| `/api/videos` (akun kita) | 50 | **1.082** | ✅ aman |
+
+Telusur penuh katalog: **86 panggilan, 67,7 detik** (rata 0,79 d, terlama 3,1 d).
+
+🪤 **Yang menentukan bukan angka 8.608, tapi SEBARANNYA.** Dari **1.079** video milik 3 akun kita
+di dalam katalog (ayy 622, tbchairulm 367, coklat 90), posisinya tersebar dari urutan **534 sampai
+8.363** — dan **824 di antaranya duduk di atas posisi 5.000**. Jadi tiap kali kunci mitra ditolak
+dan situs turun ke jalur katalog (terbukti pernah terjadi 2026-08-26), penyaring kreator cuma
+kebagian ±255 dari 1.079 video kita: **76% katalog lenyap dari halaman penonton, nol error**.
+Jalur normal (kunci sehat) tidak terdampak sama sekali — itulah kenapa gejalanya tak terlihat
+sehari-hari.
+
+**Yang diubah (3 berkas):**
+1. `lib/playly.ts` — `PLAYLY_MAKS_VIDEO` 5.000 → **20.000**.
+2. `lib/playly.ts` — `PLAYLY_MAKS_PANGGILAN` tidak lagi angka mati `150`, melainkan
+   **turunan** `PLAYLY_MAKS_VIDEO / PLAYLY_HALAMAN_TERKECIL (50)` = 400. Angka mati itu diam-diam
+   berarti plafon isi BERBEDA per jalur (150×50 = 7.500 di mitra, 150×100 = 15.000 di katalog) —
+   penyakit yang sama persis dengan bug tembok-500 (2026-12-01).
+3. `lib/playly.ts` — pengaman KETIGA baru: `PLAYLY_ANGGARAN_MS = 180.000` (3 menit). Melonggarkan
+   plafon panggilan menghapus satu-satunya penahan telusur berlarut, dan satuan yang benar untuk
+   "jangan menggantung" memang DETIK. 180 detik = ±2,6x waktu terukur, sengaja longgar.
+4. `app/components/admin/PlaylyVideoPicker.tsx` — plafon kembar di browser disamakan (20.000 / 400).
+   Tanpa ini panel admin tetap mentok 5.000 dan perbaikannya terbaca gagal padahal server sudah benar.
+
+**Bukti, bukan klaim:** `npm run gerbang` **LOLOS** — build sukses, `tsc` **0 error**,
+**247 berkas tes / 3.593 tes hijau**, 0 berkas rahasia. Tes penjaga naik 15 → **19** di
+`tests/playly-paginasi.test.ts`, dan keempat penjaga baru **diuji-balik**: plafon dikembalikan ke
+5.000 → merah; plafon panggilan dikembalikan jadi 150 mati → merah; plafon browser ditinggal 5.000
+→ merah; anggaran waktu dinonaktifkan → merah.
+
+**Yang sudah dicek dan TIDAK bisa menolong:** katalog Playly **tidak punya** penyaring kreator —
+`?creator=`, `?creators=`, `?q=`, `?search=`, `?username=`, `?channel=` semuanya diabaikan
+(`total` tetap 8.608). Jadi telusur penuh memang satu-satunya jalan di jalur katalog.
+
+**Saran mitra yang sudah kedaluwarsa:** mereka menawarkan "ikuti `hasMore`" — itu **sudah
+dikerjakan sejak 2026-09-14** (`lib/playly.ts` baris 1192). Yang menghentikan di 5.000 adalah plafon
+pengaman kita sendiri. Permintaan mereka yang kedua (ambil-ulang penuh manual) **tidak perlu**: sisi
+kita tak menyimpan katalog permanen, `PLAYLY_PUBLIK_TTL_SECONDS = 300` menyegarkan sendiri ≤5 menit.
+
+**❓ Belum diukur & sengaja tidak dibangun:** paginasi PARALEL (68 detik → ±15 detik). Jalur lambat
+ini hanya aktif saat kunci ditolak + panel admin, dan panel admin sudah menampilkan film bertahap.
+Ditawarkan ke owner, tidak dikerjakan diam-diam.
+
+Rencana lengkap: `docs/lintasai/rencana/2026-12-23-plafon-katalog-playly.md`.
+
+---
+
 ## 2026-12-22 — 📥 Room Publik Nonton Bareng dari rekan — ✅ **TAYANG & BERFUNGSI PENUH** (`264badc`) — SQL dijalankan AI + diverifikasi dari database, `nobar-server` ikut ter-redeploy sendiri
 
 Owner: *"kamu tarik brand yang di kerjakan yusup Branch: feat/room-publik-nobar (repo dramaku, commit 5f20681)"*.

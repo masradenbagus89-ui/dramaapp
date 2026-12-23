@@ -259,31 +259,35 @@ describe("pengaman paginasi", () => {
     return diminta;
   }
 
-  it("Playly yang TAK PERNAH habis dihentikan di plafon 5.000 video", async () => {
+  it("Playly yang TAK PERNAH habis dihentikan di plafon 20.000 video", async () => {
     // Pengaman utama: kalau tiap halaman terus memberi video baru sambil bilang
     // masih ada lagi, tanpa batas ini server kita berputar tanpa henti dan
     // halaman penonton menggantung. Halaman 100-an: plafon VIDEO yang menggigit
-    // duluan (50 panggilan x 100), bukan plafon panggilan.
+    // duluan (200 panggilan x 100), bukan plafon panggilan.
     const diminta = pasangPlaylyTakHabis(100);
     pakaiKunci(true);
 
     const hasil = await fetchPlaylyVideosKita(CONFIG);
 
-    expect(hasil.videos).toHaveLength(5_000);
-    expect(diminta).toHaveLength(50);
+    expect(hasil.videos).toHaveLength(20_000);
+    expect(diminta).toHaveLength(200);
     expect(hasil.error).toBeNull();
   });
 
-  it("halaman kelewat kecil dihentikan di plafon 150 panggilan, bukan menggantung", async () => {
+  it("halaman kelewat kecil dihentikan di plafon 400 panggilan, bukan menggantung", async () => {
     // Pengaman kedua. Plafon video tidak cukup sendirian: 1 video per halaman
-    // berarti 5.000 panggilan HTTP sebelum plafon itu tersentuh.
+    // berarti 20.000 panggilan HTTP sebelum plafon itu tersentuh.
+    //
+    // 400 bukan angka lepas — ia PLAYLY_MAKS_VIDEO (20.000) dibagi halaman
+    // terkecil yang pernah Playly layani (50). Lihat penjaga turunannya di
+    // describe "PENJAGA 2026-12-23" di bawah.
     const diminta = pasangPlaylyTakHabis(1);
     pakaiKunci(true);
 
     const hasil = await fetchPlaylyVideosKita(CONFIG);
 
-    expect(diminta).toHaveLength(150);
-    expect(hasil.videos).toHaveLength(150);
+    expect(diminta).toHaveLength(400);
+    expect(hasil.videos).toHaveLength(400);
     expect(hasil.error).toBeNull();
   });
 
@@ -385,5 +389,132 @@ describe("satu halaman admin — jangan menunggu seluruh daftar", () => {
     expect(hasil.videos.map((v) => v.title)).toContain("Video ke-21");
     expect(hasil.videos.map((v) => v.title)).not.toContain("Video ke-1");
     expect(hasil.offsetBerikutnya).toBe(40);
+  });
+});
+
+// ===========================================================================
+// PENJAGA 2026-12-23 — katalog Playly tembus 8.000 video
+//
+// Playly memperbaiki bug #1230 di sisi mereka (dulu katalog cuma mengirim 2.000
+// video terbaru). Begitu perbaikan itu tayang, katalog mereka terukur 8.608
+// video — lewat plafon 5.000 milik kita. Angka-angka di bawah bukan karangan:
+// semuanya diukur langsung ke Playly hari itu dengan kunci mitra produksi.
+//
+// Yang bikin mahal: jalur NORMAL (kunci sehat, /api/videos, 1.082 video) tidak
+// terdampak sama sekali, jadi gejalanya tak terlihat sehari-hari. Kerusakannya
+// cuma muncul saat kunci ditolak dan situs turun ke jalur katalog — dan di sana
+// 824 dari 1.079 video kita duduk di atas posisi 5.000.
+// ===========================================================================
+describe("PENJAGA 2026-12-23 — katalog besar wajib terambil utuh", () => {
+  it("8.608 video katalog terambil SEMUA, bukan berhenti di 5.000", async () => {
+    // Ukuran katalog Playly yang sebenarnya pada 23 Des 2026, dilayani 100 per
+    // panggilan persis seperti aslinya.
+    const semua = Array.from({ length: 8_608 }, (_, i) => videoPalsu(i + 1, "coklat"));
+    const diminta = pasangPlaylyPalsu(semua, { batasServer: 100 });
+    pakaiKunci(false); // tanpa kunci mitra -> jalur katalog publik
+
+    const hasil = await fetchPlaylyVideosKita(CONFIG);
+
+    expect(hasil.source).toBe("katalog-publik");
+    expect(hasil.videos).toHaveLength(8_608);
+    expect(diminta).toHaveLength(87); // 86 x 100 + 8
+    // Video di posisi 8.363 = tempat video kita yang PALING BELAKANG duduk di
+    // katalog nyata. Inilah yang dulu tak pernah terambil.
+    expect(hasil.videos.some((v) => v.title === "Video ke-8363")).toBe(true);
+  });
+
+  it("plafon PANGGILAN tidak boleh jadi plafon isi yang lebih ketat dari plafon VIDEO", async () => {
+    // Inti pelajaran 2026-12-01, diterapkan lagi di lapis yang berbeda: plafon
+    // panggilan yang ditulis lepas (dulu 150) diam-diam berarti 7.500 video di
+    // jalur mitra yang dilayani 50 per panggilan — lebih ketat dari plafon video
+    // 20.000, dan tak ada satu pun yang menuliskannya.
+    //
+    // 10.000 video dilayani 50-per-panggilan = 200 panggilan. Dengan plafon lama
+    // tes ini berhenti di 7.500 dan MERAH.
+    const semua = Array.from({ length: 10_000 }, (_, i) => videoPalsu(i + 1));
+    const diminta = pasangPlaylyPalsu(semua, { batasServer: 50 });
+    pakaiKunci(true);
+
+    const hasil = await fetchPlaylyVideosKita(CONFIG);
+
+    expect(hasil.videos).toHaveLength(10_000);
+    expect(diminta).toHaveLength(200);
+  });
+
+  it("plafon di browser SAMA dengan plafon di server", async () => {
+    // PlaylyVideoPicker.tsx tidak bisa mengimpor lib/playly.ts (berkas itu jalan
+    // di server dan membawa kunci Playly), jadi angkanya disalin tangan. Dua
+    // angka yang bisa menyimpang tanpa ada yang tahu = persis cara perbaikan ini
+    // gagal diam-diam: server sudah 20.000 tapi panel admin tetap mentok 5.000,
+    // dan owner menyimpulkan perbaikannya tidak jalan.
+    const { readFileSync } = await import("node:fs");
+    const bacaAngka = (berkas: string, nama: string): number => {
+      const isi = readFileSync(new URL(berkas, import.meta.url), "utf8");
+      const cocok = isi.match(new RegExp(`const ${nama} = ([0-9_]+);`));
+      if (!cocok) throw new Error(`${nama} tidak ketemu di ${berkas}`);
+      return Number(cocok[1].replace(/_/g, ""));
+    };
+
+    const server = bacaAngka("../lib/playly.ts", "PLAYLY_MAKS_VIDEO");
+    const browser = bacaAngka(
+      "../app/components/admin/PlaylyVideoPicker.tsx",
+      "MAKS_VIDEO_DAFTAR",
+    );
+    const browserPanggilan = bacaAngka(
+      "../app/components/admin/PlaylyVideoPicker.tsx",
+      "MAKS_PANGGILAN_DAFTAR",
+    );
+
+    expect(browser).toBe(server);
+    // Plafon panggilan browser juga turunan: plafon video : halaman terkecil (50).
+    expect(browserPanggilan).toBe(Math.ceil(server / 50));
+  });
+});
+
+describe("PENJAGA 2026-12-23 — anggaran waktu", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("telusur yang kelamaan dihentikan oleh WAKTU, bukan dibiarkan menggantung", async () => {
+    // Plafon panggilan kini turunan (400), jadi yang menjaga server tidak
+    // menelusuri berlarut adalah anggaran waktu. Playly palsu di bawah selalu
+    // punya lebih banyak video DAN memakan 10 detik tiap panggilan — jadi
+    // plafon video (20.000) maupun plafon panggilan (400) tidak akan tersentuh.
+    //
+    // Hanya Date yang dipalsukan: kalau setTimeout ikut dipalsukan,
+    // AbortSignal.timeout di dalam lib/playly.ts tak pernah jalan dan tesnya
+    // mengukur hal yang berbeda dari yang dipakai produksi.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(0);
+
+    let panggilan = 0;
+    vi.stubGlobal("fetch", async () => {
+      panggilan += 1;
+      vi.setSystemTime(Date.now() + 10_000); // tiap panggilan = 10 detik
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          count: 100,
+          total: 999_999,
+          offset: 0,
+          hasMore: true,
+          videos: Array.from({ length: 100 }, (_, i) =>
+            videoPalsu(panggilan * 100 + i + 1),
+          ),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    pakaiKunci(true);
+
+    const hasil = await fetchPlaylyVideosKita(CONFIG);
+
+    // 180 detik anggaran : 10 detik per panggilan = berhenti di panggilan ke-18.
+    expect(panggilan).toBe(18);
+    expect(hasil.videos).toHaveLength(1_800);
+    // Berhenti karena waktu TIDAK boleh berubah jadi "gagal" — yang sudah
+    // terambil tetap dipakai, halaman penonton tetap terisi.
+    expect(hasil.error).toBeNull();
   });
 });

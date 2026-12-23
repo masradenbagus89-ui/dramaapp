@@ -53,7 +53,8 @@ export default async function BerandaPage() {
   const { film, series } = pisahFilmSeries(videos);
   // Sudah terurut TAHUN RILIS sejak dirakit di lib/playly-gabungan.ts; halaman
   // ini sengaja tidak mengurut lagi — alasannya di app/page.tsx.
-  // Sama dengan halaman depan. Jangan diurut ulang di halaman ini.
+  // Sama dengan halaman depan: baris atas diurut rating oleh
+  // siapkanTampilanDepan. Jangan diurut ulang di halaman ini.
   const { barisAtas, filmDiDepan, filmSeksi, seriesSisa, dramaSisa } = siapkanTampilanDepan({
     film,
     series,

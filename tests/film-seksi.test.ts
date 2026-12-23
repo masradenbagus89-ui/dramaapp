@@ -87,7 +87,7 @@ describe("filmSeksiRekomendasi — rating tertinggi lebih dulu", () => {
   it("rating kosong jatuh ke EKOR, tidak hilang dari daftar", () => {
     // Video yang belum dikaitkan admin ke drama memang ber-rating null; ia
     // tetap film yang bisa ditonton, jadi tak boleh dibuang.
-    const campur: FilmUji[] = [
+    const campur = [
       { id: "tanpa", rating: null },
       { id: "ada", rating: "6.0" },
     ];

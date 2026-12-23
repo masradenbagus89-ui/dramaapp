@@ -27,6 +27,12 @@ export const CATALOG_PER_PAGE = 60;
  * terlihat belum jadi. 14 membuat baris penuh DAN masih menyisakan beberapa
  * kartu untuk digeser — kalau pas-pasan, panah gesernya jadi tak ada gunanya.
  *
+ * Batas ini sempat dilepas di commit rekan 1898091 (carousel memuat SEMUA film
+ * yang lolos ambang) lalu dikembalikan atas keputusan owner 2026-12-23. Alasan
+ * dikembalikan: tanpa batas, jumlah kartunya ikut tumbuh bersama katalog yang
+ * berplafon 20.000 judul (commit 97fe551) — browser penonton yang menanggung,
+ * dan gejalanya cuma halaman yang makin berat, bukan error.
+ *
  * Angka ini TIDAK dipakai hero /discover: di sana slide berganti satu per satu,
  * jadi 5 memang batas yang benar.
  */

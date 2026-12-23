@@ -55,8 +55,9 @@ export default async function LandingPage() {
    * halaman cepat atau lambat menyimpang, dan menyimpangnya tak memunculkan
    * error — cuma urutan yang berbeda antar halaman.
    */
-  // Baris hitam hanya kartu yang punya gambar, dan judulnya tidak diulang
-  // di seksi bawah. Aturannya satu, di lib/baris-atas.ts.
+  // Baris hitam hanya kartu yang punya POSTER katalog, diurut rating tertinggi
+  // lebih dulu, dan judulnya tidak diulang di seksi bawah. Aturannya satu, di
+  // lib/baris-atas.ts — jangan disalin ke halaman ini.
   const { barisAtas, filmDiDepan, filmSeksi, seriesSisa, dramaSisa } = siapkanTampilanDepan({
     film,
     series,

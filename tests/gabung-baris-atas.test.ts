@@ -21,11 +21,12 @@ describe("filmDiLuarBarisAtas", () => {
 });
 
 describe("siapkanTampilanDepan", () => {
-  const film = (id: string, tahun: string, sampul: string | null) => ({
+  const film = (id: string, tahun: string, sampul: string | null, rating = "8.0") => ({
     id,
     title: id,
     year: tahun,
     poster: sampul,
+    rating,
   });
   const drama = (id: string, poster: string | null) => ({
     id,
@@ -53,7 +54,7 @@ describe("siapkanTampilanDepan", () => {
   it("judul di baris atas tidak muncul lagi di seksi bawah", () => {
     const hasil = siapkanTampilanDepan({
       film: Array.from({ length: 8 }, (_, i) =>
-        film(`f${i}`, "2026", "https://contoh.test/f.jpg"),
+        film(`f${i}`, "2026", "https://contoh.test/f.jpg", i < 6 ? "8.0" : "7.7"),
       ),
       series: [],
       drama: Array.from({ length: 8 }, (_, i) =>

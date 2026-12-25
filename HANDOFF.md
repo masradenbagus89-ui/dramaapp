@@ -166,6 +166,61 @@
 
 ---
 
+## 2026-12-25 — 🩹 Playly 500 `galat_database` KAMBUH — TTL alamat video 5 menit → 2 jam — ⏸️ **MENUNGGU PUSH OWNER** (`9c67387`)
+
+**Keluhan owner (24 Des):** film tidak bisa diputar, layar menulis *"Server video sedang bermasalah. Coba lagi sebentar lagi."*
+
+**⚠️ INI KAMBUHAN, BUKAN KEJADIAN BARU.** Gejala + pesan error identik dengan 2026-11-07 (lihat seksi `## 2026-11-09`), yang waktu itu pulih sendiri tanpa satu baris kode. Kalau kambuh lagi, jangan ulangi diagnosa dari nol — langsung ukur `/api/public-video` di sisi mitra.
+
+**Diagnosa — situs KITA sehat, mitra yang sakit.** Diukur, bukan ditebak:
+
+| Yang diukur | 24 Des ~18.10 WIB | 25 Des 08.00–08.10 WIB |
+|---|---|---|
+| `layarindo.online/api/health` | 200 (0,2 s) | 200 |
+| `/film` (katalog) | 200, 653 tautan | 200 |
+| `/api/playly/video?id=…` | **502** semua | **502** pada 9 dari 10 |
+| Playly `/api/public-video` | **500 `galat_database`** | **500 `galat_database`** |
+| Playly `/api/health` | **`"db":"ok"`** ❗ | **`"db":"ok"`** ❗ |
+
+🪤 **Health check mitra BOHONG** — melaporkan `"db":"ok"` sementara endpoint videonya 500. Monitor mereka tidak akan menangkap gangguan ini; itu sebabnya mereka sempat mengira sudah beres. Jangan pakai `/api/health` mitra sebagai bukti pulih; pakai `/api/public-video`.
+
+**Balasan mitra (25 Des pagi, lewat cantika):** database kelebihan beban ~18.10 WIB sudah diperbaiki, dan kelambatan 3–9 detik diperbaiki 24 Des 23.10 WIB. **Klaim "API kembali normal" TIDAK sesuai pengukuran** — kecepatannya memang membaik (saat berhasil kini 1–4 detik), tapi 9 dari 10 video masih gagal.
+
+**Pola sakitnya BERGELOMBANG, bukan acak merata** — ini yang membuat gampang salah simpul. Pada id yang SAMA (`1797910836411`): 5 panggilan gagal berturut-turut, lalu 5 berhasil berturut-turut. Pada `1791277863658`: 3 gagal lalu 7 berhasil, beberapa menit kemudian gagal 10× beruntun. Saat gagal responsnya memakan **8,17 detik** konsisten (seperti timeout internal 8 detik di sisi mereka), saat sehat 1–4 detik.
+
+🪤 **JANGAN simpulkan "sudah pulih" dari 1–2 film yang jalan.** Situs menyimpan jawaban sukses, jadi film yang baru ditonton orang lain PASTI jalan walau mitra sedang sakit. Ambil sampel ≥10 id yang belum tersentuh.
+
+### Yang dikerjakan (`9c67387`, 2 berkas, 2 baris kode nyata)
+
+`PLAYLY_ALAMAT_VIDEO_TTL_SECONDS = 7200` — konstanta BARU di `lib/playly.ts`, dipakai hanya oleh `ambilBerkasVideoPlayly`. `PLAYLY_PUBLIK_TTL_SECONDS` (300, daftar) dan `PLAYLY_DETAIL_TTL_SECONDS` (7200, sampul) **tidak disentuh**. Pemanggilnya cuma satu (`app/api/playly/video/route.ts`), jadi nol fitur lain tersenggol.
+
+Sebelumnya alamat video ikut TTL daftar = 5 menit, sehingga satu keberhasilan hangus 5 menit kemudian dan penonton berikutnya berjudi lagi ke mitra yang sakit. Sekarang bertahan 2 jam (24× lebih lama).
+
+**TAMBALAN, BUKAN OBAT — tulis jujur ke owner:** film yang belum pernah sekali pun berhasil diambil **tetap gagal**, dan film bertanda dewasa **tidak terbantu sama sekali** karena jalurnya `cache: "no-store"` demi gerbang usia. Kembalikan ke `PLAYLY_PUBLIK_TTL_SECONDS` begitu mitra stabil.
+
+### 🔢 KENAPA 7200, BUKAN 14400 — angka yang hampir salah
+
+Saya semula menawarkan **4 jam** ke owner dan owner menyetujuinya. Angka itu **salah**, ketahuan saat diukur: `videoUrl` adalah alamat R2 bertanda tangan dengan `X-Amz-Expires=21600` (tepat 6 jam, diukur ulang 25 Des pada id `1797910836411`). Yang harus muat bukan TTL-nya saja, melainkan **TTL + lama menonton** — penonton yang menerima alamat di detik TERAKHIR periode masih harus menonton sampai film habis. Film terpanjang di katalog **2:42:31 = 9751 detik**. Dengan 14400, sisanya cuma 7200 detik — **lebih pendek dari filmnya sendiri**, jadi video mati di tengah tontonan dan hanya sebagian penonton yang kena. Dengan 7200, sisanya 4 jam (kelonggaran ~1,3 jam).
+
+⭐ **Aturan yang lahir:** untuk alamat berumur pendek, jangan cuma bandingkan TTL < umur tanda tangan — bandingkan **sisa umur vs durasi pemakaian terpanjang**. Penjaganya sekarang mesin, bukan ingatan: 3 tes baru di `tests/playly-cadangan.test.ts`, **diuji-balik 2 titik** (14400 → merah *"sisa tidak memuat film terpanjang"*; 300 → merah *"tidak lebih lama dari daftar"*), hijau lagi di 7200.
+
+### Gerbang & status
+
+`npm run gerbang` **5/5 hijau**: build sukses · `tsc` exit 0 · **3.601 tes / 247 berkas** · 0 berkas rahasia di antrean push.
+
+⏸️ **BELUM DI-PUSH — menunggu owner.** Perintahnya:
+
+```
+git push dramaku main
+git push origin main
+```
+
+Sesudah tayang, ukur ulang dengan **≥10 id yang belum tersentuh** (bukan 1–2 film), dan bandingkan dengan angka 1-dari-10 di atas. Kalau mitra sudah pulih duluan, angkanya naik karena mitra — bukan karena tambalan ini; bedakan keduanya sebelum menulis "berhasil".
+
+🪤 Saat menjalankan gerbang, `next dev -p 3031` yang sudah hidup 44,5 jam dihentikan (langkah 1 menghapus `.next` yang dipakainya). Nyalakan lagi dengan `npm run dev -- -p 3031` kalau masih diperlukan.
+
+---
+
 ## 2026-12-23 (ke-2) — 📥 Carousel urut rating dari rekan (Vian) — ✅ **TAYANG** (`a6e04b9`)
 
 Owner: *"cek kerjaan rekan saya vian dan kamu tarik brand nya Branch fix/carousel-rating-film ...

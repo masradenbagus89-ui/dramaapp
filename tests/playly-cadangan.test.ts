@@ -242,7 +242,11 @@ describe("yang MEMBACA tidak ikut MENULIS", () => {
 // 402)").
 // ===========================================================================
 const { readFileSync } = await import("node:fs");
-const { PLAYLY_DETAIL_TTL_SECONDS, PLAYLY_PUBLIK_TTL_SECONDS } = await import(
+const {
+  PLAYLY_ALAMAT_VIDEO_TTL_SECONDS,
+  PLAYLY_DETAIL_TTL_SECONDS,
+  PLAYLY_PUBLIK_TTL_SECONDS,
+} = await import(
   "../lib/playly"
 );
 
@@ -280,6 +284,53 @@ describe("beban panggilan ke Playly ditekan", () => {
     const sumber = readFileSync("lib/playly.ts", "utf-8");
     expect(sumber).toMatch(
       /fetchPlaylyDetailPublik\([\s\S]{0,200}revalidateSeconds: number = PLAYLY_DETAIL_TTL_SECONDS/,
+    );
+  });
+
+  // --- Alamat berkas video: TTL sendiri (gangguan mitra 25 Des 2026) -------
+
+  it("alamat video disimpan lebih lama daripada daftarnya", () => {
+    // Lahir dari gangguan mitra 25 Des 2026: /api/public-video membalas 500
+    // `galat_database` pada 9 dari 10 video, dan bergelombang (pada id yang
+    // SAMA 5 panggilan gagal lalu 5 berhasil). Dengan TTL daftar (300 detik)
+    // satu keberhasilan cuma bertahan 5 menit, lalu penonton berikutnya
+    // berjudi lagi ke mitra yang sedang sakit. Kalau seseorang kelak
+    // mengembalikannya ke TTL daftar, perlindungan itu hilang TANPA error.
+    expect(PLAYLY_ALAMAT_VIDEO_TTL_SECONDS).toBeGreaterThan(PLAYLY_PUBLIK_TTL_SECONDS);
+  });
+
+  it("TTL alamat video menyisakan ruang untuk MENONTON, bukan cuma lebih pendek dari tanda tangan", () => {
+    // `videoUrl` adalah alamat R2 bertanda tangan yang mati setelah 21600
+    // detik -- diukur 25 Des 2026 pada id 1797910836411: `X-Amz-Expires=21600`.
+    //
+    // Yang dijaga BUKAN sekadar "TTL < 21600". Penonton yang menerima alamat
+    // di detik TERAKHIR periode masih harus bisa menonton sampai filmnya
+    // habis, jadi sisa umur tanda tangan harus memuat film terpanjang plus
+    // kelonggaran untuk jeda dan seek. Film terpanjang di katalog saat diukur
+    // (halaman /film, 25 Des 2026): 2:42:31 = 9751 detik.
+    //
+    // Tanpa tes ini, menaikkan TTL ke 14400 ("4 jam, kan masih di bawah 6")
+    // lolos tanpa gejala -- sisa 7200 detik lebih pendek dari filmnya sendiri,
+    // dan videonya mati DI TENGAH tontonan hanya bagi sebagian penonton.
+    const UMUR_TANDA_TANGAN = 21600;
+    const FILM_TERPANJANG = 9751;
+
+    expect(
+      PLAYLY_ALAMAT_VIDEO_TTL_SECONDS,
+      "TTL alamat video melewati umur tanda tangan -- penonton menerima alamat mati",
+    ).toBeLessThan(UMUR_TANDA_TANGAN);
+
+    expect(
+      UMUR_TANDA_TANGAN - PLAYLY_ALAMAT_VIDEO_TTL_SECONDS,
+      "sisa umur tanda tangan tidak lagi memuat film terpanjang -- film panjang " +
+        "akan mati di tengah tontonan, dan hanya sebagian penonton yang kena",
+    ).toBeGreaterThan(FILM_TERPANJANG);
+  });
+
+  it("fungsi alamat video memakai TTL-nya sendiri, bukan TTL daftar", () => {
+    const sumber = readFileSync("lib/playly.ts", "utf-8");
+    expect(sumber).toMatch(
+      /ambilBerkasVideoPlayly\([\s\S]{0,400}revalidateSeconds: number = PLAYLY_ALAMAT_VIDEO_TTL_SECONDS/,
     );
   });
 });

@@ -1544,6 +1544,37 @@ export const PLAYLY_PUBLIK_TTL_SECONDS = 300;
  */
 export const PLAYLY_DETAIL_TTL_SECONDS = 7200;
 
+/**
+ * Berapa lama ALAMAT BERKAS satu video boleh dipakai ulang.
+ *
+ * KENAPA PUNYA TTL SENDIRI, bukan ikut TTL daftar (owner 2026-12-25): mitra
+ * Playly sedang sakit hilang-timbul. `/api/public-video` membalas 500
+ * `galat_database` pada 9 dari 10 video, diukur di produksi 25 Des 2026
+ * 08.00-08.10 WIB. Pada id yang SAMA 5 panggilan gagal lalu 5 berhasil, jadi
+ * yang rusak bukan video tertentu melainkan servernya bergelombang. Dengan TTL
+ * daftar (300 detik) satu keberhasilan cuma bertahan 5 menit, lalu penonton
+ * berikutnya berjudi lagi ke mitra yang sedang sakit.
+ *
+ * TAMBALAN, BUKAN OBAT -- batasnya ditulis jujur supaya tak disalahpahami
+ * sesi berikutnya: film yang BELUM pernah sekali pun berhasil diambil tetap
+ * gagal (tidak ada yang bisa disimpan), dan film bertanda dewasa sama sekali
+ * tidak terbantu karena jalurnya `cache: "no-store"` demi gerbang usia.
+ * Kembalikan ke PLAYLY_PUBLIK_TTL_SECONDS begitu mitra stabil.
+ *
+ * BATAS ATAS 6 JAM, DAN DI SINI MENGIKAT -- beda dari sampul di
+ * PLAYLY_DETAIL_TTL_SECONDS yang premisnya sudah berubah. `videoUrl` MASIH
+ * alamat R2 bertanda tangan: diukur ulang 25 Des 2026 pada id 1797910836411
+ * dan hasilnya `X-Amz-Expires=21600`, tepat 6 jam.
+ *
+ * KENAPA 7200 DAN BUKAN LEBIH: yang harus muat bukan TTL-nya saja, melainkan
+ * TTL + lama menonton. Alamat yang diterima penonton di detik TERAKHIR periode
+ * masih harus hidup sampai filmnya habis. Film terpanjang di katalog 2:42:31
+ * (diukur dari /film 25 Des 2026), jadi sisa 21600 - 7200 = 4 jam menyisakan
+ * ~1,3 jam kelonggaran untuk jeda dan seek. Dengan 14400 (4 jam) sisanya cuma
+ * 2 jam -- film terpanjang MATI DI TENGAH TONTONAN.
+ */
+export const PLAYLY_ALAMAT_VIDEO_TTL_SECONDS = 7200;
+
 export type PlaylyMitraResult = {
   videos: PlaylyVideo[];
   /**
@@ -1856,7 +1887,7 @@ export async function ambilBerkasVideoPlayly(
   videoId: string,
   opsi: { usiaDinyatakan?: number | null } = {},
   config: PlaylyConfig = readPlaylyConfig(),
-  revalidateSeconds: number = PLAYLY_PUBLIK_TTL_SECONDS,
+  revalidateSeconds: number = PLAYLY_ALAMAT_VIDEO_TTL_SECONDS,
 ): Promise<HasilBerkasVideoPlayly> {
   const url = `${config.baseUrl}${PLAYLY_PUBLIC_VIDEO_PATH}?id=${encodeURIComponent(videoId)}`;
   // Dinilai ulang di sini, bukan dipercaya dari pemanggil: nilai ini menempel

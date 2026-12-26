@@ -39,11 +39,7 @@ import { ID_JUDUL_TAWARAN } from "./LayarindoMenawarkan";
 import PanahGeserBaris from "./PanahGeserBaris";
 import { Button } from "@/components/ui/button";
 import { filmSeksiTopBulanIni, filmSeksiRekomendasi } from "@/lib/film-seksi";
-import {
-  susunFilmPopulerImdb,
-  URL_FILM_POPULER_IMDB,
-  type FilmPopulerImdb,
-} from "@/lib/film-imdb-populer";
+import { susunFilmPopulerImdb, type FilmPopulerImdb } from "@/lib/film-imdb-populer";
 import { cn } from "@/lib/utils";
 
 /**
@@ -465,20 +461,11 @@ export default function TabKatalogTampilan({
             };
             const gambarFilmPopuler = (t: TabKatalog) => {
               const daftar = filmPopuler ?? susunFilmPopulerImdb(filmSeksi, dramas);
-              const jumlahBerperingkat = daftar.filter((film) => film.peringkat !== undefined).length;
               return (
                 <SeksiKatalog
                   key={t.key}
                   idSeksi={`seksi-${t.key}`}
                   judul={t.judul}
-                  keterangan={(
-                    <>
-                      {jumlahBerperingkat} dari {daftar.length} film punya{" "}
-                      <Link href={URL_FILM_POPULER_IMDB} className="underline underline-offset-2">
-                        peringkat IMDb
-                      </Link>
-                    </>
-                  )}
                   kartu={daftar.map((film) => ({ jenis: "imdb", film }))}
                   hrefSemua="/discover?kind=movie"
                 />

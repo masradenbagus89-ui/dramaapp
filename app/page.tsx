@@ -121,6 +121,7 @@ export default async function LandingPage() {
         filmDiDepan={filmDiDepan}
         seriesTerbaru={seriesTerbaru}
         filmSeksi={filmSeksi}
+        filmKatalog={film}
         genres={genres}
         /* `heroHref` SENGAJA tidak diisi lagi sejak 2026-11-27. Dulu halaman
            ini menulis "/discover" sendiri sementara /beranda memakai bawaan —

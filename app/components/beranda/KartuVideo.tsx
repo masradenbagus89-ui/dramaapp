@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Film, Play, Star } from "lucide-react";
 import type { PlaylyVideoPublik } from "@/lib/playly-publik";
+import type { FilmPopulerImdb } from "@/lib/film-imdb-populer";
 import { alamatTonton } from "@/lib/tonton";
 import { labelGenreGabungan } from "@/lib/genre";
 import { cn } from "@/lib/utils";
@@ -46,9 +47,31 @@ export default function KartuVideo({ video, genreTampil }: {
   // sekali, bukan diisi tanda hubung (lihat aturan lencana di lib/types.ts).
   const label = labelGenreGabungan(genreTampil ?? video.kategori ?? video.genre);
 
+  return <KartuPosterFilm video={video} href={alamatTonton(video)} label={label} />;
+}
+
+export function KartuFilmImdb({ film }: { film: FilmPopulerImdb }) {
+  return (
+    <KartuPosterFilm
+      video={film}
+      href={film.href}
+      label={labelGenreGabungan(film.genre)}
+      peringkat={film.peringkat}
+    />
+  );
+}
+
+function KartuPosterFilm({ video, href, label, peringkat }: {
+  video: { title: string } & Partial<
+    Pick<PlaylyVideoPublik, "poster" | "rating" | "quality" | "year" | "durationLabel">
+  >;
+  href: string;
+  label: string;
+  peringkat?: number;
+}) {
   return (
     <Link
-      href={alamatTonton(video)}
+      href={href}
       className="group/kartu block focus-visible:outline-none"
     >
       <div className="relative overflow-hidden rounded-xl ring-1 ring-emas-700/30 transition duration-200 group-hover/kartu:ring-2 group-hover/kartu:ring-emas-400 group-focus-visible/kartu:ring-2 group-focus-visible/kartu:ring-emas-400">
@@ -102,6 +125,11 @@ export default function KartuVideo({ video, genreTampil }: {
                 {video.quality}
               </span>
             )}
+            {peringkat !== undefined && (
+              <span className={cn(CHIP, CHIP_GELAP, !video.quality && "ml-auto")}>
+                <span className="sr-only">Peringkat IMDb </span>#{peringkat}
+              </span>
+            )}
           </div>
 
           {/* Baris bawah: TAHUN di kiri, DURASI di kanan — susunan yang sama
@@ -132,7 +160,7 @@ export default function KartuVideo({ video, genreTampil }: {
               // menarik durasi ke kiri.
               <span aria-hidden="true" />
             )}
-            {video.durationLabel !== "-" && (
+            {video.durationLabel && video.durationLabel !== "-" && (
               <span className="rounded-sm bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white shadow md:text-[11px]">
                 {video.durationLabel}
               </span>

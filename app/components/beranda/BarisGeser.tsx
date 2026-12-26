@@ -2,12 +2,15 @@
 
 import { useRef } from "react";
 import type { KartuKatalog } from "@/lib/beranda-video";
+import type { FilmPopulerImdb } from "@/lib/film-imdb-populer";
 import CatalogCard from "./CatalogCard";
-import KartuVideo from "./KartuVideo";
+import KartuVideo, { KartuFilmImdb } from "./KartuVideo";
 import { ROW_CARD_CLASS } from "./shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
+export type KartuBaris = KartuKatalog | { jenis: "imdb"; film: FilmPopulerImdb };
 
 /**
  * DERETAN KARTU YANG BISA DIGESER ke kiri/kanan, dengan panah di kedua ujung.
@@ -34,7 +37,7 @@ export default function BarisGeser({
   susunan = "geser",
   gridClass,
 }: {
-  kartu: KartuKatalog[];
+  kartu: KartuBaris[];
   /**
    * Lebar SATU kartu. Angkanya ada di ./shell — `ROW_CARD_CLASS` (bawaan,
    * sejajar lebar kolom grid) atau `ROW_KATEGORI_CARD_CLASS` yang lebih kecil.
@@ -79,23 +82,31 @@ export default function BarisGeser({
 
   if (kartu.length === 0) return null;
 
-  const daftarKartu = kartu.map((k) =>
-    k.jenis === "drama" ? (
-      <div
-        key={`d-${k.drama.id}`}
-        className={susunan === "grid" ? "min-w-0" : cardClass}
-      >
-        <CatalogCard
-          drama={k.drama}
-          href={cardHrefPrefix ? `${cardHrefPrefix}/${k.drama.id}` : undefined}
-        />
-      </div>
-    ) : (
-      <div key={`v-${k.video.id}`} className={susunan === "grid" ? "min-w-0" : cardClass}>
+  const kelasKartu = susunan === "grid" ? "min-w-0" : cardClass;
+  const daftarKartu = kartu.map((k) => {
+    if (k.jenis === "imdb") {
+      return (
+        <div key={k.film.id} className={kelasKartu}>
+          <KartuFilmImdb film={k.film} />
+        </div>
+      );
+    }
+    if (k.jenis === "drama") {
+      return (
+        <div key={`d-${k.drama.id}`} className={kelasKartu}>
+          <CatalogCard
+            drama={k.drama}
+            href={cardHrefPrefix ? `${cardHrefPrefix}/${k.drama.id}` : undefined}
+          />
+        </div>
+      );
+    }
+    return (
+      <div key={`v-${k.video.id}`} className={kelasKartu}>
         <KartuVideo video={k.video} />
       </div>
-    ),
-  );
+    );
+  });
 
   if (susunan === "grid") {
     return <div className={gridClass}>{daftarKartu}</div>;

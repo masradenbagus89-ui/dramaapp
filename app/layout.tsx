@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import BottomNav from "./components/BottomNav";
 import TopNav from "./components/TopNav";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+/**
+ * Huruf Geist datang dari paket `geist` (resmi Vercel) yang MEMBUNDEL berkas
+ * .woff2-nya, bukan `next/font/google` yang mengunduhnya tiap kali build.
+ *
+ * Terbukti 2026-12-26: jalur internet mesin build tidak selalu sampai ke
+ * fonts.googleapis.com, dan `next build` GAGAL TOTAL begitu satu unduhan
+ * meleset (4 percobaan beruntun gagal, jumlah huruf yang gagal berubah-ubah
+ * tiap kali) — rilis jadi tersandera jaringan, bukan kode.
+ *
+ * Nama CSS variable-nya SENGAJA dipertahankan persis sama, jadi globals.css
+ * dan seluruh komponen nol berubah.
+ */
 
 /**
  * Judul & deskripsi SELURUH situs — yang dibaca Google untuk halaman depan dan
@@ -68,7 +72,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-black flex flex-col">
         <TopNav />

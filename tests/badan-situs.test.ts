@@ -30,7 +30,7 @@ import { BADAN_SITUS, TEKS_SEKUNDER } from "../app/components/beranda/shell";
  */
 const HALAMAN_KATALOG = [
   { berkas: "app/components/beranda/BadanKatalog.tsx", catatan: "dipakai / dan /beranda" },
-  { berkas: "app/components/DramaBrowser.tsx", catatan: "/discover — Jelajah Drama & Film" },
+  { berkas: "app/components/DramaBrowser.tsx", catatan: "/discover — Jelajah Film" },
   { berkas: "app/film/page.tsx", catatan: "/film" },
   { berkas: "app/katalog/page.tsx", catatan: "/katalog" },
   // Ditambahkan 2026-11-05 atas permintaan owner, melengkapi keseragaman.
@@ -171,14 +171,22 @@ describe("jalan pulang ke tema terang tetap utuh", () => {
     ).toEqual([]);
   });
 
-  it("judul 'Jelajah Drama & Film' tetap siap untuk latar putih", () => {
+  it("judul 'Jelajah Film' tetap siap untuk latar putih", () => {
     // Judul utama halaman yang owner tunjuk langsung. Dijaga terpisah karena
     // inilah teks paling mencolok kalau hilang — dan paling mudah terlewat,
     // sebab di tema gelap ia tampak baik-baik saja.
+    //
+    // Teksnya berubah 2026-12-26 ("Jelajah Drama & Film" -> "Jelajah Film" /
+    // "Jelajah Series") karena /discover kini menggambar film saja, dan teks
+    // itu PINDAH ke `judulJelajah()` di lib/jelajah-isi.ts supaya bisa diuji
+    // tanpa DOM. Jadi yang dicari di sini pemanggilnya, bukan teksnya —
+    // teksnya sendiri dijaga tests/discover-hanya-film.test.ts.
+    //
+    // Yang DIJAGA tetap sama persis: judul itu dan kelas kontras latar-
+    // terangnya harus berada di SATU baris, supaya pemeriksaan di bawah tak
+    // bisa lolos hanya karena keduanya kebetulan ada di berkas yang sama.
     const isi = readFileSync("app/components/DramaBrowser.tsx", "utf8");
-    const baris = isi
-      .split("\n")
-      .find((b) => b.includes("Jelajah Drama &amp; Film"));
+    const baris = isi.split("\n").find((b) => b.includes("judulJelajah("));
 
     expect(baris).toBeDefined();
     expect(baris).toContain("terang:text-zinc-900");

@@ -39,6 +39,7 @@ import {
   LANGKAH_MUAT,
   jumlahSesudahMuat,
 } from "@/lib/muat-bertahap";
+import { dramaIkutDiJelajah, judulJelajah } from "@/lib/jelajah-isi";
 
 /**
  * Bentuk penyaring, pembacaan & penulisan alamat semuanya ada di
@@ -203,29 +204,35 @@ export default function DramaBrowser({
   );
 
   /**
-   * SATU daftar hasil: drama + film, digambar di grid yang sama.
+   * SATU daftar hasil, digambar di grid yang sama.
    *
-   * KENAPA (owner 2026-11-14): halaman ini dulu memisahkannya jadi grid drama
-   * di atas dan bagian "Film & Video Lainnya" di bawah. Akibatnya mengklik
-   * genre apa pun terasa "halamannya sama" — grid atas sering cuma berisi
-   * 0-1 judul (katalog drama 41 judul), sementara ratusan film yang benar-
-   * benar cocok duduk di bagian bawah yang mudah dikira bagian lain halaman.
+   * 🎬 HANYA FILM sejak 2026-12-26 (owner: *"di menu Discover yang kamu
+   * tampilkan cukup film saja ga usah kamu tampilkan film drama episode"*).
    *
-   * Keduanya memang bisa disatukan: `KartuVideo` sudah berbentuk poster 2:3,
-   * persis `CatalogCard`. Yang hilang cuma pemutar sisipan milik
-   * `PlaylyVideoGrid` — kartu video di sini membuka halaman tontonnya, sama
-   * seperti kartu video di /beranda.
+   * Drama berepisode ikut HANYA saat penonton memilih Series. Pengecualian itu
+   * WAJIB, bukan selera: seluruh menu atas situs bermuara ke halaman INI
+   * (konstanta `TUJUAN`, lib/nav-katalog.ts:216), jadi membuang drama tanpa
+   * syarat membuat menu "Series" menggambar halaman KOSONG — rusak tanpa satu
+   * pun error, dan 40 drama jadi tak bisa ditemukan lewat menu mana pun.
    *
-   * Drama lebih dulu, lalu film: keduanya sudah terurut sendiri oleh
-   * penyaringnya masing-masing, dan mengaduk ulang urutan itu akan membuang
-   * arti pilihan "Terpopuler"/"Tahun Terbaru" yang baru saja dipilih penonton.
+   * Pasangannya sudah ada di sisi film: `saringFilm` memulangkan daftar kosong
+   * saat `kind === "series"` (lib/film-jelajah.ts:174). Jadi kedua jenis TAK
+   * PERNAH tercampur — Series = drama saja, selain itu = film saja.
+   *
+   * SEJARAH yang masih berlaku (owner 2026-11-14): halaman ini dulu memisahkan
+   * grid drama di atas dan "Film & Video Lainnya" di bawah, sehingga mengklik
+   * genre terasa "halamannya sama" — grid atas sering cuma 0-1 judul sementara
+   * ratusan film yang cocok duduk di bawah. Satu grid memperbaikinya, dan
+   * bentuk kartunya memang sudah sama (poster 2:3).
    */
   const hasil = useMemo(
     () => [
-      ...filtered.map((d) => ({ jenis: "drama" as const, id: d.id, drama: d })),
+      ...(dramaIkutDiJelajah(filter.kind)
+        ? filtered.map((d) => ({ jenis: "drama" as const, id: d.id, drama: d }))
+        : []),
       ...videoPlayly.map((v) => ({ jenis: "video" as const, id: v.id, video: v })),
     ],
-    [filtered, videoPlayly],
+    [filtered, videoPlayly, filter.kind],
   );
 
   /**
@@ -358,13 +365,18 @@ export default function DramaBrowser({
               seperti pencarian yang gagal. Bagian film hilang sendiri saat
               nol, supaya tidak ada "0 film" yang cuma menambah bacaan. */}
           <h1 className={`text-sm ${TEKS_SEKUNDER}`}>
-            {/* "Jelajah Drama & Film", bukan "Jelajah" polos: teks `>Jelajah<`
-                dipakai penjaga tests/strip-katalog.test.ts untuk memastikan
-                chip pintasan lama yang dibuang owner tidak kembali. Judul ini
-                bukan chip itu, tapi menamainya persis sama membuat penjaga
-                tersebut menyala tanpa ada yang salah — dan penjaga yang
-                berbunyi palsu cepat dimatikan orang. */}
-            <span className="font-bold text-white terang:text-zinc-900">Jelajah Drama &amp; Film</span>{" "}
+            {/* Judulnya IKUT isi grid (2026-12-26): halaman ini kini film saja,
+                kecuali saat Series dipilih. Judul tetap "Jelajah Drama & Film"
+                akan berbohong — penonton membaca "Drama" lalu menggulir 747
+                film tanpa menemukan satu pun drama.
+
+                Tetap berawalan "Jelajah ..." dan BUKAN "Jelajah" polos: teks
+                `>Jelajah<` dipakai penjaga tests/strip-katalog.test.ts untuk
+                memastikan chip pintasan lama yang dibuang owner tidak kembali.
+                Judul ini bukan chip itu, tapi menamainya persis sama membuat
+                penjaga tersebut menyala tanpa ada yang salah — dan penjaga
+                yang berbunyi palsu cepat dimatikan orang. */}
+            <span className="font-bold text-white terang:text-zinc-900">{judulJelajah(filter.kind)}</span>{" "}
             &mdash;{" "}
             {/* SATU angka sejak 2026-11-14 (owner: "jangan dipisah antara
                 drama dan film, kamu jadikan satu"). Sebelumnya berbunyi

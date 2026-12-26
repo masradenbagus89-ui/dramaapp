@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import BarisGeser, { type KartuBaris } from "./BarisGeser";
-import { SHELL, TEKS_SEKUNDER, TOMBOL_UTAMA } from "./shell";
+import { SHELL, TOMBOL_UTAMA } from "./shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -19,14 +18,12 @@ export default function SeksiKatalog({
   judul,
   kartu,
   hrefSemua,
-  keterangan,
   /** Sasaran lompatan sekaligus penanda yang dipatok tes. */
   idSeksi,
 }: {
   judul: string;
   kartu: KartuBaris[];
   hrefSemua: string;
-  keterangan?: ReactNode;
   idSeksi: string;
 }) {
   // Seksi kosong TIDAK digambar: judul tanpa poster di bawahnya terbaca seperti
@@ -60,7 +57,6 @@ export default function SeksiKatalog({
           <h2 className="truncate text-sm font-extrabold uppercase tracking-wide text-white terang:text-zinc-900 md:text-base">
             {judul}
           </h2>
-          {keterangan && <p className={cn("mt-1 text-xs", TEKS_SEKUNDER)}>{keterangan}</p>}
         </div>
         <Button
           asChild

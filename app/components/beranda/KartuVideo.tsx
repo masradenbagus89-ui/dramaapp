@@ -56,18 +56,16 @@ export function KartuFilmImdb({ film }: { film: FilmPopulerImdb }) {
       video={film}
       href={film.href}
       label={labelGenreGabungan(film.genre)}
-      peringkat={film.peringkat}
     />
   );
 }
 
-function KartuPosterFilm({ video, href, label, peringkat }: {
+function KartuPosterFilm({ video, href, label }: {
   video: { title: string } & Partial<
     Pick<PlaylyVideoPublik, "poster" | "rating" | "quality" | "year" | "durationLabel">
   >;
   href: string;
   label: string;
-  peringkat?: number;
 }) {
   return (
     <Link
@@ -123,11 +121,6 @@ function KartuPosterFilm({ video, href, label, peringkat }: {
                  lencana rating di kiri tidak digambar. */
               <span className={cn(CHIP, warnaKualitas(video.quality), "ml-auto")}>
                 {video.quality}
-              </span>
-            )}
-            {peringkat !== undefined && (
-              <span className={cn(CHIP, CHIP_GELAP, !video.quality && "ml-auto")}>
-                <span className="sr-only">Peringkat IMDb </span>#{peringkat}
               </span>
             )}
           </div>

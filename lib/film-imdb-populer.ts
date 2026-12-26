@@ -3,7 +3,6 @@ import type { PlaylyVideoPublik } from "./playly-publik";
 import { alamatTonton, slugJudul } from "./tonton";
 import { isMovie, type Drama } from "./types";
 
-export const URL_FILM_POPULER_IMDB = "https://www.imdb.com/chart/moviemeter/";
 const MAKS_FILM_TERPOPULER = 20;
 
 type PeringkatImdb = readonly [peringkat: number, judul: string, tahun: string];

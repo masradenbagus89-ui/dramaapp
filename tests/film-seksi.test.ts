@@ -329,7 +329,7 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
       ...filmUji(1), id: "1795337525803", title: "Dune: Part Two (2024)", year: "2024",
       poster: "https://contoh.test/poster-dune.jpg", thumbnail: "https://contoh.test/sampul-dune.jpg",
     },
-    { ...filmUji(2), id: "1797595054953", title: "Dune: Bagian Tiga (2026)" },
+    { ...filmUji(2), id: "1797595054953", title: "Dune: Bagian Tiga (2026)", quality: "HD" },
     { ...filmUji(3), title: "Dune (1984)", year: "1984" },
     { ...filmUji(4), title: "Film tanpa poster", poster: null },
   ];
@@ -357,7 +357,7 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
     ).toBe(true);
   });
 
-  it("memajang semua film katalog dengan ranking IMDb di bagian kiri", () => {
+  it("mengurutkan film berperingkat IMDb di kiri tanpa menampilkan lencana atau keterangan peringkat", () => {
     const isi = blok("terpopuler");
     expect([...isi.matchAll(/<h3 title="([^"]+)"/g)].map((cocok) => cocok[1])).toEqual([
       "Dune: Bagian Tiga (2026)",
@@ -366,10 +366,9 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
       "Dune (1984)",
       "Film tanpa poster",
     ]);
-    expect([...isi.matchAll(/Peringkat IMDb <\/span>#(\d+)/g)].map((cocok) => Number(cocok[1])))
-      .toEqual([2, 7]);
-    expect(isi).toContain("2 dari 5 film punya");
-    expect(isi).toContain('href="https://www.imdb.com/chart/moviemeter/"');
+    expect(isi).not.toMatch(/peringkat IMDb|>#(?:2|7)</i);
+    expect(isi).toContain(">HD<");
+    expect(isi).toContain(">8.8<");
   });
 
   it("semua kartu menuju film Layarindo dan tombol Semua menuju katalog film", () => {
@@ -398,7 +397,6 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
     const html = renderToStaticMarkup(createElement(TabKatalogTampilan, {
       dramas: katalogUji, tab: TAB_BAWAAN, semua: false, seksiLengkap: true, filmPopuler: daftar,
     }));
-    expect(html).toContain("1 dari 20 film punya");
     expect(html).toContain('title="Film Layar Lebar 18"');
     expect(html).not.toContain('title="Film Layar Lebar 19"');
   });

@@ -166,6 +166,52 @@
 
 ---
 
+## 2026-12-26 — 🎬 `/discover` jadi FILM SAJA + 📥 gulir-terus dari rekan + 🔤 huruf Geist lepas dari Google — ✅ **TAYANG** (`08d2f12`)
+
+**Tiga perubahan, dua rilis, semuanya sudah diverifikasi di situs sungguhan dengan Chrome headless (bukan curl — lihat jebakan di bawah).**
+
+### 1. Tarikan rekan: pagination `/discover` → infinite scroll (`ca6167a`, dari `6ecb123`)
+Branch `fix/label-load-more-discover` (2 commit, nol bentuk bentrok dengan `main`). ⚠️ **Nama branch MENYESATKAN** — namanya soal "label Load more", isinya membongkar seluruh pagination. Rekan jujur menandai *"keputusan owner diperlukan"*, dan klaimnya **berjejak**: pagination `/discover` memang permintaan owner 2026-11-28 butir (4) (`HANDOFF.md:141`). Owner ditanya ulang 2026-12-26 dan memilih **gulir terus**.
+
+Kode rekan **rapi, diperiksa sebelum ditarik**: pakai `IntersectionObserver` (alat standar browser, bukan buatan sendiri), pembersihan benar (`clearTimeout` + `disconnect`), dan kasus layar tinggi ditangani (observer dipasang ulang tiap tambahan). Lebih ringan dari keadaan SEBELUM pagination: dulu `/discover` menggambar seluruh katalog sekaligus, kini mulai 50.
+
+🪤 **Tes `tests/paginasi-discover.test.ts` (149 baris) IKUT TERHAPUS.** Diperiksa: penjaga panel admin **masih aman** (`tests/paginasi.test.ts`, `tests/admin-daftar-seragam.test.ts`, 7 berkas lain). Yang benar-benar hilang tanpa pengganti cuma penjaga *"varian bawaan PaginasiDaftar = terang"* — risikonya kecil karena sesudah ini **tak ada lagi pemakai yang mengirim `varian="gelap"`**.
+
+### 2. Huruf Geist dibundel — rilis tidak lagi tersandera jaringan (`fe3b23f`)
+🔴 **Gerbang GAGAL 4× beruntun di langkah build**, selalu `Failed to fetch Geist from Google Fonts`. **Bukan kode:** jumlah huruf yang gagal berubah-ubah tiap percobaan (6 → 1 → 6 → 2). Sebabnya jalur internet mesin build tidak andal ke `fonts.googleapis.com` — akar yang sama dengan `ENOBUFS` di bawah.
+
+Perbaikan permanen: paket **`geist` v1.10.0** (resmi Vercel) membundel 51 berkas `.woff2` dan memakai `next/font/local`, jadi `next build` **tidak menyentuh internet sama sekali**. Nama CSS variable SENGAJA dipertahankan persis (`--font-geist-sans`, `--font-geist-mono`) → `globals.css` dan seluruh komponen **nol berubah**. Bukti tayang: berkas yang dilayani bernama `Geist_Variable...woff2` (pola paket `geist`), dan **nol** rujukan `fonts.gstatic` di halaman.
+
+### 3. `/discover` = FILM SAJA, drama hanya lewat menu Series (`08d2f12`)
+Permintaan owner: *"di menu Discover yang kamu tampilkan cukup film saja ga usah kamu tampilkan film drama episode"*. Terukur sebelum diubah: **787 judul = 40 drama + 747 film** → yang dibuang cuma **5%** isi halaman.
+
+🪤 **TEMUAN YANG MENGUBAH RENCANA — jangan dilupakan sesi berikutnya.** Konstanta `TUJUAN` (`lib/nav-katalog.ts:216`) membuat **SELURUH menu atas situs** (Series, Genre, Negara, Tahun) bermuara ke `/discover`. Membuang drama tanpa syarat berarti menu **Series menggambar halaman KOSONG** — rusak tanpa satu pun error, dan 40 drama lenyap dari semua jalur menu sekaligus. Owner ditanya, memilih **"Series tetap hidup"**.
+
+Aturannya dipisah ke `lib/jelajah-isi.ts` supaya bisa diuji tanpa DOM (pola `lib/muat-bertahap.ts`). Pasangannya sudah ada di sisi film: `saringFilm` memulangkan daftar kosong saat `kind=series` (`lib/film-jelajah.ts:174`) — jadi kedua jenis **tak pernah tercampur**. Judul ikut berubah (`Jelajah Drama & Film` → `Jelajah Film` / `Jelajah Series`) karena judul lama akan berbohong.
+
+Penjaga baru `tests/discover-hanya-film.test.ts` (11 tes) mengunci **dua arah** kerusakan senyap: drama diam-diam kembali, ATAU menu Series jadi kosong. **Diuji-balik** — mengubah aturannya jadi "selalu ikut" membuat **4 tes MERAH**.
+
+### 🎯 Bukti tayang di situs sungguhan (Chrome headless, JS aktif)
+| | `/discover` | `/discover?kind=series` |
+|---|---|---|
+| Judul | **Jelajah Film** | **Jelajah Series** |
+| Kartu drama | **0** | 40 |
+| Kartu film | 50 | 0 |
+| Penanda gulir | **ADA** | tidak ada (benar — 40 < 50) |
+
+Pagination lama (`Baris:` / `Berikutnya`) **nol** di keduanya. Railway menayangkan dalam **~5 menit** (lebih lama dari biasanya; kode sudah di GitHub sejak awal, diverifikasi lewat `git ls-remote`).
+
+### 🪤 Pelajaran mesin — tiga jebakan yang memakan waktu hari ini
+1. **`ENOBUFS` — satu akar, tiga gejala.** Mesin RDP bersama ini bisa kehabisan jatah koneksi jaringan. Gejalanya menyamar jadi tiga masalah berbeda: build gagal ambil font, Supabase "tidak menjawab setelah 2 percobaan", dan Chrome headless `ERR_TUNNEL_CONNECTION_FAILED`. **Semuanya hilang-timbul** — ulangi 2-3×, jangan simpulkan rusak dari satu kegagalan.
+2. **`curl` TIDAK BISA membuktikan apa pun di `/discover`.** Halamannya memakai Suspense streaming — HTML awal cuma kerangka + `<span class="sr-only">Memuat katalog drama…</span>`, nol kartu. Sempat terbaca seperti halaman kosong padahal sehat. **Wajib Chrome headless `--dump-dom --virtual-time-budget`.** Tambahan: di produksi tanda kutip di-escape, jadi pola `href="/drama/` memulangkan 0 — hitung `/drama/` saja.
+3. **`npm run gerbang` terputus 3× di langkah `npm test`** (exit 255, npm bersarang). Langkah 4 & 5 dijalankan terpisah; langkah 5 **memanggil fungsi asli** `cariBerkasRahasia` dari `scripts/gerbang-pra-rilis.mjs`, bukan tiruan. Build + tsc tetap berurutan di dalam gerbang.
+
+**Gerbang akhir:** build ✅ · `tsc` 0 error ✅ · **248 berkas / 3610 tes lulus** ✅ · nol berkas rahasia ✅. Dual push selesai: `origin/main` = `dramaku/main` = `08d2f12`.
+
+❓ **BELUM terverifikasi, perlu mata owner:** rasa gulirnya (mulus / melompat) dan laporan rekan bahwa `/discover` sempat hanya menampilkan ±22 judul. Dugaan terkuat untuk yang kedua: gerbang QC menahan film (`284 dari 951 ditahan`; saat Supabase gagal dijawab, **951 dari 951** ditahan) — **belum dibuktikan**.
+
+---
+
 ## 2026-12-25 — 🩹 Playly 500 `galat_database` KAMBUH — TTL alamat video 5 menit → 2 jam — ⏸️ **MENUNGGU PUSH OWNER** (`9c67387`)
 
 **Keluhan owner (24 Des):** film tidak bisa diputar, layar menulis *"Server video sedang bermasalah. Coba lagi sebentar lagi."*

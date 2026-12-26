@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import type { Drama } from "@/lib/types";
 import type { PlaylyVideoPublik } from "@/lib/playly-publik";
 import type { KartuKatalog } from "@/lib/beranda-video";
+import { susunFilmPopulerImdb } from "@/lib/film-imdb-populer";
 import FeaturedRow from "./FeaturedRow";
 import FooterSitus from "./FooterSitus";
 import TabKatalog from "./TabKatalog";
@@ -85,6 +86,7 @@ export default function BadanKatalog({
   filmDiDepan,
   seriesTerbaru = [],
   filmSeksi = [],
+  filmKatalog = filmSeksi,
   genres,
   basePath,
   heroHref,
@@ -123,6 +125,7 @@ export default function BadanKatalog({
    * ketiganya membuat ketiga seksi menampilkan judul yang sama persis.
    */
   filmSeksi?: PlaylyVideoPublik[];
+  filmKatalog?: PlaylyVideoPublik[];
   /** Daftar genre untuk kaki situs. */
   genres: string[];
   /**
@@ -150,6 +153,9 @@ export default function BadanKatalog({
   /** Diselipkan antara hero dan badan terang. */
   slotAtas?: ReactNode;
 }) {
+  // Ambil daftar utuh agar film tanpa poster dan judul di carousel atas tetap terjangkau.
+  const filmPopuler = susunFilmPopulerImdb(filmKatalog, dramas);
+
   /**
    * Dua tahun rilis TERBARU di katalog, sebagai nilai penyaring ("2025-2026").
    * Dipakai chip "Kualitas Terbaik" (owner 2026-11-29: *"tahun 2026 sampai
@@ -240,6 +246,7 @@ export default function BadanKatalog({
               videos={filmDiDepan}
               videoSeries={seriesTerbaru}
               filmSeksi={filmSeksi}
+              filmPopuler={filmPopuler}
               basePath={basePath}
             />
           }
@@ -253,6 +260,7 @@ export default function BadanKatalog({
             videos={filmDiDepan}
             videoSeries={seriesTerbaru}
               filmSeksi={filmSeksi}
+            filmPopuler={filmPopuler}
             basePath={basePath}
           />
         </Suspense>

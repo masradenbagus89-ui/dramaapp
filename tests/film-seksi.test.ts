@@ -15,6 +15,7 @@
 // sebabnya dikunci sebagai tes, bukan sebagai catatan.
 import { describe, it, expect } from "vitest";
 import { filmSeksiTopBulanIni, filmSeksiRekomendasi } from "../lib/film-seksi";
+import { susunFilmPopulerImdb } from "../lib/film-imdb-populer";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import TabKatalogTampilan from "../app/components/beranda/TabKatalogTampilan";
@@ -217,7 +218,7 @@ describe("beranda menggambar Nonton Bareng & Rekomendasi sebagai seksi FILM", ()
   // (sengaja — lihat nisannya di URUTAN_SEKSI_BERANDA). Tanpa saringan ini
   // tesnya mencari seksi yang memang tidak ada lalu merah tanpa ada yang rusak.
   const SEKSI_FILM_TERGAMBAR = [...SEKSI_BERISI_FILM].filter((k) =>
-    (URUTAN_SEKSI_BERANDA as readonly string[]).includes(k),
+    k !== "terpopuler" && (URUTAN_SEKSI_BERANDA as readonly string[]).includes(k),
   );
 
   it("minimal satu seksi film tergambar — kalau nol, tes di bawah lulus hampa", () => {
@@ -322,11 +323,16 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
     country: null,
     quality: null,
   });
-  // Kolam LEBIH dari dua jendela (20/seksi): seksi ini mengambil jendela
-  // KEDUA, jadi kolam pendek membuatnya jatuh ke jendela pertama dan tes
-  // "tidak mengulang Film Terbaru" di bawah jadi menguji keadaan yang bukan
-  // keadaan sebenarnya.
-  const kolamUji = Array.from({ length: 50 }, (_, i) => filmUji(i));
+  const kolamUji = [
+    { ...filmUji(0), title: "Doomsday Avengers (2026)" },
+    {
+      ...filmUji(1), id: "1795337525803", title: "Dune: Part Two (2024)", year: "2024",
+      poster: "https://contoh.test/poster-dune.jpg", thumbnail: "https://contoh.test/sampul-dune.jpg",
+    },
+    { ...filmUji(2), id: "1797595054953", title: "Dune: Bagian Tiga (2026)" },
+    { ...filmUji(3), title: "Dune (1984)", year: "1984" },
+    { ...filmUji(4), title: "Film tanpa poster", poster: null },
+  ];
   const htmlUji = renderToStaticMarkup(
     createElement(TabKatalogTampilan, {
       dramas: katalogUji,
@@ -351,26 +357,49 @@ describe('seksi "Terpopuler" berisi FILM, bukan drama (owner 2026-11-29)', () =>
     ).toBe(true);
   });
 
-  it("tergambar berisi film, NOL drama katalog", () => {
+  it("memajang semua film katalog dengan ranking IMDb di bagian kiri", () => {
     const isi = blok("terpopuler");
-    expect(isi).toContain("Film Layar Lebar");
-    expect(isi, "dracin muncul lagi di seksi Terpopuler").not.toContain(
-      "Drama Katalog",
-    );
+    expect([...isi.matchAll(/<h3 title="([^"]+)"/g)].map((cocok) => cocok[1])).toEqual([
+      "Dune: Bagian Tiga (2026)",
+      "Dune: Part Two (2024)",
+      "Doomsday Avengers (2026)",
+      "Dune (1984)",
+      "Film tanpa poster",
+    ]);
+    expect([...isi.matchAll(/Peringkat IMDb <\/span>#(\d+)/g)].map((cocok) => Number(cocok[1])))
+      .toEqual([2, 7]);
+    expect(isi).toContain("2 dari 5 film punya");
+    expect(isi).toContain('href="https://www.imdb.com/chart/moviemeter/"');
   });
 
-  it("TIDAK mengulang judul seksi Film Terbaru di atasnya", () => {
-    // Ketiganya menarik dari SATU kolam. Dua baris kembar yang berdekatan
-    // terbaca seperti halaman rusak — dan rusaknya senyap.
-    const judul = (isi: string) =>
-      new Set([...isi.matchAll(/Film Layar Lebar (\d+)/g)].map((m) => m[1]));
-    const atas = judul(blok(KUNCI_BARIS_VIDEO));
-    const populer = judul(blok("terpopuler"));
-    expect(atas.size).toBeGreaterThan(0);
-    expect(populer.size).toBeGreaterThan(0);
-    expect(
-      [...populer].filter((id) => atas.has(id)),
-      "Terpopuler mengulang judul yang sudah tampil di Film Terbaru",
-    ).toEqual([]);
+  it("semua kartu menuju film Layarindo dan tombol Semua menuju katalog film", () => {
+    const isi = blok("terpopuler");
+    expect(isi).toContain('href="/tonton/dune-bagian-tiga-2026-1797595054953"');
+    expect(isi).toContain('href="/tonton/dune-part-two-2024-1795337525803"');
+    expect(isi).toContain('href="/tonton/doomsday-avengers-2026-v0"');
+    expect(isi).toContain('href="/discover?kind=movie"');
+    expect(isi).toContain('src="https://contoh.test/poster-dune.jpg"');
+    expect(isi).toContain("No poster");
+    expect(isi).not.toContain('src="https://contoh.test/sampul-dune.jpg"');
+    expect(isi).not.toContain("Avengers: Doomsday");
+    expect(isi).not.toContain("Drama Katalog");
+  });
+
+  it("membatasi Terpopuler tepat setelah mengurutkan seluruh kandidat film", () => {
+    const banyak = Array.from({ length: 34 }, (_, i) => filmUji(i));
+    const serial = { ...filmUji(34), title: "Avengers: Doomsday (2026)", jenis: "series" as const };
+    const filmKatalog: Drama = { ...katalogUji[0], title: "Dune", year: "2021", kind: "movie" };
+    const daftar = susunFilmPopulerImdb([...banyak, serial], [...katalogUji, filmKatalog]);
+
+    expect(daftar).toHaveLength(20);
+    expect(daftar[0]).toMatchObject({ href: `/drama/${filmKatalog.id}`, peringkat: 4 });
+    expect(daftar.at(-1)?.title).toBe("Film Layar Lebar 18");
+
+    const html = renderToStaticMarkup(createElement(TabKatalogTampilan, {
+      dramas: katalogUji, tab: TAB_BAWAAN, semua: false, seksiLengkap: true, filmPopuler: daftar,
+    }));
+    expect(html).toContain("1 dari 20 film punya");
+    expect(html).toContain('title="Film Layar Lebar 18"');
+    expect(html).not.toContain('title="Film Layar Lebar 19"');
   });
 });

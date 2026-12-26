@@ -1,7 +1,7 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import type { KartuKatalog } from "@/lib/beranda-video";
-import BarisGeser from "./BarisGeser";
-import { SHELL, TOMBOL_UTAMA } from "./shell";
+import BarisGeser, { type KartuBaris } from "./BarisGeser";
+import { SHELL, TEKS_SEKUNDER, TOMBOL_UTAMA } from "./shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,21 +13,20 @@ import { cn } from "@/lib/utils";
  * (dan kiri untuk kembali) supaya film dan dramanya bisa digeser.
  * Tombol "Semua" tetap sejajar judul.
  *
- * Isinya `KartuKatalog`, BUKAN `Drama[]`: seksi "Film Terbaru" berisi video
- * sedangkan seksi tab berisi drama. Memakai bentuk campuran yang sudah dipakai
- * baris beranda (lib/beranda-video.ts) membuat keduanya dirender oleh kartu
- * yang SAMA — tak ada versi kedua yang bisa menyimpang diam-diam.
+ * Jenis kartu mengikuti isi seksi sehingga semua seksi memakai baris geser yang sama.
  */
 export default function SeksiKatalog({
   judul,
   kartu,
   hrefSemua,
+  keterangan,
   /** Sasaran lompatan sekaligus penanda yang dipatok tes. */
   idSeksi,
 }: {
   judul: string;
-  kartu: KartuKatalog[];
+  kartu: KartuBaris[];
   hrefSemua: string;
+  keterangan?: ReactNode;
   idSeksi: string;
 }) {
   // Seksi kosong TIDAK digambar: judul tanpa poster di bawahnya terbaca seperti
@@ -61,6 +60,7 @@ export default function SeksiKatalog({
           <h2 className="truncate text-sm font-extrabold uppercase tracking-wide text-white terang:text-zinc-900 md:text-base">
             {judul}
           </h2>
+          {keterangan && <p className={cn("mt-1 text-xs", TEKS_SEKUNDER)}>{keterangan}</p>}
         </div>
         <Button
           asChild

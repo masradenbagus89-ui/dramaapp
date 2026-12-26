@@ -39,6 +39,11 @@ import { ID_JUDUL_TAWARAN } from "./LayarindoMenawarkan";
 import PanahGeserBaris from "./PanahGeserBaris";
 import { Button } from "@/components/ui/button";
 import { filmSeksiTopBulanIni, filmSeksiRekomendasi } from "@/lib/film-seksi";
+import {
+  susunFilmPopulerImdb,
+  URL_FILM_POPULER_IMDB,
+  type FilmPopulerImdb,
+} from "@/lib/film-imdb-populer";
 import { cn } from "@/lib/utils";
 
 /**
@@ -92,6 +97,7 @@ export default function TabKatalogTampilan({
   videos = [],
   videoSeries = [],
   filmSeksi = [],
+  filmPopuler,
 }: {
   dramas: Drama[];
   /** Tab yang sedang dibuka. Pemanggil yang menentukan dari mana asalnya. */
@@ -209,6 +215,7 @@ export default function TabKatalogTampilan({
    * luar sedang mati, bukan error.
    */
   filmSeksi?: PlaylyVideoPublik[];
+  filmPopuler?: FilmPopulerImdb[];
 }) {
   const tabs = daftarTab(dramas);
   const aktif = tab;
@@ -443,17 +450,8 @@ export default function TabKatalogTampilan({
                     : filmSeksiTopBulanIni(filmSeksi, TAB_GRID_ITEMS);
                 return pilihan.map(bungkusVideo);
               }
-              /* SERIAL dari penyedia luar ikut ke seksi "Drama Asia", dan
-                 sengaja tidak ke tab lain: "Series Unggulan" butuh penanda
-                 `exclusive`, "Terpopuler" butuh jumlah penonton — video
-                 Playly tidak punya satu pun dari data itu. Menaruhnya di sana
-                 berarti mengaku judul ini unggulan/populer tanpa seorang pun
-                 pernah menilainya.
-                 ⚠️ PINDAH dari tab bawaan ke sini 2026-11-24: tab bawaan kini
-                 berisi FILM, jadi serial yang dititipkan ke sana akan jadi
-                 satu-satunya drama di seksi film.
-
-                 Ditaruh di DEPAN drama katalog, bukan di ekor: seksi memuat 20
+              /* Serial dari penyedia luar tampil di Drama Asia. Ditaruh di
+                 depan drama katalog, bukan di ekor: seksi memuat 20
                  kartu dan yang di ekor praktis tak pernah terlihat tanpa
                  menggeser jauh — owner yang baru saja menandai sebuah video akan
                  menyimpulkan fiturnya tidak jalan. Aturan yang sama sudah
@@ -464,6 +462,27 @@ export default function TabKatalogTampilan({
                   .slice(0, TAB_GRID_ITEMS)
                   .map(bungkusDrama),
               ].slice(0, TAB_GRID_ITEMS);
+            };
+            const gambarFilmPopuler = (t: TabKatalog) => {
+              const daftar = filmPopuler ?? susunFilmPopulerImdb(filmSeksi, dramas);
+              const jumlahBerperingkat = daftar.filter((film) => film.peringkat !== undefined).length;
+              return (
+                <SeksiKatalog
+                  key={t.key}
+                  idSeksi={`seksi-${t.key}`}
+                  judul={t.judul}
+                  keterangan={(
+                    <>
+                      {jumlahBerperingkat} dari {daftar.length} film punya{" "}
+                      <Link href={URL_FILM_POPULER_IMDB} className="underline underline-offset-2">
+                        peringkat IMDb
+                      </Link>
+                    </>
+                  )}
+                  kartu={daftar.map((film) => ({ jenis: "imdb", film }))}
+                  hrefSemua="/discover?kind=movie"
+                />
+              );
             };
             const gambarSeksi = (t: TabKatalog) => (
               <SeksiKatalog
@@ -486,7 +505,9 @@ export default function TabKatalogTampilan({
             return (
               <>
                 {urutan.map((t) =>
-                  t === SEKSI_FILM ? gambarFilm() : gambarSeksi(t),
+                  t === SEKSI_FILM
+                    ? gambarFilm()
+                    : t.key === "terpopuler" ? gambarFilmPopuler(t) : gambarSeksi(t),
                 )}
               </>
             );

@@ -125,6 +125,7 @@ export default async function BerandaPage() {
         filmDiDepan={filmDiDepan}
         seriesTerbaru={seriesTerbaru}
         filmSeksi={filmSeksi}
+        filmKatalog={film}
         genres={genres}
         /* WAJIB "/beranda", jangan "/": RedirectIfAuthed memantulkan penonton
            yang sudah login dari "/", sehingga tabnya akan terlihat MATI. */

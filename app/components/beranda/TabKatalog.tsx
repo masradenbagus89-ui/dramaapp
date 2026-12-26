@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Drama } from "@/lib/types";
 import type { PlaylyVideoPublik } from "@/lib/playly-publik";
+import type { FilmPopulerImdb } from "@/lib/film-imdb-populer";
 import { parseTab, type TabKey } from "@/lib/tab-katalog";
 import TabKatalogTampilan from "./TabKatalogTampilan";
 
@@ -37,6 +38,7 @@ export default function TabKatalog({
   videos,
   videoSeries,
   filmSeksi,
+  filmPopuler,
 }: {
   dramas: Drama[];
   /**
@@ -74,6 +76,7 @@ export default function TabKatalog({
   /** SERIAL untuk seksi "Series Terbaru". Lihat tampilannya untuk aturannya. */
   videoSeries?: PlaylyVideoPublik[];
   filmSeksi?: PlaylyVideoPublik[];
+  filmPopuler?: FilmPopulerImdb[];
 }) {
   const sp = useSearchParams();
   return (
@@ -90,6 +93,7 @@ export default function TabKatalog({
       videos={videos}
       videoSeries={videoSeries}
       filmSeksi={filmSeksi}
+      filmPopuler={filmPopuler}
     />
   );
 }

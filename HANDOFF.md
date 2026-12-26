@@ -166,6 +166,39 @@
 
 ---
 
+## 2026-12-26 (ke-2) — 📥 Seksi TERPOPULER dari rekan: batas 20 film urut IMDb, lalu lencananya dilepas — ✅ **TAYANG** (`14a5d63` → `6e0b2fa`)
+
+**Dua tarikan beruntun dari branch `fix/filter-genre-film` (Vian/Codex), dua rilis terpisah, keduanya diverifikasi di situs sungguhan pakai Chrome headless.**
+
+### Rilis A — `18ab38a` → merge `14a5d63`: Terpopuler maksimal 20 film
+Seksi **Terpopuler** di `/` dan `/beranda` dibatasi **20 film**, diurutkan peringkat IMDb; film berperingkat naik ke kiri. Batas diterapkan SESUDAH pengurutan, jadi film berperingkat tetap bisa terangkat dari bagian mana pun di katalog. Nol SQL, nol env.
+
+✅ **Diperiksa sebelum ditarik, bukan sekadar percaya laporan rekan:** branch bercabang dari `08d2f12` (rilis `/discover` hari itu) → **tidak memundurkan apa pun**; nol bentrok; `BarisGeser` cuma DITAMBAHI jenis kartu baru sehingga `FeaturedRow` & `StripKatalog` tak tersenggol.
+
+### Rilis B — `abbebec` → merge `6e0b2fa`: lencana & keterangan peringkat dilepas
+Owner melihat hasil Rilis A, lalu meminta lencana nomor (`#1`, `#2`) di poster dan keterangan di bawah judul DIHAPUS. Urutan **tidak berubah sedikit pun** — data peringkat tetap dipakai untuk mengurutkan, hanya tampilannya yang dilepas. Kode rekan bersih: prop `peringkat`/`keterangan` beserta impornya ikut dibuang, nol sisa kode mati.
+
+✅ **Penjaga tesnya NAIK, bukan turun:** satu tes lama diganti satu tes yang menguji urutan **dan** ketiadaan lencana sekaligus.
+
+### 🎯 Bukti tayang (Chrome headless, di dalam blok `seksi-terpopuler` saja)
+| | Rilis A | Rilis B (sekarang) |
+|---|---|---|
+| Kartu film | **20** | **20** |
+| Kartu drama | 0 | 0 |
+| Lencana peringkat | ada | **0** |
+| Keterangan di bawah judul | `5 dari 20 film punya peringkat IMDb` | **hilang** |
+
+🪤 **Cara mengukurnya penting:** beranda punya BANYAK seksi (total 845 tautan film di satu halaman), jadi menghitung `/tonton/` atas seluruh halaman akan menyesatkan. Potong dulu blok antara `seksi-terpopuler` dan `seksi-` berikutnya, baru hitung. 🪤 Rilis B penandanya adalah **HILANGNYA** teks — pemantau wajib memastikan halaman terbaca UTUH dulu (`seksi-terpopuler` ada), karena halaman yang gagal dimuat juga "tidak punya" teks itu dan akan dilaporkan TAYANG secara palsu.
+
+### 🔢 Angka yang diukur sendiri sebelum menarik Rilis A
+Daftar peringkat berisi **29 judul**, hanya **~6** yang ada di katalog Layarindo (Dune, Dune: Part Two, Wildwood, The Holiday, Cliff Booth, Guarding Stars — batas atas, karena "Dune" ikut cocok di "Dune: Part Two"). Produksi membenarkannya: keterangan Rilis A berbunyi **"5 dari 20"**. Artinya **15 dari 20 kartu** urutannya BUKAN berdasarkan popularitas, melainkan urutan katalog biasa. Sesudah Rilis B, fakta itu **tidak lagi dinyatakan di layar** — owner memilihnya dengan sadar setelah diberi tahu dan membandingkan sendiri di localhost.
+
+**Gerbang kedua rilis:** `npm run gerbang` LOLOS kelima langkah, exit 0 · build 9,0 dtk / 7,3 dtk · `tsc` 0 error · **248 berkas / 3610 tes lulus** · nol berkas rahasia. Dual push: `origin/main` = `dramaku/main` = `6e0b2fa`, diverifikasi `git ls-remote`.
+
+⚠️ **Utang teknis yang lahir dari sini sudah dicatat permanen** di seksi `## Utang teknis yang DISENGAJA` di dasar berkas ini — daftar peringkat IMDb ditulis tangan dan membeku 26 Des 2026.
+
+---
+
 ## 2026-12-26 — 🎬 `/discover` jadi FILM SAJA + 📥 gulir-terus dari rekan + 🔤 huruf Geist lepas dari Google — ✅ **TAYANG** (`08d2f12`)
 
 **Tiga perubahan, dua rilis, semuanya sudah diverifikasi di situs sungguhan dengan Chrome headless (bukan curl — lihat jebakan di bawah).**
@@ -15524,6 +15557,23 @@ halaman. Tidak sepadan. Kalau nanti ada yang mengusulkan ini lagi, tunjukkan tab
 - Sesi penonton tidak dicek ulang ke database tiap request (cukup tanda tangan +
   masa berlaku 7 hari). Kalau nanti ada fitur HAPUS akun, tambahkan pengecekan
   keberadaan akun di `resolveUserEmail`.
+- **Peringkat IMDb seksi "Terpopuler" DITULIS TANGAN dan membeku 26 Des 2026.**
+  `lib/film-imdb-populer.ts` memuat 29 judul + nomor peringkat sebagai konstanta
+  `PERINGKAT_IMDB`, bukan diambil otomatis. Alasannya sah: `imdb.com` **diblokir
+  dari jaringan owner** (CloudFront 403, sudah tercatat di `lib/imdb-tool.ts`),
+  jadi mengambil langsung memang tidak bisa. ⚠️ **Akibatnya tidak akan pernah
+  memunculkan gejala:** seksinya tetap tampil 20 film dan terlihat normal
+  selamanya, hanya urutannya yang makin melenceng dari IMDb yang sebenarnya.
+  🔢 Diukur 26 Des 2026: hanya **5 dari 20** kartu yang benar-benar punya
+  peringkat — 15 sisanya urutan katalog biasa. Sejak `6e0b2fa` angka itu **tidak
+  lagi ditampilkan di layar** (owner memilih tampilan bersih setelah
+  membandingkan sendiri), jadi tak ada lagi petunjuk bagi siapa pun bahwa
+  daftarnya basi. **Cara memperbarui:** buka `https://www.imdb.com/chart/moviemeter/`
+  dari jaringan yang tidak memblokirnya, salin ulang isi `PERINGKAT_IMDB`, ganti
+  tanggal di komentarnya. **Cara mencabut utangnya:** ambil peringkat lewat API
+  berbayar (OMDb/TMDB — kuncinya sudah dipakai di tempat lain) supaya tidak perlu
+  disalin tangan lagi. Kalau suatu hari urutan Terpopuler terasa aneh, curigai
+  daftar basi ini DULU sebelum mengira ada kerusakan.
 
 ## Jangan dilakukan
 

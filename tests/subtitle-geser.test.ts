@@ -182,4 +182,19 @@ describe("menu menyediakan jalannya", () => {
     const baris = MENU.slice(MENU.indexOf('label="Sinkronkan subtitle"'));
     expect(baris.slice(0, 400)).toContain("alasanMati");
   });
+
+  it("NILAI yang mengalah saat sempit, bukan LABEL", () => {
+    // Owner 2026-12-27: "Gaya subtitle" tampil sebagai "Gaya sub…" karena
+    // nilainya `shrink-0` — tak pernah mau mengecil, jadi labelnya yang
+    // dikorbankan. Nama menu adalah satu-satunya petunjuk ke mana baris ini
+    // membawa penonton; nilainya cuma ringkasan yang tetap terbaca lengkap di
+    // dalam. Kalau `shrink-0` kembali, pemotongannya kembali juga — dan itu
+    // tidak memunculkan error apa pun.
+    const i = MENU.indexOf("{nilai}");
+    expect(i).toBeGreaterThan(0);
+    const blokNilai = MENU.slice(Math.max(0, i - 260), i);
+    expect(blokNilai).not.toContain("shrink-0");
+    expect(blokNilai).toContain("truncate");
+    expect(blokNilai).toMatch(/max-w-\[\d+%\]/);
+  });
 });

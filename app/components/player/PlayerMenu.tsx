@@ -374,14 +374,28 @@ function BarisSubmenu({
       className={cn(KELAS_BARIS, nonaktif ? "opacity-40" : "hover:bg-white/10")}
     >
       <span className="shrink-0 text-white/70">{ikon}</span>
-      <span className="flex-1 truncate">
+      <span className="min-w-0 flex-1 truncate">
         {label}
         <Alasan teks={alasanMati} />
       </span>
       {/* Baris terkunci tidak menampilkan nilai: nilai yang tak bisa diubah
-          cuma memakan tempat yang dibutuhkan teks alasannya. */}
+          cuma memakan tempat yang dibutuhkan teks alasannya.
+
+          🪤 NILAI YANG MENGALAH, BUKAN LABEL (owner 2026-12-27: *"kotak merah
+          kamu kecilkan agar tulisan gaya subtitle dan sinkronkan subtitle bisa
+          muat"*). Dulu nilainya `shrink-0` — ia tak pernah mau mengecil,
+          sehingga LABEL yang selalu dipotong: "Gaya subtitle" tampil sebagai
+          "Gaya sub…". Itu prioritas terbalik; nama menu adalah satu-satunya
+          petunjuk ke mana baris ini membawa penonton, sedangkan nilainya cuma
+          ringkasan yang tetap terbaca lengkap di dalam.
+
+          Terukur: lebar menu 288px dikurangi padding+ikon+panah+jarak menyisakan
+          ±196px. "Sinkronkan subtitle" (13px) ±124px + "PAS (BAWAAN)" (11px,
+          tracking lebar) ±84px = 208px — lewat 12px, jadi pasti terpotong.
+          Batas 38% + huruf 10px menekan nilai ke ±74px sehingga label dapat
+          ±122px dan muat utuh. */}
       {!nonaktif && (
-        <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-white/50">
+        <span className="min-w-0 max-w-[38%] shrink truncate text-[10px] font-medium uppercase tracking-normal text-white/50">
           {nilai}
         </span>
       )}

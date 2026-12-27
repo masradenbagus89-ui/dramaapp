@@ -54,6 +54,27 @@ import {
 } from "@/lib/tanda-air";
 import { daftarKualitas } from "@/lib/kualitas-pemutar";
 import { initialSubtitle, OFF, writeSubtitlePref } from "@/lib/subtitles";
+import {
+  bacaGeserSubtitle,
+  labelGeser,
+  PILIHAN_GESER_DETIK,
+  tulisGeserSubtitle,
+  waktuCueTergeser,
+} from "@/lib/subtitle-geser";
+import {
+  bacaLatarSubtitle,
+  bacaUkuranSubtitle,
+  kelasLatarSubtitle,
+  kelasUkuranSubtitle,
+  LATAR_BAWAAN,
+  OPSI_LATAR,
+  OPSI_UKURAN,
+  tulisLatarSubtitle,
+  tulisUkuranSubtitle,
+  UKURAN_BAWAAN,
+  type LatarSubtitle,
+  type UkuranSubtitle,
+} from "@/lib/subtitle-gaya";
 import { subtitleLabel } from "@/lib/types";
 import { isiPenuhLayak, orientasiKunci } from "@/lib/layar-penuh-pemutar";
 
@@ -81,16 +102,19 @@ const KECEPATAN: OpsiMenu[] = [
 // Daftar di bawah tinggal dipakai untuk film yang BELUM punya subtitle sama
 // sekali: satu pilihan "Mati" + alasannya, persis seperti dulu.
 const SUBTITLE_MATI: OpsiMenu[] = [{ nilai: "mati", label: "Mati" }];
-const UKURAN_SUBTITLE: OpsiMenu[] = [
-  { nilai: "kecil", label: "Kecil" },
-  { nilai: "sedang", label: "Sedang" },
-  { nilai: "besar", label: "Besar" },
-];
-const LATAR_SUBTITLE: OpsiMenu[] = [
-  { nilai: "tanpa", label: "Tanpa latar" },
-  { nilai: "tipis", label: "Transparan" },
-  { nilai: "pekat", label: "Hitam pekat" },
-];
+/* Daftar opsi gaya datang dari lib/subtitle-gaya.ts — satu sumber bersama kelas
+   CSS-nya dan penyimpanannya, jadi label di menu mustahil menyimpang dari apa
+   yang benar-benar diterapkan ke layar. */
+const UKURAN_SUBTITLE: OpsiMenu[] = OPSI_UKURAN.map((o) => ({ nilai: o.nilai, label: o.label }));
+const LATAR_SUBTITLE: OpsiMenu[] = OPSI_LATAR.map((o) => ({ nilai: o.nilai, label: o.label }));
+/* Pilihan geser waktu subtitle. Dirakit sekali di luar komponen: isinya tetap,
+   jadi tak ada gunanya dibangun ulang tiap render. */
+const GESER_SUBTITLE: OpsiMenu[] = PILIHAN_GESER_DETIK.map((detik) => ({
+  nilai: String(detik),
+  label: labelGeser(detik),
+}));
+const CATATAN_GESER =
+  "Pakai ini kalau teksnya muncul lebih dulu atau terlambat dari suaranya. Pilihanmu diingat untuk film ini.";
 const ALASAN_SUBTITLE_MATI =
   "Sumber video ini tidak menyertakan berkas subtitle, jadi belum ada yang bisa ditampilkan.";
 
@@ -209,6 +233,25 @@ export default function PlaylyPlayer({
   const [subTersedia, setSubTersedia] = useState<string[]>([]);
   const [subLang, setSubLang] = useState<string>(OFF);
   const [cueTeks, setCueTeks] = useState("");
+  /* GESER WAKTU SUBTITLE (owner 2026-12-27). Angka detik; + = subtitle tampil
+     lebih cepat. Aturannya di lib/subtitle-geser.ts. */
+  const [geserSub, setGeserSub] = useState(0);
+  /* Waktu ASLI tiap kalimat, dipakai sebagai titik hitung yang tidak pernah
+     bergerak. Tanpa ini, menggeser dua kali akan menumpuk kesalahannya karena
+     geseran kedua dihitung dari waktu yang SUDAH tergeser. WeakMap: begitu
+     cue-nya dibuang browser (ganti film/bahasa), catatannya ikut hilang
+     sendiri — tak ada yang perlu dibersihkan manual. */
+  const waktuAsliCue = useRef(
+    new WeakMap<TextTrackCue, { mulai: number; selesai: number }>(),
+  );
+  /* GAYA SUBTITLE (owner 2026-12-27) — ukuran teks & latarnya. Dimulai dari
+     nilai BAWAAN, bukan langsung dari penyimpanan: server tidak punya
+     localStorage, jadi membacanya saat render pertama membuat HTML server dan
+     browser berbeda (hydration mismatch) dan React membuang seluruh isi
+     pemutar. Nilai tersimpan dipasang sesudah render pertama, sama seperti
+     pola yang sudah dipakai bahasa subtitle di bawah. */
+  const [ukuranSub, setUkuranSub] = useState<UkuranSubtitle>(UKURAN_BAWAAN);
+  const [latarSub, setLatarSub] = useState<LatarSubtitle>(LATAR_BAWAAN);
   const [penguatSuara, setPenguatSuara] = useState(false);
   const [izinSuara, setIzinSuara] = useState<IzinSuara>("memeriksa");
   const [pipDidukung, setPipDidukung] = useState(false);
@@ -548,6 +591,74 @@ export default function PlaylyPlayer({
     return () => aktif?.removeEventListener("cuechange", padaCue);
   }, [subLang, videoUrl]);
 
+  /**
+   * Terapkan geseran ke SEMUA kalimat di track yang terbaca.
+   *
+   * Selalu dihitung dari waktu ASLI (lihat `waktuAsliCue`), jadi menggeser
+   * berkali-kali tidak pernah menumpuk. Dipanggil dari dua tempat karena ada
+   * dua jalur yang sama-sama bisa terjadi lebih dulu: penonton mengubah
+   * setelannya, ATAU berkas subtitlenya baru selesai diunduh.
+   */
+  const terapkanGeser = useCallback((detik: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    for (const t of Array.from(v.textTracks)) {
+      // `cues` null selama track masih "disabled" atau berkasnya belum terbaca
+      // — bukan error, cuma belum waktunya.
+      const cues = t.cues;
+      if (!cues) continue;
+      for (const c of Array.from(cues)) {
+        let asli = waktuAsliCue.current.get(c);
+        if (!asli) {
+          asli = { mulai: c.startTime, selesai: c.endTime };
+          waktuAsliCue.current.set(c, asli);
+        }
+        c.startTime = waktuCueTergeser(asli.mulai, detik);
+        c.endTime = waktuCueTergeser(asli.selesai, detik);
+      }
+    }
+  }, []);
+
+  /* Film berganti -> pakai geseran yang tersimpan untuk film ITU (owner memilih
+     "diingat per film"). Film lain tidak boleh ikut tergeser. */
+  useEffect(() => {
+    setGeserSub(bacaGeserSubtitle(videoId));
+  }, [videoId]);
+
+  /* Setelan berubah / bahasa berganti / video berganti -> pasang ulang. */
+  useEffect(() => {
+    terapkanGeser(geserSub);
+  }, [geserSub, subLang, videoUrl, terapkanGeser]);
+
+  const pilihGeser = useCallback(
+    (nilai: string) => {
+      const detik = Number(nilai);
+      setGeserSub(detik);
+      tulisGeserSubtitle(videoId, detik);
+    },
+    [videoId],
+  );
+
+  /* Gaya tersimpan dipasang SESUDAH render pertama — alasannya di deklarasi
+     state di atas. Tanpa dependency: ini preferensi penonton yang berlaku untuk
+     SEMUA film, jadi tidak perlu dibaca ulang tiap ganti film. */
+  useEffect(() => {
+    setUkuranSub(bacaUkuranSubtitle());
+    setLatarSub(bacaLatarSubtitle());
+  }, []);
+
+  const pilihUkuranSub = useCallback((nilai: string) => {
+    const n = nilai as UkuranSubtitle;
+    setUkuranSub(n);
+    tulisUkuranSubtitle(n);
+  }, []);
+
+  const pilihLatarSub = useCallback((nilai: string) => {
+    const n = nilai as LatarSubtitle;
+    setLatarSub(n);
+    tulisLatarSubtitle(n);
+  }, []);
+
   /** Film ini punya subtitle yang bisa ditampilkan? Penentu seluruh menu Subtitle. */
   const adaSubtitle = subTersedia.length > 0;
 
@@ -723,6 +834,11 @@ export default function PlaylyPlayer({
               srcLang={kode}
               label={subtitleLabel(kode)}
               src={`/api/playly/subtitle?id=${encodeURIComponent(videoId)}&lang=${encodeURIComponent(kode)}`}
+              /* Kalimatnya baru ADA sesudah berkas ini selesai diunduh. Tanpa
+                 pemasangan ulang di sini, geseran yang tersimpan tidak berlaku
+                 pada film yang subtitlenya telat terbaca — penonton membuka
+                 film yang sudah pernah disetel, lalu mengira setelannya hilang. */
+              onLoad={() => terapkanGeser(geserSub)}
             />
           ))}
         </video>
@@ -739,7 +855,17 @@ export default function PlaylyPlayer({
             kontrolTampil ? "bottom-24 sm:bottom-28" : "bottom-10 sm:bottom-12",
           )}
         >
-          <p className="max-w-[92%] whitespace-pre-line rounded-md bg-black/55 px-3 py-1.5 text-center text-sm font-medium leading-snug text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] sm:text-base md:text-lg">
+          {/* Ukuran & latar datang dari pilihan penonton (lib/subtitle-gaya.ts).
+              Nilai bawaannya "sedang" + "tipis" = PERSIS tampilan sebelum
+              submenu ini dihidupkan, jadi penonton yang tak pernah menyetel
+              apa pun tidak melihat perubahan. */}
+          <p
+            className={cn(
+              "max-w-[92%] whitespace-pre-line rounded-md px-3 py-1.5 text-center font-medium leading-snug text-white",
+              kelasUkuranSubtitle(ukuranSub),
+              kelasLatarSubtitle(latarSub),
+            )}
+          >
             {cueTeks}
           </p>
         </div>
@@ -960,8 +1086,20 @@ export default function PlaylyPlayer({
                   bahasa: adaSubtitle
                     ? { nilai: subLang, opsi: opsiSubtitle, onPilih: pilihSubtitle }
                     : { nilai: "mati", opsi: SUBTITLE_MATI, onPilih: () => undefined },
-                  ukuran: { nilai: "sedang", opsi: UKURAN_SUBTITLE, onPilih: () => undefined },
-                  latar: { nilai: "tipis", opsi: LATAR_SUBTITLE, onPilih: () => undefined },
+                  ukuran: adaSubtitle
+                    ? { nilai: ukuranSub, opsi: UKURAN_SUBTITLE, onPilih: pilihUkuranSub }
+                    : { nilai: ukuranSub, opsi: UKURAN_SUBTITLE, onPilih: () => undefined },
+                  latar: adaSubtitle
+                    ? { nilai: latarSub, opsi: LATAR_SUBTITLE, onPilih: pilihLatarSub }
+                    : { nilai: latarSub, opsi: LATAR_SUBTITLE, onPilih: () => undefined },
+                  geser: adaSubtitle
+                    ? {
+                        nilai: String(geserSub),
+                        opsi: GESER_SUBTITLE,
+                        onPilih: pilihGeser,
+                        catatan: CATATAN_GESER,
+                      }
+                    : { nilai: "0", opsi: GESER_SUBTITLE, onPilih: () => undefined },
                   alasanMati: adaSubtitle ? undefined : ALASAN_SUBTITLE_MATI,
                 }}
                 kecepatan={

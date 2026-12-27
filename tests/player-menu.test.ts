@@ -39,6 +39,9 @@ function propsDasar(timpa: Partial<PlayerMenuProps> = {}): PlayerMenuProps {
       bahasa: { nilai: "mati", opsi: [{ nilai: "mati", label: "Mati" }], onPilih: vi.fn() },
       ukuran: { nilai: "sedang", opsi: [{ nilai: "sedang", label: "Sedang" }], onPilih: vi.fn() },
       latar: { nilai: "tipis", opsi: [{ nilai: "tipis", label: "Transparan" }], onPilih: vi.fn() },
+      // Geser waktu subtitle (owner 2026-12-27). Isinya ringkas saja — perilaku
+      // lengkapnya dijaga tests/subtitle-geser.test.ts.
+      geser: { nilai: "0", opsi: [{ nilai: "0", label: "Pas (bawaan)" }], onPilih: vi.fn() },
     },
     kecepatan: {
       nilai: "1",

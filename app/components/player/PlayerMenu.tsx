@@ -22,6 +22,7 @@ import {
   Gauge,
   MonitorPlay,
   Sun,
+  Timer,
   Type,
   Volume2,
 } from "lucide-react";
@@ -70,6 +71,12 @@ export type SubtitleMenu = {
   bahasa: PilihanMenu;
   ukuran: PilihanMenu;
   latar: PilihanMenu;
+  /**
+   * Geser waktu subtitle (owner 2026-12-27). Ikut dikunci oleh `alasanMati`
+   * dengan alasan yang sama seperti gaya: menggeser teks yang tidak pernah
+   * tampil hanya menghasilkan tombol yang diklik lalu tidak terjadi apa-apa.
+   */
+  geser: PilihanMenu;
   alasanMati?: string;
 };
 
@@ -92,7 +99,13 @@ export type PlayerMenuProps = {
 };
 
 /** Halaman yang sedang ditampilkan di dalam popup. */
-type Laman = "utama" | "subtitle" | "gayaSubtitle" | "kecepatan" | "kualitas";
+type Laman =
+  | "utama"
+  | "subtitle"
+  | "gayaSubtitle"
+  | "geserSubtitle"
+  | "kecepatan"
+  | "kualitas";
 
 export default function PlayerMenu({
   subtitle,
@@ -207,6 +220,13 @@ export default function PlayerMenu({
           onBuka={() => setLaman("gayaSubtitle")}
           alasanMati={subtitle.alasanMati && "terkunci — video ini tidak punya subtitle"}
         />
+        <BarisSubmenu
+          ikon={<Timer className="size-4" />}
+          label="Geser waktu"
+          nilai={labelNilai(subtitle.geser)}
+          onBuka={() => setLaman("geserSubtitle")}
+          alasanMati={subtitle.alasanMati && "terkunci — video ini tidak punya subtitle"}
+        />
       </>
     ),
     gayaSubtitle: (
@@ -216,6 +236,13 @@ export default function PlayerMenu({
         <DaftarOpsi pilihan={subtitle.ukuran} />
         <SubJudul teks="Latar teks" />
         <DaftarOpsi pilihan={subtitle.latar} />
+      </>
+    ),
+    geserSubtitle: (
+      <>
+        <KepalaLaman judul="Geser waktu" onKembali={() => setLaman("subtitle")} />
+        <DaftarOpsi pilihan={subtitle.geser} />
+        <Catatan teks={subtitle.geser.catatan} />
       </>
     ),
     kecepatan: (

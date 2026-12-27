@@ -220,9 +220,12 @@ export default function PlayerMenu({
           onBuka={() => setLaman("gayaSubtitle")}
           alasanMati={subtitle.alasanMati && "terkunci — video ini tidak punya subtitle"}
         />
+        {/* Label diganti dari "Geser waktu" atas permintaan owner 2026-12-27:
+            "sinkronkan subtitle" lebih langsung menyebut masalah yang dicari
+            penonton (teks tidak pas dengan suara) daripada menyebut caranya. */}
         <BarisSubmenu
           ikon={<Timer className="size-4" />}
-          label="Geser waktu"
+          label="Sinkronkan subtitle"
           nilai={labelNilai(subtitle.geser)}
           onBuka={() => setLaman("geserSubtitle")}
           alasanMati={subtitle.alasanMati && "terkunci — video ini tidak punya subtitle"}
@@ -240,7 +243,7 @@ export default function PlayerMenu({
     ),
     geserSubtitle: (
       <>
-        <KepalaLaman judul="Geser waktu" onKembali={() => setLaman("subtitle")} />
+        <KepalaLaman judul="Sinkronkan subtitle" onKembali={() => setLaman("subtitle")} />
         <DaftarOpsi pilihan={subtitle.geser} />
         <Catatan teks={subtitle.geser.catatan} />
       </>

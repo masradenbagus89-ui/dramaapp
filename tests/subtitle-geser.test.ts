@@ -167,13 +167,19 @@ describe("menu menyediakan jalannya", () => {
   });
 
   it("baris menunya ada di dalam halaman Subtitle", () => {
-    expect(MENU).toContain('label="Geser waktu"');
+    // Teks diganti dari "Geser waktu" atas permintaan owner 2026-12-27.
+    expect(MENU).toContain('label="Sinkronkan subtitle"');
+  });
+
+  it("nama lamanya ikut sama, tidak tertinggal memakai nama lama", () => {
+    expect(MENU).toContain('judul="Sinkronkan subtitle"');
+    expect(MENU).not.toContain('label="Geser waktu"');
   });
 
   it("ikut TERKUNCI saat film tidak punya subtitle", () => {
-    // Baris geser harus membawa `alasanMati` persis seperti baris gaya —
+    // Baris ini harus membawa `alasanMati` persis seperti baris gaya —
     // kalau tidak, penonton bisa menyetel teks yang tak pernah tampil.
-    const barisGeser = MENU.slice(MENU.indexOf('label="Geser waktu"'));
-    expect(barisGeser.slice(0, 400)).toContain("alasanMati");
+    const baris = MENU.slice(MENU.indexOf('label="Sinkronkan subtitle"'));
+    expect(baris.slice(0, 400)).toContain("alasanMati");
   });
 });

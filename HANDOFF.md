@@ -166,6 +166,52 @@
 
 ---
 
+## 2026-12-29 — ⚡ Halaman film 48-92 detik → 10,3 detik: 4 panggilan katalog per halaman disatukan jadi 1 — ✅ **TAYANG** (`cc044e5`)
+
+**Keluhan owner:** *"kenapa ketika saya play video nya agak lambat"* (2 tangkapan layar: beranda normal, pemutar berputar terus).
+
+🎯 **SEBABNYA BUKAN VIDEONYA.** Berkas mp4 di R2 justru paling sehat dari semua yang diukur: TTFB **0,17-0,32 dtk**, kecepatan **3,4 MB/dtk**, `moov` sudah di depan (faststart). Yang lambat server kita sendiri.
+
+**Akar masalah, dihitung bukan ditebak:** SATU kali membuka halaman film memanggil `getPlaylyVideosGabunganCached` **EMPAT kali** — menu atas (`KepalaFilm`), `generateMetadata`, isi halaman, dan panel Film Terkait, masing-masing meminta daftar sendiri. Tiap panggilan = satu perjalanan ke Playly, yang membatasi **120 permintaan/menit per IP** (angka tim Playly, `lib/playly.ts:1700`). Dengan 4 panggilan per halaman, **30 pengunjung semenit** sudah menabrak batas itu.
+
+**Bukti pembanding yang menutup kasus** (kode sama persis, build produksi sama persis):
+
+| | Lokal (IP sepi) | Produksi Railway |
+|---|---|---|
+| Playly menjawab | 0,3-0,7 dtk | menggantung sampai batas 10 dtk |
+| Halaman film dingin | **1,6 dtk** | **48-92 dtk** |
+
+⚠️ **Dan servernya SEHAT** — saat satu halaman butuh 92 detik, `/api/dramas` tetap dijawab **0,25-0,32 dtk** terus-menerus (dicek `cf-cache-status: DYNAMIC` + ada `x-railway-request-id`, jadi benar menyentuh Railway, bukan dijawab Cloudflare). Halamannya MENUNGGU, bukan kehabisan tenaga. **Jangan menaikkan paket Railway untuk gejala seperti ini** — itu tidak akan menolong.
+
+**Perbaikannya 4 baris:** `getPlaylyVideosGabunganCached` dibungkus `cache()` React 19 — memoisasi selama SATU permintaan saja, jadi kesegaran antar-pengunjung tidak berubah. Gerbang izin pemutar (`getPlaylyVideosGabungan`, tanpa cache) **sengaja tidak disentuh**.
+
+📊 **Diukur di produksi sesudah rilis, saat simpanan halaman masih KOSONG (kondisi terburuk):**
+
+| Alamat | Sebelum | Sesudah |
+|---|---|---|
+| 4 halaman film dingin | 48,2 / 50,8 / 53,7 / 56,0 / 77,6 / 92,3 dtk, **beberapa tak dijawab sama sekali** | **10,3 / 10,3 / 10,3 / 10,7 dtk — semua 200** |
+| `/` beranda | 50,8 dtk | **0,22 dtk** |
+| `/film` | — | **0,24 dtk** |
+| `/api/playly/video` | 0,4-18,4 dtk, pernah **502 tiga kali berturut** | **0,34 / 0,38 / 2,18 dtk** |
+
+Angka 10,3 dtk yang muncul **tiga kali hampir identik** itu bukan kebetulan: ia tepat satu batas-tunggu-Playly (10 dtk) + ongkos render. Dulu empat kali batas itu = ~40 dtk.
+
+🔴 **BELUM SELESAI — sisa 10 detik itu masih ada.** Yang memotongnya adalah pekerjaan B yang owner tahan dulu: pendekkan batas tunggu Playly 10 dtk → ~2 dtk, lalu pakai `playly:cadangan` (salinan katalog yang SUDAH ada di DB) saat mitra tidak menjawab. Perkiraan 30-45 menit + gerbang.
+
+🪤 **Gerbang izin pemutar masih rapuh saat halaman sedang dibangun.** Terukur hari ini: menembak `/api/playly/video` persis sesudah 3 halaman dingin → **tidak dijawab dalam 60 dtk** dua kali; diulang 20 detik kemudian tanpa beban lain → 2,18 / 0,34 / 0,38 dtk. Route itu memakai daftar SEGAR (tanpa cache) dan ikut mengantre di proses yang sama. Pekerjaan B ikut menolong ini.
+
+🐞 **Temuan terpisah, belum diperbaiki:** `/api/thumb/<id>` membalas **404 untuk semua id yang dicoba** (5 id berbeda). Dipastikan BUKAN akibat perubahan ini — diuji ulang dengan perbaikan dicabut, tetap 404. Itu gambar sampul yang dipakai saat halaman film dibagikan ke WhatsApp/Facebook (`lib/tonton.ts:78`).
+
+🛡️ **Penjaga permanen:** 2 tes baru di `tests/playly-halaman-cached.test.ts`, **diuji-balik** (merah begitu pembungkus `cache()` dicabut). Perlu, karena gejala kalau pembungkus ini hilang BUKAN error melainkan "situs terasa lambat" — tak ada satu pun tes lain yang akan merah.
+
+🔍 **Risiko berbagi objek sudah diperiksa:** karena 4 pemanggil kini menerima objek yang SAMA, ke-15 pemanggil dipindai untuk mutasi di tempat (`sort`/`push`/`splice`/`reverse`) — **nol temuan**, jadi berbagi aman.
+
+**Gerbang:** LOLOS 5/5 — build ✓ · `tsc` 0 error · **250 berkas / 3.654 tes hijau** · nol berkas rahasia. **Nol prasyarat SQL/env.** Urutan ditaati: gerbang → `dramaku` → `origin`, keduanya `2ff9ff2..cc044e5`. Versi baru dipastikan mendarat lewat `/api/health` (`mulai` berubah 2026-12-27T05:09 → **2026-12-29T06:38**), bukan ditebak dari gejala.
+
+**Cara owner mencoba sendiri:** buka `layarindo.online` → menu **Tahun → 2023** → klik film yang jarang dibuka. Dulu hampir satu menit atau tidak terbuka; sekarang sekitar 10 detik. Kalau masih terasa berat, itu memang sisa 10 detik di atas — pekerjaan B yang menghapusnya.
+
+---
+
 ## 2026-12-26 (ke-2) — 📥 Seksi TERPOPULER dari rekan: batas 20 film urut IMDb, lalu lencananya dilepas — ✅ **TAYANG** (`14a5d63` → `6e0b2fa`)
 
 **Dua tarikan beruntun dari branch `fix/filter-genre-film` (Vian/Codex), dua rilis terpisah, keduanya diverifikasi di situs sungguhan pakai Chrome headless.**

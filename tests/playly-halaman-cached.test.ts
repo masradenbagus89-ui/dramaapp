@@ -102,3 +102,35 @@ describe("jalur TULIS webhook tidak boleh ber-cache", () => {
     expect(blok).not.toMatch(/revalidate/);
   });
 });
+
+describe("pintu ber-cache disatukan per-permintaan", () => {
+  const BERKAS = "lib/playly-gabungan.ts";
+
+  it("getPlaylyVideosGabunganCached dibungkus cache() React", () => {
+    // Tanpa pembungkus ini, SATU kali membuka /tonton memanggil katalog EMPAT
+    // kali: menu atas (KepalaFilm), generateMetadata, isi halaman, dan panel
+    // Film Terkait — masing-masing meminta daftar sendiri. Dihitung dari log
+    // `next start` lokal 2026-12-29: 1 permintaan HTTP -> 4 panggilan ke
+    // /api/videos milik Playly, yang membatasi 120 permintaan/menit per IP.
+    //
+    // KENAPA HARUS DIJAGA TES: gejala kalau pembungkus ini lepas BUKAN error,
+    // melainkan "situs terasa lambat" — di produksi 29 Des 2026 halaman yang
+    // belum tersimpan butuh 48-92 detik dan sebagian tak terjawab sama sekali,
+    // sementara kode yang sama di komputer lokal selesai 1,6 detik. Tidak ada
+    // satu pun tes lain yang akan merah kalau ini hilang.
+    const isi = sumber(BERKAS);
+
+    expect(isi).toMatch(/^import \{ cache \} from "react";$/m);
+    expect(isi).toMatch(/export const getPlaylyVideosGabunganCached = cache\(/);
+  });
+
+  it("gerbang SEGAR sengaja TIDAK ikut dibungkus", () => {
+    // Asimetri yang disengaja, bukan kelupaan: jalur segar dipanggil sekali
+    // per permintaan (gerbang izin pemutar), jadi tak ada panggilan kembar
+    // untuk disatukan. Membungkusnya hanya menambah lapisan pada jalur yang
+    // memutuskan boleh-tidaknya sebuah video ditonton.
+    expect(sumber(BERKAS)).toMatch(
+      /export async function getPlaylyVideosGabungan\(\): Promise<PlaylyGabunganResult>/,
+    );
+  });
+});

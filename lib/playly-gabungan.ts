@@ -26,6 +26,7 @@
 //
 // SERVER-ONLY. Jangan di-import dari komponen "use client".
 // -------------------------------------------------------------------------
+import { cache } from "react";
 import { formatDuration } from "./playly";
 import { getPlaylyVideosPublik, type PlaylyVideoPublik } from "./playly-publik";
 import { pilihPosterKartu } from "./poster-kartu";
@@ -572,12 +573,38 @@ export async function getPlaylyVideosGabungan(): Promise<PlaylyGabunganResult> {
  *
  * Ongkosnya, dan ini disetujui owner: video baru dari webhook muncul paling
  * lambat 60 detik sesudah notifikasinya tiba, tidak lagi seketika.
+ *
+ * DISATUKAN PER-PERMINTAAN dengan `cache()` React (2026-12-29).
+ *
+ * KENAPA, dan ini diukur bukan dikira: SATU kali membuka /tonton memanggil
+ * fungsi ini EMPAT kali — menu atas (KepalaFilm), generateMetadata, isi
+ * halaman, dan panel Film Terkait, masing-masing meminta katalog sendiri.
+ * Tiap panggilan = satu perjalanan ke Playly. Dihitung dari log `next start`
+ * lokal 2026-12-29: 1 permintaan HTTP -> 4 panggilan ke /api/videos.
+ *
+ * AKIBATNYA BUKAN SEKADAR BOROS: Playly membatasi 120 permintaan/menit per
+ * IP (angka dari tim mereka, lihat PLAYLY_MAKS_BERSAMAAN di lib/playly.ts).
+ * Dengan 4 panggilan per halaman, 30 pengunjung semenit sudah menabrak batas
+ * itu. Di produksi 29 Des 2026 akibatnya terukur: halaman yang belum tersimpan
+ * butuh 48-92 detik (sebagian tak terjawab sama sekali), sementara kode yang
+ * SAMA di komputer lokal — IP sepi, Playly menjawab 0,3-0,7 detik — selesai
+ * dalam 1,6 detik. 4 x batas-tunggu-10-detik = 40 detik, cocok dengan angkanya.
+ *
+ * `cache()` React, BUKAN mekanisme sendiri: ia alat baku React 19 untuk
+ * memoisasi SELAMA SATU permintaan saja. Jadi yang hilang cuma panggilan
+ * kembar di dalam satu render — kesegaran antar-pengunjung TIDAK berubah
+ * sedikit pun, dan tak ada keadaan yang hidup lebih lama dari permintaannya.
+ *
+ * ⚠️ SENGAJA TIDAK dipasang di getPlaylyVideosGabungan() di atas. Fungsi itu
+ * gerbang izin pemutar, dan tiap permintaan ke sana memang cuma memanggilnya
+ * sekali — tak ada kembar untuk disatukan, jadi memasangnya hanya menambah
+ * lapisan tanpa manfaat pada jalur yang memutuskan boleh-tidaknya menonton.
  */
-export async function getPlaylyVideosGabunganCached(): Promise<PlaylyGabunganResult> {
+export const getPlaylyVideosGabunganCached = cache(async (): Promise<PlaylyGabunganResult> => {
   const hasil = await rakitGabungan(getPublishedPlaylyWebhookVideosCached);
   // Film contoh localhost (lib/film-contoh-lokal.ts) — HANYA ke `videos`.
   // `semua` sengaja tak disentuh: daftar itu yang disalin ke DB produksi.
   // Versi tanpa cache di atas juga tak disentuh: ia dipakai gerbang pemutar +
   // penyalin cadangan; film contoh dilayani lebih dulu di route pemutarnya.
   return { ...hasil, videos: denganFilmContoh(hasil.videos) };
-}
+});

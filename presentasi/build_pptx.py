@@ -1122,7 +1122,7 @@ URL dramaapp.vercel.app.
 """)
 
 # ----------------------------------------------------------------------
-out = r"D:\Users\user18\dramaapp\presentasi\DramaApp-Presentasi-Teknis.pptx"
+out = r"E:\Users\user18\dramaapp\presentasi\DramaApp-Presentasi-Teknis.pptx"
 prs.save(out)
 print("OK ->", out)
 print("Total slide:", len(prs.slides._sldIdLst))

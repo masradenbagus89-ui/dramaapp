@@ -5,7 +5,7 @@ Semua data test dibersihkan di akhir.
 import json, re, http.cookiejar, urllib.request, urllib.error
 
 LIVE = "https://dramaapp.vercel.app"
-ENV_PATH = r"D:\Users\user18\dramaapp\.env.local"
+ENV_PATH = r"E:\Users\user18\dramaapp\.env.local"
 DRAMA = "guru-misterius-membentuk-pasukan-rahasia"
 PEMAIL = "qa-premium-test@dramaku.test"
 # Email admin TIDAK ditulis di sini: berkas ini ter-commit di repo PUBLIK,

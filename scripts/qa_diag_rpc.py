@@ -3,7 +3,7 @@ langsung ke PostgREST prod untuk lihat pesan error PostgreSQL aslinya.
 """
 import json, re, urllib.request, urllib.error
 
-ENV_PATH = r"D:\Users\user18\dramaapp\.env.local"
+ENV_PATH = r"E:\Users\user18\dramaapp\.env.local"
 env = {}
 with open(ENV_PATH, encoding="utf-8") as f:
     for line in f:

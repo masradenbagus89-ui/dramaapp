@@ -166,6 +166,52 @@
 
 ---
 
+## 2027-01-02 — 🎬 Dokumentasi panel jadi 12 video PER-MENU, suara Dila, subtitle dibakar — ✅ **TER-PUSH** (`e192212`)
+
+**Yang tayang di git:** cuma perkakas + naskahnya (`scripts/video-dokumentasi/`). Videonya sendiri
+di luar repo: `E:\WebMovie\2-video\8-VIDEO-SUARA-BARU` (12 video, 28 menit 25 detik, 113 MB).
+Commit ini **nol menyentuh kode aplikasi** — tidak ada `app/`, `lib/`, `components/`, `public/`
+di dalamnya, jadi perilaku situs tidak berubah sama sekali.
+
+**Kenapa dibuat ulang.** Kang Dedi (5 Okt 2026) minta format seragam 6 poin. Empat video
+4 Desember gagal di tiga poin: urutan Tutorial→Issue→Solusi tercampur, layar praktis diam
+(**0,4 gambar berubah per detik** — terbaca sebagai screenshot bersuara), dan ada banner teks
+tambahan di bawah layar. Owner lalu minta dipecah per-menu "supaya penjelasannya detail".
+
+**Hasil terukur:** 12 video (11 menu + QC Film), **5,8–7,0 gambar berubah per detik** (15–17×),
+urutan tiga babak terjaga di kedua belasnya, banner dihapus, subtitle dibakar menyatu ke gambar.
+
+⚠️ **SUARA DILA TIDAK BISA DIBUAT DARI NOL LAGI** — akun ElevenLabs tertutup sejak 17 Des. Yang
+dipakai **Voice Changer**: narasi dibuat dengan Google TTS dulu, lalu warnanya ditukar jadi Dila.
+Ritmenya dipertahankan (selisih 0,00–0,05 detik), jadi video & subtitle tidak perlu disentuh.
+Kalau suatu saat naskahnya diubah, **jangan** pakai Text-to-Speech ElevenLabs tanpa sadar: durasi
+tiap kalimat berubah dan seluruh video harus direkam ulang.
+
+🪤 **Tiga jebakan yang sudah dibayar, tercatat di kodenya:**
+1. Penangkap frame memakai `animations:"disabled"`, yang melompatkan CSS transition ke keadaan
+   akhir — gerakan kursor yang diserahkan ke CSS **tidak pernah terekam**. Harus digambar dari
+   JavaScript langkah demi langkah.
+2. Gerbang selector yang cuma menghitung `.count()` meloloskan elemen yang ADA di DOM tapi
+   **tersembunyi** (halaman `/admin` merender semua bagiannya sekaligus). Kini memeriksa
+   `boundingBox()`; langsung menangkap 11 sasaran rapuh di naskah QC.
+3. Jalur audio selalu berakhir **1–5 detik lebih awal** daripada gambarnya. Pagar durasi yang
+   membandingkan kiriman ElevenLabs ke panjang VIDEO menolak kiriman yang justru benar.
+
+🔧 **Salinan peraga disegarkan.** `zz-salinan-layarindo` tertinggal sebulan (30 Nov vs 12 Des),
+jadi menu **Tanda air video** dan **Subtitle** belum ada di sana dan `/admin/settings/tanda-air`
+menjawab 404. Sudah disalin ulang dari repo + build ulang; `node_modules`-nya dulu junction MATI
+ke `E:\Users\user18\...` (sisa pindahan 30 Des), sekarang folder nyata.
+
+🔒 **Empat video Playly + QC direkam dari PRODUKSI** (panelnya butuh kunci yang cuma ada di
+hosting). Pagarnya: **nol tombol ditekan** — hanya sorot & gulir, diperiksa otomatis sebelum
+merekam (136 langkah, nol yang mengubah data). Email admin diburamkan.
+
+**Giliran owner:** unggah 12 `.mp4` dari `8-VIDEO-SUARA-BARU` ke Drive, lalu **tarik 4 video
+4 Desember** kalau masih di sana — kalau dibiarkan berdampingan akan ada dua suara berbeda
+beredar, persis yang diminta Kang Dedi untuk dihindari.
+
+---
+
 ## 2026-12-29 — ⚡ Halaman film 48-92 detik → 10,3 detik: 4 panggilan katalog per halaman disatukan jadi 1 — ✅ **TAYANG** (`cc044e5`)
 
 **Keluhan owner:** *"kenapa ketika saya play video nya agak lambat"* (2 tangkapan layar: beranda normal, pemutar berputar terus).

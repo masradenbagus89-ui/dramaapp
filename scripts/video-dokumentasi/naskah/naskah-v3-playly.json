@@ -1,0 +1,321 @@
+{
+  "meta": {
+    "judul": "Dokumentasi Layarindo v3 - empat menu Video Playly",
+    "kenapa_produksi": "Keempat panel ini menarik daftarnya langsung dari layanan Playly memakai kunci API yang HANYA ada di panel hosting. Di salinan peraga panelnya kosong dan cuma menampilkan ajakan 'Pasang kunci Playly', jadi tidak ada yang bisa ditunjukkan. Video Playly 4 Des 2026 pun direkam dari produksi (naskah-layarindo.json EP3 basis 'prod') - ini mengikuti jalur yang sudah ada.",
+    "pagar": "NOL tombol ditekan. Seluruh langkah hanya 'sorot' dan 'gulir' - tidak ada satu pun 'klik', 'ketik', atau 'pilih' di berkas ini. Yang dikerjakan di produksi cuma membuka halaman dan menggerakkan kursor.",
+    "privasi": "Email admin diburamkan lewat field `samar` di adegan yang menampilkannya. Kunci API sendiri memang sudah disamarkan oleh aplikasinya (hanya awalan plyk_ yang tampil)."
+  },
+  "episode": [
+    {
+      "no": 1,
+      "slug": "v3-04-imdb-playly",
+      "judul": "IMDb Film Playly",
+      "basis": "prod",
+      "login": "adminProd",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=15",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu I M D B di grup Video Playly. Cara melengkapi data film yang datang dari mitra, dan kenapa menu ini harus ada sama sekali.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#imdb",
+          "babak": "TUTORIAL",
+          "narasi": "Menu ini yang pertama di grup Video Playly, dan urutan grupnya memang mengikuti urutan kerja, bukan abjad: lengkapi dulu datanya, baru isi link download, baru subtitle, baru diperiksa. Di bagian atas ada tombol tanya yang menjelaskan tiap bagian kalau lupa.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=IMDb", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tautan=Link download", "detik": 2.8 },
+            { "jenis": "sorot", "target": "tautan=Subtitle", "detik": 2.8 },
+            { "jenis": "sorot", "target": "text=Video dari Playly", "detik": 3.0 },
+            { "jenis": "sorot", "target": "tombol=Apa itu video Playly?", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#imdb",
+          "babak": "TUTORIAL",
+          "narasi": "Isinya daftar seluruh film yang ada di akun Playly kita. Tiap baris memuat judulnya, status tayang, dan kategori. Status Sudah tayang berarti film itu sudah bisa dibuka penonton; QC belum selesai berarti masih menunggu diperiksa.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.12, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Mercy (2026)", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Qodrat (2022)", "detik": 3.0 },
+            { "jenis": "sorot", "target": "text=Terror on the Prairie (2022)", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#imdb",
+          "babak": "TUTORIAL",
+          "narasi": "Karena filmnya ratusan, ada tombol Cocokkan semua yang mencari padanan datanya di I M D B sekaligus. Film yang tidak ketemu sengaja ditinggal kosong, bukan diisi tebakan terdekat, supaya tidak ada data salah yang menyelinap masuk tanpa ketahuan.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.04, "detik": 2.2 },
+            { "jenis": "sorot", "target": "tombol=Cocokkan semua", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tombol=Bagaimana pencocokan massal bekerja?", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tautan=Isi manual", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#imdb",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang kenapa menu ini harus ada. Film yang datang dari mitra sering hanya membawa judul dan berkas videonya saja. Tanpa tahun, tanpa poster, tanpa genre, tanpa nilai. Kalau dibiarkan apa adanya, kartu film di halaman penonton tampil kosong melompong, dan penonton melewatinya begitu saja karena tidak tahu itu film apa.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.16, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Texas Red (2021)", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Terror on the Prairie (2022)", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.26, "detik": 2.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#imdb",
+          "babak": "SOLUSI",
+          "narasi": "Menu inilah jawabannya: ia mencocokkan tiap film ke data I M D B, lalu menarik tahun, poster, genre, dan nilainya sekaligus. Teknisnya, permintaan ke layanan I M D B dikerjakan oleh server kita sendiri, bukan oleh browser, supaya kunci layanannya tidak pernah ikut terkirim ke pengunjung.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.04, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Cocokkan semua", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Apa arti angka kualitas & rating?", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.14, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Mercy (2026)", "detik": 3.6 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 2,
+      "slug": "v3-05-link-subtitle",
+      "judul": "Link Download & Subtitle",
+      "basis": "prod",
+      "login": "adminProd",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=16",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, dua menu sekaligus: Link download dan Subtitle. Keduanya panel pengisi data film, dan salah satunya menyimpan pelajaran paling mahal yang pernah dialami situs ini.",
+          "langkah": [{ "jenis": "diam", "detik": 10 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#unduhan",
+          "babak": "TUTORIAL",
+          "narasi": "Menu Link download. Di sini tiap film diisi alamat unduhannya. Bentuknya tabel: satu baris per film, dan beberapa kolom penyedia dikali dua pilihan kualitas. Yang dikosongkan tidak akan muncul sebagai tombol di halaman penonton, jadi mengisi sebagian saja itu sah.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Link download", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Link download per video", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 0.12, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Google Share 1080p", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Telegram 480p", "detik": 3.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#unduhan",
+          "babak": "TUTORIAL",
+          "narasi": "Ada dua cara mengisinya. Tabel cepat untuk menempelkan banyak alamat sekaligus ke seluruh film, dan Per film kalau mau mengisi satu per satu sambil menariknya dari Drive atau Mega. Daftarnya panjang, jadi di bawah ada halaman-halamannya.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.02, "detik": 2.2 },
+            { "jenis": "sorot", "target": "tombol=Tabel cepat (semua film)", "detik": 3.8 },
+            { "jenis": "sorot", "target": "tombol=Per film + isi dari Drive/Mega", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 1, "detik": 2.6 },
+            { "jenis": "sorot", "target": "tombol=Berikutnya", "detik": 3.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#subtitle",
+          "babak": "TUTORIAL",
+          "narasi": "Menu kedua, Subtitle. Di sini diisi teks terjemahan tiap film. Ada tombol Isi otomatis semua yang mencari subtitle untuk seluruh film sekaligus, dan Tambah bahasa kalau satu film perlu lebih dari satu pilihan bahasa.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Subtitle", "detik": 3.2 },
+            { "jenis": "sorot", "target": "text=Subtitle sendiri", "detik": 3.2 },
+            { "jenis": "sorot", "target": "tombol=Isi otomatis semua", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.06, "detik": 2.2 },
+            { "jenis": "sorot", "target": "tombol=Tambah bahasa", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#unduhan",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang pelajaran mahal itu, dan perhatikan baik-baik apa yang diisi di tabel ini: alamat, bukan berkas. Itu bukan kebetulan. Dulu cuplikan video di halaman depan mengalir lewat server kita sendiri, dan setiap penonton yang sekadar menyorot kartu film ikut menarik byte video melalui server. Dalam sekitar sebelas hari terpakai dua puluh sembilan koma tujuh satu gigabyte dari jatah sepuluh gigabyte, dan penyedia hosting mem-pause seluruh project. Yang mati bukan cuma halaman video, melainkan seluruh situs.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.1, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Google Share 1080p", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=Google Share 480p", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.2, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Telegram 1080p", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.06, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Link download per video", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#unduhan",
+          "babak": "SOLUSI",
+          "narasi": "Sejak itu server kita berhenti menjadi penyalur dan hanya menjadi penunjuk arah. Yang keluar dari server cuma alamat, sekitar dua ratus byte, sementara byte videonya mengalir langsung dari sumbernya ke penonton. Itulah sebabnya kolom di tabel ini diisi alamat, dan kenapa mengisinya dengan berkas akan mengulang kejadian yang sama.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Google Share 1080p", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Tabel cepat (semua film)", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.16, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Telegram 480p", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.04, "detik": 2.4 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 3,
+      "slug": "v3-06-daftar-playly",
+      "judul": "Daftar Video Playly",
+      "basis": "prod",
+      "login": "adminProd",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=17",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Daftar video Playly. Saklar yang menentukan film mana yang benar-benar tampil di halaman penonton.",
+          "langkah": [{ "jenis": "diam", "detik": 8 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#daftar",
+          "babak": "TUTORIAL",
+          "narasi": "Hal pertama yang perlu dipahami soal film dari mitra: masuk ke panel belum berarti tampil di situs. Menu inilah saklarnya. Judulnya pun ditulis begitu: video yang sudah terpasang di Layarindo.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Daftar video Playly", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Video dari Playly", "detik": 3.2 },
+            { "jenis": "sorot", "target": "text=Video yang sudah terpasang di Layarindo", "detik": 4.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#daftar",
+          "babak": "TUTORIAL",
+          "narasi": "Yang dimatikan di sini hilang dari halaman penonton tanpa menghapus apa pun di sisi Playly. Teknisnya, yang disimpan cuma daftar nomor video yang disembunyikan. Jadi menyalakannya kembali hanya soal mencoret satu nomor, bukan mengunggah ulang filmnya.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Video yang sudah terpasang di Layarindo", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Muat ulang", "detik": 3.8 },
+            { "jenis": "sorot", "target": "tombol=Apa itu video Playly?", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#daftar",
+          "babak": "PROBLEM",
+          "narasi": "Yang perlu diwaspadai: daftar di halaman ini ditarik langsung dari layanan Playly setiap kali halaman dibuka, bukan dari salinan yang kita simpan. Artinya kalau sambungan ke Playly sedang bermasalah, halaman ini bisa tampil kosong, dan itu mudah disalahartikan sebagai filmnya hilang.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Muat ulang", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tautan=Kunci Playly", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Video dari Playly", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#daftar",
+          "babak": "SOLUSI",
+          "narasi": "Kalau itu terjadi, urutan memeriksanya begini. Pertama tekan Muat ulang, karena seringkali cuma satu permintaan yang gagal. Kalau masih kosong, buka menu Kunci Playly dan tekan Uji sambungan di sana. Daftar yang kosong hampir selalu berarti kuncinya yang bermasalah, bukan filmnya yang terhapus.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Muat ulang", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tautan=Kunci Playly", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tautan=Webhook Playly", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Video yang sudah terpasang di Layarindo", "detik": 3.8 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 4,
+      "slug": "v3-07-webhook-kunci",
+      "judul": "Webhook & Kunci Playly",
+      "basis": "prod",
+      "login": "adminProd",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=18",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, dua menu terakhir grup Playly: Webhook dan Kunci. Keduanya bukan isi, melainkan sambungannya, dan inilah jawaban kalau suatu hari seluruh daftar film tiba-tiba kosong.",
+          "langkah": [{ "jenis": "diam", "detik": 10 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/webhooks/playly",
+          "babak": "TUTORIAL",
+          "narasi": "Webhook adalah jalur yang membuat film baru masuk sendiri. Begitu mitra selesai mengunggah video, mereka memberi tahu sebuah alamat milik kita, dan film itu muncul di panel tanpa ada yang perlu mengetik apa pun. Halaman ini memperlihatkan alamat tersebut.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Webhook Playly", "detik": 3.6 },
+            { "jenis": "sorot", "target": "tombol=Apa itu webhook?", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.4, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=Video Playly", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/playly",
+          "babak": "TUTORIAL",
+          "samar": ["admin@dramaku.com"],
+          "narasi": "Menu kedua, Kunci Playly. Kunci inilah yang membuktikan bahwa yang meminta data memang Layarindo, bukan orang lain. Di bagian atas ada Status kunci, yang memberi tahu apakah kunci yang terpasang sekarang masih diterima.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Kunci Playly", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Kunci API Playly", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Status kunci", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/playly",
+          "babak": "TUTORIAL",
+          "samar": ["admin@dramaku.com"],
+          "narasi": "Di bawahnya kolom untuk mengganti kunci dengan yang baru, tombol Uji sambungan untuk memeriksanya sebelum disimpan, dan tombol Simpan kunci baru. Urutan yang benar: tempel kuncinya, uji dulu, baru simpan.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Ganti dengan kunci baru", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Uji sambungan", "detik": 3.8 },
+            { "jenis": "sorot", "target": "tombol=Simpan kunci baru", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.6, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Langkah berikutnya", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/playly",
+          "babak": "PROBLEM",
+          "samar": ["admin@dramaku.com"],
+          "narasi": "Sekarang kenapa kunci ini penting dijaga. Kunci API itu setara password: siapa pun yang memegangnya bisa meminta data ke akun Playly kita. Kalau kunci semacam ini bocor, misalnya karena ikut tercetak di halaman atau tersimpan di database yang bisa dibaca orang lain, yang bocor bukan satu film, melainkan akses ke seluruh akun.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Status kunci", "detik": 4.2 },
+            { "jenis": "sorot", "target": "text=plyk_", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=Ganti dengan kunci baru", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/playly",
+          "babak": "SOLUSI",
+          "samar": ["admin@dramaku.com"],
+          "narasi": "Karena itu perhatikan dua hal di layar ini. Pertama, kuncinya hanya ditampilkan sebagian, cuma awalannya saja, jadi membuka halaman ini di depan orang lain tidak membocorkan apa pun. Kedua, kunci aslinya disimpan sebagai Environment Variable di server, bukan di database, dan tidak pernah ikut terkirim ke browser pengunjung.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=plyk_", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=Status kunci", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.5, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Langkah berikutnya", "detik": 3.8 },
+            { "jenis": "sorot", "target": "tautan=Pilih video Playly", "detik": 3.6 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    }
+  ]
+}

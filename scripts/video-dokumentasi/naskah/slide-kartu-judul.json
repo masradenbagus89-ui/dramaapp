@@ -1,0 +1,211 @@
+[
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Dashboard",
+    "chips": [
+      "Tutorial",
+      "Why (issue)",
+      "How + Teknis"
+    ],
+    "kaki": "Membaca kesehatan katalog dalam sekali pandang."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Tambah Drama & IMDb",
+    "chips": [
+      "Tutorial",
+      "Why (issue)",
+      "How + Teknis"
+    ],
+    "kaki": "Memasukkan judul baru, mengisi datanya otomatis, dan pagar berbayarnya."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Video Playly",
+    "chips": [
+      "Tutorial",
+      "Why (issue)",
+      "How + Teknis"
+    ],
+    "kaki": "Film dari mitra: menampilkan, melengkapi, menyambungkan, dan menyalurkannya."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Sisi Penonton",
+    "chips": [
+      "Tutorial",
+      "Why (issue)",
+      "How + Teknis"
+    ],
+    "kaki": "Apa yang dilihat dan dialami penonton — dari mencari sampai menonton."
+  },
+  {
+    "jenis": "judul",
+    "label": "PANDUAN TIM QA",
+    "judul": "QC Film",
+    "chips": [
+      "Alur kerja",
+      "4 centang",
+      "Membetulkan yang salah"
+    ],
+    "kaki": "Memeriksa film sebelum tayang — dan apa yang dilakukan kalau ada yang salah."
+  },
+  {
+    "jenis": "judul",
+    "label": "PANDUAN TIM QA · 2",
+    "judul": "Alur Kerja Film",
+    "chips": [
+      "IMDb",
+      "Isi manual",
+      "Link & Subtitle"
+    ],
+    "kaki": "Dari film baru masuk sampai siap diperiksa — urut, dari atas ke bawah."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Dashboard",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Membaca kesehatan katalog dalam sekali pandang."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Tambah Drama",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Memasukkan judul baru ke katalog — dari kolom pertama sampai tombol simpan."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Dashboard",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Membaca kesehatan katalog dalam sekali pandang."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Daftar Drama",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Semua judul yang sudah masuk — melihat, mengubah, menghapus."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Tanda Air Video",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Logo yang menempel di atas video, dan saklar mematikannya."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Laporan & Chat",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Dua jalur keluhan penonton yang masuk ke panel."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Kelola Admin",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Siapa saja yang boleh membuka panel ini."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Sisi Penonton",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Apa yang dilihat dan dialami pengunjung."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "IMDb Film Playly",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Melengkapi data film dari mitra supaya kartunya tidak kosong."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Link Download & Subtitle",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Mengisi alamat unduhan dan teks terjemahan tiap film."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Daftar Video Playly",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Menentukan film mana yang tampil di halaman penonton."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "Webhook & Kunci Playly",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Dua sambungan yang membuat film mitra masuk sendiri."
+  },
+  {
+    "jenis": "judul",
+    "label": "DOKUMENTASI LAYARINDO",
+    "judul": "QC Film",
+    "chips": [
+      "Tutorial",
+      "Issue sebelumnya",
+      "Solusi"
+    ],
+    "kaki": "Gerbang pemeriksaan manusia sebelum film boleh tayang."
+  }
+]

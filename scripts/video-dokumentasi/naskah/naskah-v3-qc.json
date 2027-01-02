@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "judul": "Dokumentasi Layarindo v3 - QC Film",
+    "kenapa_ada": "Owner meminta QC Film tetap dibuatkan video dalam seri per-menu ini (2 Jan 2027). Video 'Panduan Tim QA' 17 Des TIDAK digantikan: yang itu panduan kerja harian tim QA (14 adegan, termasuk cara membetulkan judul lewat Isi manual); yang ini pengenalan menunya dalam format Tutorial-Issue-Solusi yang sama dengan sebelas video lain.",
+    "kenapa_produksi": "Panel QC menarik daftar filmnya dari layanan Playly memakai kunci yang hanya ada di hosting. Di salinan peraga daftarnya kosong.",
+    "pagar": "NOL tombol ditekan. Hanya sorot dan gulir. Tombol Periksa SENGAJA tidak ditekan: membuka kartu pemeriksaan di produksi berarti menyentuh data QC film sungguhan.",
+    "sasaran_stabil": "Angka di halaman ini BERUBAH sepanjang hari (tim QA sedang bekerja - 'total' naik dari 1331 ke 1332 dalam satu sesi), dan daftar 'Belum di-QC' bergeser tiap ada film yang lolos. Karena itu tidak ada satu pun sasaran kursor yang memakai angka atau judul film tertentu; semuanya menyasar label yang tetap.",
+    "sumber_issue": "docs/lintasai/INDEX.md, rencana 2026-12-12-qc-film-sebelum-tayang.md - pelajaran yang ditulis saat fiturnya dirancang."
+  },
+  "episode": [
+    {
+      "no": 1,
+      "slug": "v3-05b-qc-film",
+      "judul": "QC Film",
+      "basis": "prod",
+      "login": "adminProd",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=19",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Q C Film. Gerbang pemeriksaan yang harus dilewati tiap film sebelum boleh dilihat penonton, dan kenapa bentuknya dibuat seperti ini.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Menunya ada di grup Video Playly, tepat sesudah Subtitle. Posisinya memang di situ karena mengikuti urutan kerja: lengkapi dulu datanya lewat I M D B, link download, dan subtitle, baru diperiksa. Q C singkatan quality control, artinya pemeriksaan mutu.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=QC Film", "detik": 3.6 },
+            { "jenis": "sorot", "target": "tautan=IMDb", "detik": 2.6 },
+            { "jenis": "sorot", "target": "tautan=Link download", "detik": 2.6 },
+            { "jenis": "sorot", "target": "tautan=Subtitle", "detik": 2.6 },
+            { "jenis": "sorot", "target": "tautan=QC Film", "detik": 3.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Judul halamannya sudah menjelaskan tugasnya: periksa judul, poster, film, dan subtitle sebelum filmnya boleh tayang ke penonton. Di bawahnya ada bagian bernama Pemeriksaan sebelum tayang, dan di sebelah tiap judul ada tombol tanya yang menjelaskan bagiannya kalau lupa.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Video dari Playly", "detik": 3.2 },
+            { "jenis": "sorot", "target": "text=Pemeriksaan sebelum tayang", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Apa itu QC Film?", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Baris bertanda Gerbang aktif inilah yang membuat menu ini berbeda dari menu pengisi data lainnya. Artinya begini: film yang belum lolos pemeriksaan tidak terlihat sama sekali oleh penonton, sampai keempat centangnya terisi. Jadi memeriksa film di sini bukan sekadar melengkapi data. Film baru benar-benar tayang sesudah ada orang yang meloloskannya. Anda sendiri tetap bisa memutar semuanya dari halaman ini.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Gerbang", "detik": 5.0 },
+            { "jenis": "sorot", "target": "text=tidak terlihat oleh penonton", "detik": 5.2 },
+            { "jenis": "sorot", "target": "text=sudah lolos QC", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Pemeriksaan sebelum tayang", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Di atas baris itu ada dua angka: berapa film yang sudah lolos, dari berapa total seluruhnya. Di bawahnya daftar nama pemeriksa beserta jumlah pekerjaannya. Itu papan kerja tim, bukan penilaian. Tiap nama sekaligus berfungsi sebagai tombol: menekannya menyaring daftar ke film yang diperiksa orang itu, termasuk diri Anda sendiri.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=sudah lolos QC", "detik": 4.2 },
+            { "jenis": "sorot", "target": "text=Diperiksa oleh", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=sudah lolos QC", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Diperiksa oleh", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Di bawahnya tiga alat untuk membagi pekerjaan. Saringan pertama memilah keadaan: Belum di-Q C untuk film yang belum disentuh sama sekali, Q C belum selesai untuk yang centangnya baru sebagian, dan Sudah tayang untuk yang sudah lolos. Bawaannya sengaja Belum di-Q C, supaya begitu halaman dibuka yang tampil langsung pekerjaan yang belum dikerjakan.",
+          "langkah": [
+            { "jenis": "sorot", "target": "select >> nth=-3", "detik": 5.0 },
+            { "jenis": "sorot", "target": "text=Belum di-QC (0/4)", "detik": 4.4 },
+            { "jenis": "sorot", "target": "select >> nth=-3", "detik": 4.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Saringan kedua memilah tahun rilis. Inilah yang membuat pekerjaan bisa dibagi antar anggota tim tanpa bertabrakan: satu orang mengambil film tahun ini, yang lain tahun sebelumnya. Lalu kotak cari di kanannya menerima dua hal sekaligus, judul film atau nama pemeriksa.",
+          "langkah": [
+            { "jenis": "sorot", "target": "select >> nth=-2", "detik": 4.6 },
+            { "jenis": "sorot", "target": "input[placeholder=\"Cari judul atau nama pemeriksa\"]", "detik": 4.8 },
+            { "jenis": "sorot", "target": "select >> nth=-3", "detik": 3.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Tiap baris di daftar memuat judul filmnya, nama orang yang memeriksanya, dan lencana keadaan. Nol dari empat berarti belum satu pun centang terisi. Tombol Periksa di sebelah kanan membuka kartu pemeriksaannya, dan tombol Edit di sampingnya untuk membetulkan datanya langsung dari sini.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Belum di-QC (0/4)", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tombol=Periksa", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Edit", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 0.06, "detik": 2.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Di dalam kartu pemeriksaan ada poster film, tombol pemutar, dan empat centang. Keempatnya bukan sekadar nama, melainkan kalimat pernyataan yang harus dibaca dulu sebelum ditekan. Judul: judulnya memang judul film ini. Poster: posternya memang poster film ini. Film: filmnya sudah saya putar dan benar film ini. Subtitle: subtitle-nya jalan dan cocok dengan suaranya.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.02, "detik": 2.2 },
+            { "jenis": "sorot", "target": "tombol=Periksa", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=Belum di-QC (0/4)", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Apa itu QC Film?", "detik": 3.8 },
+            { "jenis": "sorot", "target": "tombol=Periksa", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "TUTORIAL",
+          "narasi": "Kalau ada yang tidak beres, jangan dicentang, betulkan dulu. Kartunya sendiri memberi tahu ke mana harus pergi: subtitle yang belum terpasang diisi lewat menu Subtitle, poster atau tahun yang kosong dilengkapi dari menu I M D B, dan alamat unduhan dari menu Link download. Begitu keempat centang terisi, filmnya pindah sendiri ke daftar Sudah tayang dan mulai terlihat oleh penonton.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Subtitle", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tautan=IMDb", "detik": 3.2 },
+            { "jenis": "sorot", "target": "tautan=Link download", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tautan=QC Film", "detik": 3.0 },
+            { "jenis": "sorot", "target": "text=sudah lolos QC", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang kenapa bentuk halaman ini dibuat seperti itu, dan ini pelajaran yang ditulis saat fiturnya dirancang. Rancangan pertama yang terpikir adalah menaruh empat kotak centang langsung di tiap baris tabel, supaya cepat dicentang tanpa berpindah halaman. Rancangan itu justru ditolak. Alasannya, deretan centang di dalam tabel akan dicentang tanpa seorang pun benar-benar menengok filmnya. Dan Q C yang dicentang tanpa dilihat lebih berbahaya daripada tidak ada Q C sama sekali, karena ia menerbitkan rasa aman palsu.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Belum di-QC (0/4)", "detik": 4.4 },
+            { "jenis": "gulir", "sampai": 0.08, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Periksa", "detik": 4.2 },
+            { "jenis": "gulir", "sampai": 0.02, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Gerbang", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=sudah lolos QC", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=tidak terlihat oleh penonton", "detik": 4.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/videos/playly#qc",
+          "babak": "SOLUSI",
+          "narasi": "Jadi yang dipilih bentuk sekarang: satu film per kartu, penuh layar, dengan poster besar dan pemutarnya di tengah. Centang ketiga pun sengaja berbunyi filmnya sudah saya putar, bukan sekadar kata Film. Jebakan yang paling sering kejadian memang itu: judul dan posternya benar, sementara isi videonya film lain, dan satu-satunya cara mengetahuinya adalah menontonnya sebentar. Dari tiga pilihan ketat yang disodorkan waktu itu, owner memilih yang paling ketat.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Periksa", "detik": 4.6 },
+            { "jenis": "sorot", "target": "text=Belum di-QC (0/4)", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=tidak terlihat oleh penonton", "detik": 4.6 },
+            { "jenis": "sorot", "target": "text=Diperiksa oleh", "detik": 3.8 },
+            { "jenis": "sorot", "target": "tombol=Apa itu QC Film?", "detik": 3.8 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "judul": "Dokumentasi Layarindo v3 - 02 Tambah Drama",
+    "seri": "v3 = satu video per MENU (permintaan owner 2 Jan 2027, poin 3 Kang Dedi: 'tutorial per-menu yang penting saja').",
+    "suara": "Google TTS perempuan, laju 1.20 - laju yang sama dengan yang disetujui owner 17 Des 2026. Suara Dila (ElevenLabs) TIDAK bisa dipakai lagi: akunnya sudah tidak bisa dibuka.",
+    "urutan": "Seluruh blok TUTORIAL selesai lebih dulu, baru PROBLEM, baru SOLUSI - tidak ada tutorial yang muncul lagi sesudah solusi.",
+    "pagar": "Tombol Simpan drama dan Hapus SENGAJA tidak ditekan. Salinan ini jalan tanpa kunci Supabase (mode berkas), tapi menekan Simpan tetap menulis ke data/*.json salinan dan mengubah tampilan adegan berikutnya."
+  },
+  "episode": [
+    {
+      "no": 1,
+      "slug": "v3-02-tambah-drama",
+      "judul": "Tambah Drama",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=8",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Tambah Drama. Cara mengisi formulirnya dari atas sampai bawah, satu kebocoran keamanan yang pernah terjadi di menu ini, dan perbaikannya.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Menunya ada di urutan kedua dari atas, tepat di bawah Dashboard. Isinya satu formulir panjang yang dipakai untuk dua pekerjaan sekaligus: menambah judul baru, dan memperbarui judul yang sudah ada. Karena itu kepalanya tertulis Tambah garis miring Update Drama.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Tambah Drama", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Tambah / Update Drama", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 0.08, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Workflow self-hosted", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Mulai dari kolom Judul drama, satu dari empat kolom yang wajib diisi. Tandanya bintang kecil di sebelah namanya. Begitu judulnya diketik, kolom I D slug di bawahnya terisi sendiri: huruf kecil semua, spasi diganti tanda hubung.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.16, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Judul drama", "detik": 4.2 },
+            { "jenis": "sorot", "target": "text=ID slug", "detik": 4.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Kolom I D slug inilah yang paling sering jadi sumber masalah, jadi perhatikan baik-baik. Nilainya dipakai dua kali: menjadi alamat halaman drama di situs, dan menjadi nama folder video yang dicari di P C. Kalau beda satu huruf saja dari nama folder aslinya, datanya tersimpan rapi tapi videonya tidak akan pernah ketemu, dan tidak ada satu pun pesan error yang memberi tahu.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=ID slug", "detik": 5.5 },
+            { "jenis": "gulir", "sampai": 0.2, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Judul drama", "detik": 4.2 },
+            { "jenis": "sorot", "target": "text=ID slug", "detik": 4.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Di sebelah kanannya Kategori, lalu Jenis tayangan: Serial atau Film. Pilihan ini bukan sekadar label, ia mengubah isi formulir di bawahnya. Turun sedikit ada Kualitas video dan Tahun tayang.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Kategori", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Jenis tayangan", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.27, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Kualitas video", "detik": 3.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Berikutnya kelompok data I M D B: rating, durasi per episode, rating konten, jumlah votes, genre, sutradara, penulis, dan pemain. Semuanya tidak perlu diketik satu per satu. Ada pengisi otomatis di bagian atas formulir, dan cara kerjanya dibahas tuntas di video menu I M D B.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Rating IMDb", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Durasi per episode", "detik": 3.2 },
+            { "jenis": "gulir", "sampai": 0.45, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Metadata IMDb", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Director", "detik": 2.8 },
+            { "jenis": "sorot", "target": "text=Stars", "detik": 2.8 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Lalu Negara dan Bahasa, diikuti poster. Yang diisi di sini alamat gambar, bukan berkas yang diunggah. Ada dua kolom berbeda: gambar tegak untuk kartu di katalog, dan gambar lebar untuk banner besar di halaman depan.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Negara", "detik": 2.8 },
+            { "jenis": "gulir", "sampai": 0.62, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=URL poster", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Gambar tegak/portrait buat card", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=URL hero / banner", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Di bawahnya daftar centang Subtitle, untuk menandai bahasa apa saja yang tersedia. Lalu sampailah kita ke saklar yang paling perlu dipahami di halaman ini: Drama berbayar, pakai koin.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.74, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Subtitle / bahasa tersedia", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.82, "detik": 2.2 },
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Dicentang berarti episode di atas batas gratis dikunci, dan penonton membukanya pakai koin. Dikosongkan berarti dramanya seratus persen gratis. Drama baru otomatis ditandai berbayar, jadi koleksi lama sebaiknya dibiarkan kosong supaya tetap gratis.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 5.0 },
+            { "jenis": "sorot", "target": "text=Tandai sebagai Unggulan", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 4.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Satu hal yang tidak terlihat tapi perlu diketahui: kalau Jenis tayangan dipilih Film, saklar berbayar ini sengaja tidak ditampilkan sama sekali. Alasannya, aturan koin menggratiskan tiga episode pertama, jadi film yang cuma punya satu video akan tetap gratis walaupun dicentang. Menampilkannya hanya akan menyesatkan.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.7, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Jenis tayangan", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.82, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 4.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Dan perlu diluruskan di sini: sistem koinnya sendiri sedang dimatikan atas keputusan owner. Jadi hari ini seluruh episode bisa ditonton gratis, dan tanda berbayar belum berpengaruh apa pun ke penonton. Tandanya sengaja tidak dicabut, supaya begitu koin dinyalakan lagi daftar judul berbayarnya sudah siap.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 5.0 },
+            { "jenis": "gulir", "sampai": 0.9, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Jumlah episode", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "TUTORIAL",
+          "narasi": "Terakhir Jumlah episode, juga kolom wajib, dan tombol Scan dan auto-hardlink yang memeriksa folder video di P C. Sesudah semuanya lengkap, barulah ditekan Simpan drama di paling bawah. Judul yang tersimpan langsung muncul di menu Daftar Drama.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=🪄 Scan & auto-hardlink", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 1, "detik": 2.6 },
+            { "jenis": "sorot", "target": "tombol=Simpan drama", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tautan=Daftar Drama", "detik": 3.4 }
+          ],
+          "ekstra": 0.6
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang masalah yang pernah terjadi di menu ini, dan ini soal keamanan. Saklar berbayar tadi pernah bocor. Dulu pemutar merakit sendiri alamat berkas video di dalam browser, sehingga alamat episode berbayar ikut tercetak di halaman dan bisa dibaca lewat View Source. Ini diuji sungguhan: alamat yang diambil dari halaman benar-benar melayani videonya. Artinya seluruh pagar berbayar bisa dilewati hanya dengan membuka kode halaman.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.82, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 5.0 },
+            { "jenis": "gulir", "sampai": 0.6, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=URL poster", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 0.82, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 4.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#tambah",
+          "babak": "SOLUSI",
+          "narasi": "Perbaikannya, alamat video tidak lagi lahir di browser. Browser harus meminta ke server, server memeriksa dulu apakah penonton berhak atas episode itu, baru alamatnya dibuatkan, lengkap dengan tanda tangan digital berumur pendek. Alamat tanpa tanda tangan langsung ditolak, dan alamat yang sempat bocor tidak berguna lama. Jadi saklar yang Anda tekan di sini sekarang benar-benar menutup pintunya.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Drama berbayar", "detik": 5.0 },
+            { "jenis": "gulir", "sampai": 0.9, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Jumlah episode", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 1, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Simpan drama", "detik": 4.2 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import urllib.error
 EMAIL = "qa-step3-verify@dramaku.test"
 DRAMA = "guru-misterius-membentuk-pasukan-rahasia"
 COMMENT_ID = "1781926628419-3e308o"
-ENV_PATH = r"E:\Users\user18\dramaapp\.env.local"
+ENV_PATH = r"E:\WebMovie\1-produksi-github\dramaapp\.env.local"
 LIVE = "https://dramaapp.vercel.app"
 
 # --- baca kredensial prod dari .env.local ---

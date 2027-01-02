@@ -1,0 +1,556 @@
+{
+  "meta": {
+    "judul": "Dokumentasi Layarindo v3 - kelompok yang direkam dari SALINAN LOKAL",
+    "seri": "v3 = satu video per MENU. Berkas ini memuat 6 episode yang bisa direkam dari salinan peraga. Empat menu Playly ada di naskah terpisah karena panelnya butuh kunci yang hanya ada di hosting.",
+    "suara": "Google TTS perempuan, laju 1.20 - sama dengan yang disetujui owner 17 Des 2026.",
+    "urutan": "Tiap episode: seluruh blok TUTORIAL dulu, baru PROBLEM, baru SOLUSI.",
+    "pagar": "Salinan jalan TANPA kunci Supabase (SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY kosong, ALLOW_FILE_MODE menyala). Nol tombol Simpan/Hapus/Tambah ditekan di seluruh episode.",
+    "sumber_issue": "Tiap bagian PROBLEM digali dari fakta yang bisa ditunjuk: komentar kode, docs/lintasai/INDEX.md, atau teks yang benar-benar tampil di layar. Menu yang tidak punya catatan masalah TIDAK dikarang-karang."
+  },
+  "episode": [
+    {
+      "no": 1,
+      "slug": "v3-01-dashboard",
+      "judul": "Dashboard",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=9",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Dashboard. Cara membaca angkanya, satu kejadian yang pernah menipu seluruh tim, dan kartu yang dipasang supaya itu tidak terulang.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/profile",
+          "babak": "TUTORIAL",
+          "narasi": "Hal pertama yang membuat admin baru tersesat: sesudah berhasil masuk, halaman depan tidak berubah sama sekali. Tidak ada tombol menuju panel di sana. Jalan masuknya lewat halaman Profil, dan tombol Admin hanya muncul kalau email Anda memang terdaftar sebagai admin.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Admin Layarindo", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=admin@layarindo.com", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.2, "detik": 2.2 },
+            { "jenis": "gulir", "sampai": 0, "detik": 1.8 },
+            { "jenis": "klik", "target": "tautan=Admin", "detik": 3.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin",
+          "babak": "TUTORIAL",
+          "narasi": "Begitu panel terbuka, empat angka besar menjawab satu pertanyaan: katalognya sehat atau tidak. Total Drama jumlah judul, Total Episode seluruh episode digabung, Total View jumlah tontonan. Teknisnya, angka-angka ini dihitung ulang dari database tiap halaman dibuka, bukan angka yang disimpan dan bisa basi.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Total Drama", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Total Episode", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=2153", "detik": 3.0 },
+            { "jenis": "sorot", "target": "text=Total View", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.1, "detik": 1.8 },
+            { "jenis": "gulir", "sampai": 0, "detik": 1.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin",
+          "babak": "TUTORIAL",
+          "narasi": "Angka keempat, Drama Berposter, sengaja ditulis sebagai perbandingan dan bukan angka tunggal. Kalau angka kiri lebih kecil dari angka kanan, ada judul yang posternya belum diisi, dan judul itu akan tampil sebagai kotak kosong di halaman penonton. Teknisnya, poster disimpan sebagai alamat gambar milik pihak lain, jadi kosongnya bisa karena belum diisi, bisa juga karena alamatnya sudah mati.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Drama Berposter", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=34/34", "detik": 3.8 },
+            { "jenis": "sorot", "target": "text=Total Drama", "detik": 2.8 },
+            { "jenis": "sorot", "target": "text=Drama Berposter", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 0.2, "detik": 2.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin",
+          "babak": "TUTORIAL",
+          "narasi": "Turun sedikit ada kartu status Playly, yang memberi tahu apakah sambungan ke mitra film sedang hidup. Di bawahnya lagi tombol Segarkan cache, dipakai kalau data diubah dari luar panel. Dan paling bawah, Distribusi Kategori.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Playly — dashboard upload", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.55, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Segarkan cache", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.85, "detik": 2.2 },
+            { "jenis": "sorot", "target": "text=Distribusi Kategori", "detik": 3.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin",
+          "babak": "TUTORIAL",
+          "narasi": "Menu di sisi kiri adalah peta seluruh panel. Tiga teratas mengurus drama milik sendiri, grup Video Playly mengurus film dari mitra, lalu setelan yang berlaku untuk seluruh situs, dan terakhir layanan member serta pengelolaan akun admin.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0, "detik": 2.2 },
+            { "jenis": "sorot", "target": "text=Admin Panel", "detik": 2.6 },
+            { "jenis": "sorot", "target": "tautan=Tambah Drama", "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=IMDb", "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=Kunci Playly", "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=Laporan & Chat", "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=Kelola Admin", "detik": 2.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang kejadian yang pernah menipu seluruh tim, dan ini paling berbahaya karena tidak terlihat sama sekali. Satu Oktober dua ribu dua puluh enam, database mati berjam-jam. Halaman katalog tetap tampil sehat dengan empat puluh dua judul, padahal itu data cadangan yang berumur dua puluh hari. Tidak ada satu pun tanda di layar yang memberi tahu.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Total Drama", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=34", "detik": 3.2 },
+            { "jenis": "gulir", "sampai": 0.3, "detik": 2.4 },
+            { "jenis": "gulir", "sampai": 0, "detik": 1.8 },
+            { "jenis": "sorot", "target": "text=Selamat datang kembali", "detik": 3.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin",
+          "babak": "SOLUSI",
+          "narasi": "Perbaikannya kartu status ini. Teknisnya begini: kalau database tidak terjangkau, aplikasi otomatis beralih membaca berkas cadangan di dalam server supaya situs tidak ikut mati. Pengaman itu sendiri benar. Yang salah dulu, peralihannya tidak meninggalkan jejak apa pun. Kartu inilah yang menjadikannya terlihat: sumber datanya apa, jam pemeriksaan terakhir, dan tombol cek ulang.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.5, "detik": 2.6 },
+            { "jenis": "sorot", "target": "text=Katalog drama — sumber data", "detik": 3.8 },
+            { "jenis": "sorot", "target": "text=Tanpa database — mode berkas", "detik": 4.2 },
+            { "jenis": "sorot", "target": "button:has-text(\"Cek ulang\") >> nth=1", "detik": 3.4 },
+            { "jenis": "klik", "target": "button:has-text(\"Cek ulang\") >> nth=1", "detik": 3.2 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 2,
+      "slug": "v3-03-daftar-drama",
+      "judul": "Daftar Drama",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=10",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Daftar Drama. Tempat semua judul yang sudah masuk, dan tiga tombol yang menentukan nasibnya.",
+          "langkah": [{ "jenis": "diam", "detik": 8 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#daftar",
+          "babak": "TUTORIAL",
+          "narasi": "Menunya nomor tiga dari atas. Isinya satu tabel berisi seluruh judul yang pernah disimpan lewat menu Tambah Drama. Di kanan atas ada penghitungnya, saat ini tiga puluh empat judul.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Daftar Drama", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.06, "detik": 2.2 },
+            { "jenis": "sorot", "target": "text=34 total", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#daftar",
+          "babak": "TUTORIAL",
+          "narasi": "Tabelnya punya tiga kolom. Kolom Drama memuat judul beserta jumlah episode dan jumlah tontonan di bawahnya. Kolom Kategori, lalu kolom Aksi yang berisi tombolnya.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Drama", "detik": 3.0 },
+            { "jenis": "sorot", "target": "th:has-text(\"Kategori\")", "detik": 2.8 },
+            { "jenis": "sorot", "target": "text=Aksi", "detik": 2.8 },
+            { "jenis": "sorot", "target": "text=56 eps", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#daftar",
+          "babak": "TUTORIAL",
+          "narasi": "Tiga tombolnya: Lihat membuka halaman drama seperti yang dilihat penonton, jadi pakai ini untuk memeriksa hasil sebelum diumumkan. Edit membawa isinya kembali ke formulir Tambah Drama, lengkap dengan semua kolom yang dulu diisi. Dan Hapus.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Lihat", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Edit", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Hapus", "detik": 3.8 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#daftar",
+          "babak": "TUTORIAL",
+          "narasi": "Di bagian paling bawah ada halaman-halamannya, karena tabel ini tidak menampilkan semua judul sekaligus. Dan di atas tabel ada tombol Mulai ukur, yang membaca durasi tiap video lalu mengisinya otomatis ke data drama.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 1, "detik": 2.8 },
+            { "jenis": "sorot", "target": "tombol=Berikutnya", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.04, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Mulai ukur", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#daftar",
+          "babak": "PROBLEM",
+          "narasi": "Yang perlu diwaspadai di menu ini cuma satu, tapi akibatnya permanen. Tombol Hapus benar-benar menghapus judulnya dari katalog. Tidak ada tempat sampah, tidak ada daftar judul yang baru dihapus, dan tidak ada tombol kembali. Sekali terhapus, satu-satunya cara memulihkan adalah mengetik ulang seluruh datanya dari nol.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.1, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Hapus", "detik": 5.0 },
+            { "jenis": "sorot", "target": "tombol=Edit", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tombol=Hapus", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#daftar",
+          "babak": "SOLUSI",
+          "narasi": "Pengamannya satu lapis: sebelum menghapus, muncul kotak konfirmasi yang harus disetujui dulu. Jadi tidak ada judul yang hilang hanya karena salah klik sekali. Tapi sesudah konfirmasi itu ditekan, tidak ada lapis kedua. Kebiasaan yang disarankan: kalau cuma ingin judulnya berhenti tampil, pakai Edit, jangan Hapus.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Hapus", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Edit", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tautan=Lihat", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tombol=Edit", "detik": 3.6 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 3,
+      "slug": "v3-08-tanda-air",
+      "judul": "Tanda Air Video",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=11",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Tanda air video. Logo yang menempel di atas video penonton, cara menggantinya, dan kenapa tombol ini sempat tidak ada.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/tanda-air",
+          "babak": "TUTORIAL",
+          "narasi": "Menunya ada di kelompok setelan, bertetangga dengan Kunci Playly. Keduanya memang setelan yang berlaku untuk seluruh situs, bukan untuk satu video. Di bagian atas terlihat status yang sedang berlaku sekarang.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Tanda air video", "detik": 3.6 },
+            { "jenis": "sorot", "target": "tautan=Kunci Playly", "detik": 3.0 },
+            { "jenis": "sorot", "target": "text=Sedang berlaku", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Aktif", "detik": 3.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/tanda-air",
+          "babak": "TUTORIAL",
+          "narasi": "Isinya dua hal saja. Pertama saklar Tampilkan tanda air di atas video: dimatikan, logonya hilang dari seluruh video tanpa perlu mengubah apa pun yang lain. Kedua kolom Alamat logo, diisi alamat gambar. Dikosongkan berarti memakai logo Layarindo bawaan.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Tampilkan tanda air di atas video", "detik": 4.6 },
+            { "jenis": "sorot", "target": "text=Alamat (URL) logo", "detik": 4.2 },
+            { "jenis": "gulir", "sampai": 0.45, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Sedang menampilkan logo Layarindo bawaan", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/tanda-air",
+          "babak": "TUTORIAL",
+          "narasi": "Di bawahnya ada Pratinjau, yang memperlihatkan posisi logo di atas gambar contoh sebelum disimpan. Lalu tombol Simpan setelan, dan sebuah tautan yang langsung membuka halaman film supaya hasilnya bisa dicek di layar sungguhan.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.3, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Pratinjau", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Simpan setelan", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 1, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=Buka halaman film untuk mengeceknya", "detik": 3.8 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/tanda-air",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang kenapa halaman ini sempat tidak ada. Tanda airnya sendiri sudah jadi sejak tiga Desember dua ribu dua puluh enam, tapi nilainya dipatok langsung di dalam kode. Akibatnya, untuk sekadar mematikan logo atau menggantinya, harus dilakukan pengembalian kode lalu deploy ulang, dan itu cuma bisa dikerjakan orang yang punya akses ke kodenya. Pelajarannya ditulis begini: setelan yang cuma bisa diubah programmer itu bukan setelan, itu utang.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Sedang berlaku", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Tampilkan tanda air di atas video", "detik": 4.4 },
+            { "jenis": "gulir", "sampai": 0.35, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Alamat (URL) logo", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.1, "detik": 2.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/settings/tanda-air",
+          "babak": "SOLUSI",
+          "narasi": "Perbaikannya halaman yang Anda lihat ini. Owner sendiri yang memintanya, dan memilih supaya tombolnya dikerjakan lebih dulu lalu dirilis sekaligus, menolak urutan tayangkan dulu tombol menyusul. Alasannya terbukti tepat: satu-satunya bagian tanda air yang belum pernah dibuktikan mata siapa pun adalah tampilannya saat layar penuh. Merilis tanpa tombol berarti merilis satu-satunya hal berisiko tanpa jalan keluar.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Tampilkan tanda air di atas video", "detik": 4.2 },
+            { "jenis": "sorot", "target": "text=Alamat (URL) logo", "detik": 3.8 },
+            { "jenis": "gulir", "sampai": 0.4, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Simpan setelan", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 1, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tautan=Buka halaman film untuk mengeceknya", "detik": 4.0 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 4,
+      "slug": "v3-09-laporan-chat",
+      "judul": "Laporan & Chat",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=12",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Laporan dan Chat. Dua jalur berbeda yang dipakai penonton untuk mengeluh, dan keduanya bermuara di satu halaman ini.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/bantuan",
+          "babak": "TUTORIAL",
+          "narasi": "Menunya ada di kelompok layanan member. Satu-satunya menu di panel ini yang angkanya berubah sendiri: di sebelah namanya ada lencana berisi jumlah laporan yang belum ditangani dan chat yang belum dibaca, supaya terlihat dari halaman admin mana pun.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Laporan & Chat", "detik": 4.2 },
+            { "jenis": "sorot", "target": "text=Layanan member", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Laporan & Chat", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/bantuan",
+          "babak": "TUTORIAL",
+          "narasi": "Halamannya dibagi dua tab. Laporan Video untuk penonton yang menekan tombol lapor karena videonya rusak, tidak mau jalan, atau salah episode. Live Chat untuk percakapan langsung dengan penonton yang sedang membuka situs.",
+          "langkah": [
+            { "jenis": "sorot", "target": "button:has-text(\"Laporan Video\")", "detik": 4.4 },
+            { "jenis": "sorot", "target": "button:has-text(\"Live Chat\")", "detik": 4.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/bantuan",
+          "babak": "TUTORIAL",
+          "narasi": "Di dalam tab Laporan Video ada empat saringan berdasarkan statusnya: Pending untuk yang belum disentuh, Diproses untuk yang sedang dikerjakan, Selesai untuk yang sudah beres, dan Semua. Angka di dalam kurung adalah jumlah laporan di tiap status.",
+          "langkah": [
+            { "jenis": "sorot", "target": "button:has-text(\"Pending\")", "detik": 3.8 },
+            { "jenis": "sorot", "target": "button:has-text(\"Diproses\")", "detik": 3.4 },
+            { "jenis": "sorot", "target": "button:has-text(\"Selesai\")", "detik": 3.4 },
+            { "jenis": "sorot", "target": "button:has-text(\"Semua\")", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/bantuan",
+          "babak": "PROBLEM",
+          "narasi": "Yang perlu diwaspadai: status di sini tidak berpindah sendiri. Laporan yang sudah Anda perbaiki akan tetap duduk di Pending selamanya kalau statusnya tidak diubah manual. Akibatnya lencana di menu terus menunjukkan angka, dan lama-lama angka itu berhenti dipercaya karena dianggap selalu merah.",
+          "langkah": [
+            { "jenis": "sorot", "target": "button:has-text(\"Pending\")", "detik": 4.4 },
+            { "jenis": "sorot", "target": "tautan=Laporan & Chat", "detik": 4.0 },
+            { "jenis": "sorot", "target": "button:has-text(\"Diproses\")", "detik": 4.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin/bantuan",
+          "babak": "SOLUSI",
+          "narasi": "Jadi alur kerjanya begini: buka Pending, kerjakan laporannya, lalu pindahkan statusnya ke Diproses atau Selesai begitu selesai ditangani. Tab Semua dipakai untuk menengok riwayat. Dengan begitu lencana di menu kembali ke nol, dan angka yang muncul nanti benar-benar berarti ada yang baru masuk.",
+          "langkah": [
+            { "jenis": "sorot", "target": "button:has-text(\"Pending\")", "detik": 3.6 },
+            { "jenis": "sorot", "target": "button:has-text(\"Diproses\")", "detik": 3.4 },
+            { "jenis": "sorot", "target": "button:has-text(\"Selesai\")", "detik": 3.4 },
+            { "jenis": "sorot", "target": "button:has-text(\"Semua\")", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tautan=Laporan & Chat", "detik": 3.4 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 5,
+      "slug": "v3-10-kelola-admin",
+      "judul": "Kelola Admin",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=13",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, menu Kelola Admin. Siapa saja yang boleh membuka panel ini, cara menambahnya, dan satu kesalahpahaman yang hampir selalu terjadi pada admin baru.",
+          "langkah": [{ "jenis": "diam", "detik": 10 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#kelola-admin",
+          "babak": "TUTORIAL",
+          "narasi": "Menunya paling bawah sebelum tautan kembali ke web. Isinya daftar orang yang boleh membuka seluruh panel admin. Di bawah judulnya ada penghitung jumlahnya, saat ini dua admin.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Kelola Admin", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Siapa saja yang boleh membuka panel ini", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=2 admin", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#kelola-admin",
+          "babak": "TUTORIAL",
+          "narasi": "Tiap baris memuat nama, lingkaran berisi huruf depannya, alamat email, dan tanggal kapan dia ditambahkan. Baris milik Anda sendiri diberi tanda khusus bertuliskan Anda, supaya tidak tertukar saat daftarnya panjang.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Admin Utama", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=admin@layarindo.com", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=Anda", "detik": 3.8 },
+            { "jenis": "sorot", "target": "text=Raden", "detik": 3.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#kelola-admin",
+          "babak": "TUTORIAL",
+          "narasi": "Tombol Tambah Admin di kanan atas dipakai untuk memberi akses ke orang baru. Yang diisi alamat email dan password untuk dia. Dan tombol Hapus di tiap baris mencabut aksesnya kembali.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Tambah Admin", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tombol=Hapus", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=2 admin", "detik": 3.0 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#kelola-admin",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang kesalahpahaman yang hampir selalu terjadi. Orang yang baru ditambahkan di sini sering mencoba masuk memakai password akun penontonnya, yaitu password yang dulu dia pakai saat mendaftar di situs. Itu tidak akan pernah berhasil, dan di layar cuma terlihat sebagai gagal login biasa tanpa petunjuk apa pun.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Tambah Admin", "detik": 4.4 },
+            { "jenis": "sorot", "target": "text=admin@layarindo.com", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Raden", "detik": 3.6 },
+            { "jenis": "sorot", "target": "tombol=Tambah Admin", "detik": 3.8 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/admin#kelola-admin",
+          "babak": "SOLUSI",
+          "narasi": "Jadi yang benar: admin baru harus masuk ulang lewat halaman login memakai email itu, dengan password yang Anda setel di kotak Tambah Admin tadi, bukan password akun penontonnya. Panel ini menampilkan pesan itu tepat sesudah admin ditambahkan. Dan satu pengaman lagi: tombol Hapus pada baris milik Anda sendiri sengaja dimatikan, supaya tidak ada yang tidak sengaja mengunci dirinya sendiri di luar panel.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tombol=Tambah Admin", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=Anda", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tombol=Hapus", "detik": 4.0 },
+            { "jenis": "sorot", "target": "text=2 admin", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Admin Utama", "detik": 3.4 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    },
+    {
+      "no": 6,
+      "slug": "v3-11-sisi-penonton",
+      "judul": "Sisi Penonton",
+      "basis": "salinan",
+      "login": "admin",
+      "loginMulaiAdegan": 1,
+      "adegan": [
+        {
+          "basis": "slide",
+          "url": "/?s=14",
+          "babak": "TUTORIAL",
+          "narasi": "Dokumentasi Layarindo, sisi penonton. Apa yang dilihat pengunjung dari halaman depan sampai halaman judul, dan satu keluhan yang ternyata bukan salah kodenya.",
+          "langkah": [{ "jenis": "diam", "detik": 9 }],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/",
+          "babak": "TUTORIAL",
+          "narasi": "Inilah yang dilihat pengunjung baru: katalog tersusun sebagai poster, drama dan film bercampur dalam satu daftar. Di bagian atas ada baris genre untuk menyaring cepat, dan tiga tab di bawahnya: Kualitas Terbaik, Update Terbaru, dan Rekomendasi.",
+          "langkah": [
+            { "jenis": "sorot", "target": "tautan=Terpopuler", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tautan=Kualitas Terbaik", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tautan=Update Terbaru", "detik": 3.2 },
+            { "jenis": "sorot", "target": "tautan=Rekomendasi", "detik": 3.2 },
+            { "jenis": "gulir", "sampai": 0.3, "detik": 2.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/drama/diremehkan-sebagai-gadis-desa-ternyata-dia-legenda-terkuat",
+          "babak": "TUTORIAL",
+          "narasi": "Begitu satu judul dibuka, inilah halaman judulnya. Di bagian atas ada jumlah episode dan jumlah tontonan, lalu daftar episode yang bisa digulir. Semua data itu berasal dari formulir Tambah Drama di panel admin.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=56 EPS", "detik": 3.6 },
+            { "jenis": "sorot", "target": "text=1.0K ditonton", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Episode", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.12, "detik": 2.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/drama/diremehkan-sebagai-gadis-desa-ternyata-dia-legenda-terkuat",
+          "babak": "TUTORIAL",
+          "narasi": "Di bawahnya tiga tombol yang membuat penonton kembali lagi: Tambah Favorit, Suka, dan Bagikan. Favorit dan riwayat tontonan disimpan per akun, jadi penonton bisa melanjutkan dari episode tempat dia berhenti. Itu penting untuk serial yang panjangnya puluhan episode.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.17, "detik": 2.4 },
+            { "jenis": "sorot", "target": "tombol=Tambah Favorit", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tombol=Suka", "detik": 3.4 },
+            { "jenis": "sorot", "target": "tombol=Bagikan", "detik": 3.4 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/drama/diremehkan-sebagai-gadis-desa-ternyata-dia-legenda-terkuat",
+          "babak": "TUTORIAL",
+          "narasi": "Digulir lagi ada Sinopsis, lalu Drama Terkait berisi judul lain yang mirip, lalu kolom penilaian bintang, dan paling bawah kolom komentar tempat penonton bisa saling membalas.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.22, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Sinopsis", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Drama Terkait", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.36, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Nilai drama ini", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Komentar", "detik": 3.2 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/profile",
+          "babak": "TUTORIAL",
+          "narasi": "Dan halaman akun penonton: nama, warna avatar, serta bagian keamanan untuk mengganti password. Satu hal yang perlu diluruskan. Layarindo punya sistem koin lengkap di dalam kodenya, tapi seluruh sistem itu sedang dimatikan atas keputusan owner. Jadi hari ini semua episode bisa ditonton gratis, dan halaman akun tidak menampilkan dompet koin sama sekali.",
+          "langkah": [
+            { "jenis": "sorot", "target": "text=Akun", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Nama", "detik": 3.2 },
+            { "jenis": "sorot", "target": "text=Warna avatar", "detik": 3.4 },
+            { "jenis": "gulir", "sampai": 0.45, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Keamanan", "detik": 3.4 },
+            { "jenis": "sorot", "target": "text=Ubah Password Pribadi", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/drama/diremehkan-sebagai-gadis-desa-ternyata-dia-legenda-terkuat",
+          "babak": "PROBLEM",
+          "narasi": "Sekarang keluhan yang pernah masuk dari penonton, dan jawabannya mengejutkan. Penonton melapor tombol unduh ditekan tapi tidak ada yang terbuka, hanya muncul notifikasi pop-up diblokir. Kodenya ternyata tidak rusak sama sekali: browser penonton itu yang menolak semua tab baru dari situs kita.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.17, "detik": 2.6 },
+            { "jenis": "sorot", "target": "tombol=Bagikan", "detik": 4.2 },
+            { "jenis": "sorot", "target": "tombol=Tambah Favorit", "detik": 4.0 },
+            { "jenis": "gulir", "sampai": 0.05, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=56 EPS", "detik": 3.6 }
+          ],
+          "ekstra": 0.5
+        },
+        {
+          "url": "/drama/diremehkan-sebagai-gadis-desa-ternyata-dia-legenda-terkuat",
+          "babak": "SOLUSI",
+          "narasi": "Perbaikannya memberi jalan cadangan. Kalau tab baru ditolak browser, tautannya dibuka di tab yang sama, jadi penonton tetap sampai ke tujuannya. Dan alamat tujuannya tetap diperiksa lebih dulu, supaya jalan cadangan itu tidak bisa dipakai melempar penonton ke situs lain.",
+          "langkah": [
+            { "jenis": "gulir", "sampai": 0.17, "detik": 2.6 },
+            { "jenis": "sorot", "target": "tombol=Bagikan", "detik": 4.0 },
+            { "jenis": "sorot", "target": "tombol=Suka", "detik": 3.6 },
+            { "jenis": "gulir", "sampai": 0.3, "detik": 2.4 },
+            { "jenis": "sorot", "target": "text=Sinopsis", "detik": 3.6 }
+          ],
+          "ekstra": 0.6
+        }
+      ]
+    }
+  ]
+}
